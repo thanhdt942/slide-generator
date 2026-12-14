@@ -109,7 +109,7 @@ npx tsx scripts/compile-pptx.ts --ir workspace/smoke/layout_ir.json --out worksp
 ## Design System & Schemas
 
 - **Role-Based Palettes:** 7 semantic tokens (`ground`, `surface`, `dark_ground`, `primary`, `accent`, `text_primary`, `text_muted`) with 3 curated presets (*Modern Tech Blue*, *Executive Teal Slate*, *Strategic Indigo*). See [references/design-system.md](references/design-system.md).
-- **Curated Multilingual Typography:** 9 Google Fonts (`Inter`, `Be Vietnam Pro`, `Montserrat`, `Manrope`, `Plus Jakarta Sans`, `Roboto`, `Merriweather`, `Poppins`, `JetBrains Mono`) with English defaults and full Vietnamese diacritic support.
+- **Curated Multilingual Typography:** 9 Google Fonts (`Inter`, `Be Vietnam Pro`, `Montserrat`, `Manrope`, `Plus Jakarta Sans`, `Roboto`, `Merriweather`, `Poppins`, `JetBrains Mono`) with English defaults and Vietnamese diacritic support (8 of 9 fonts; `Poppins` is Latin-only).
 - **10 Structured Layouts:** `hero_cover`, `section_divider`, `split_image_text`, `three_card_grid`, `two_col_comparison`, `big_stat_highlight`, `horizontal_timeline`, `data_bar_chart`, `structured_table`, and `quote_callout` — with zero consecutive duplicates.
 - **Strict Contracts:** Authoritative runtime Zod validators in [scripts/lib/schemas.ts](scripts/lib/schemas.ts) paired with Draft 2020-12 JSON Schemas in `schemas/` (`plan`, `assets`, `qa-report`, `layout-ir`). See [references/schemas.md](references/schemas.md).
 

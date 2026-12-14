@@ -456,31 +456,28 @@ test("skill suite is authored in English, SKILL.md links resolve, and schema lan
 
   // Guard against Vietnamese diacritics re-entering runtime skill docs, schemas, fixtures, scripts, or README
   const vnDiacriticPattern =
-    /[\u00C0-\u00C3\u00C8-\u00CA\u00CC-\u00CD\u00D2-\u00D5\u00D9-\u00DA\u00DD\u00E0-\u00E3\u00E8-\u00EA\u00EC-\u00ED\u00F2-\u00F5\u00F9-\u00FA\u00FD\u0102-\u0103\u0110-\u0111\u0128-\u0129\u0168-\u0169\u01A0-\u01B0\u1EA0-\u1EF9]/;
+    /[\u00C0-\u00C3\u00C8-\u00CA\u00CC-\u00CD\u00D2-\u00D5\u00D9-\u00DA\u00DD\u00E0-\u00E3\u00E8-\u00EA\u00EC-\u00ED\u00F2-\u00F5\u00F9-\u00FA\u00FD\u0102-\u0103\u0110-\u0111\u0128-\u0129\u0168-\u0169\u01A0-\u01A1\u01AF-\u01B0\u1EA0-\u1EF9]/;
+
+  const listFiles = (dir: string, suffix?: string): string[] =>
+    fs
+      .readdirSync(path.resolve(dir), { withFileTypes: true })
+      .filter((entry) => entry.isFile() && (!suffix || entry.name.endsWith(suffix)))
+      .map((entry) => path.join(dir, entry.name));
 
   const filesToAudit = [
     "SKILL.md",
     "README.md",
     "package.json",
-    ...fs.readdirSync(path.resolve("references")).map((f) => path.join("references", f)),
-    ...fs.readdirSync(path.resolve("schemas")).map((f) => path.join("schemas", f)),
-    ...fs.readdirSync(path.resolve("fixtures")).map((f) => path.join("fixtures", f)),
-    ...fs
-      .readdirSync(path.resolve("scripts"))
-      .filter((f) => f.endsWith(".ts"))
-      .map((f) => path.join("scripts", f)),
-    ...fs
-      .readdirSync(path.resolve("scripts/lib"))
-      .filter((f) => f.endsWith(".ts"))
-      .map((f) => path.join("scripts/lib", f)),
-    ...fs
-      .readdirSync(path.resolve("scripts/__tests__"))
-      .filter((f) => f.endsWith(".ts"))
-      .map((f) => path.join("scripts/__tests__", f)),
+    ...listFiles("references"),
+    ...listFiles("schemas"),
+    ...listFiles("fixtures"),
+    ...listFiles("scripts", ".ts"),
+    ...listFiles("scripts/lib", ".ts"),
+    ...listFiles("scripts/__tests__", ".ts"),
   ];
 
   const offenders = filesToAudit.filter((relPath) =>
-    vnDiacriticPattern.test(fs.readFileSync(path.resolve(relPath), "utf-8"))
+    vnDiacriticPattern.test(fs.readFileSync(path.resolve(relPath), "utf-8").normalize("NFC"))
   );
   assert.deepEqual(
     offenders,

@@ -39,7 +39,7 @@ Select from the verified Google Fonts below (maximum **2 primary font families**
 | `Plus Jakarta Sans` | Humanist Sans | Latin + Vietnamese | Startup, SaaS, and product launch slide titles |
 | `Roboto` | Grotesque Sans | Latin + Vietnamese | Dense technical reports and structured operational updates |
 | `Merriweather` | Serif | Latin + Vietnamese | Pull quotes (`quote_callout`), editorial, and strategy narratives |
-| `Poppins` | Geometric Sans | Latin (English only) | Friendly, modern English display headings (avoid for Vietnamese body text) |
+| `Poppins` | Geometric Sans | Latin (no Vietnamese) | Friendly, modern Latin/English display headings (avoid for Vietnamese body text) |
 | `JetBrains Mono` | Monospace | Latin + Vietnamese | Code snippets, technical specs, and tabular metrics |
 
 ### Recommended Font Pairings

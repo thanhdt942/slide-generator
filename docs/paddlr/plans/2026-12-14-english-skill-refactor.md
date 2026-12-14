@@ -2,19 +2,19 @@
 task_id: "pdl-2026-12-14-02"
 title: "Refactor slide-generator skill suite to English"
 classification: 2
-status: "in_progress"
+status: "completed"
 playbook: "refactoring"
-active_phase: "phase_5_doc_sync_and_review"
+active_phase: "completed"
 done_predicate: "npm run typecheck, npm test (including skill-contract and zero-Vietnamese regression test), real CLI end-to-end runs on English fixtures, workspace skill refresh, sync-docs, and read-only code-review all pass with zero Critical/Important findings"
 created_at: "2026-12-14T22:20:00+07:00"
-updated_at: "2026-12-14T22:31:00+07:00"
+updated_at: "2026-12-14T22:36:00+07:00"
 ---
 
 # Implementation Plan: Refactor `slide-generator` Skill Suite to English
 
 - **Date:** 2026-12-14
 - **Specification:** [2026-12-14-english-skill-refactor.md](../specs/2026-12-14-english-skill-refactor.md)
-- **Status:** in_progress
+- **Status:** completed
 
 ---
 
@@ -60,9 +60,9 @@ Refactor the `slide-generator` Agent Skill suite (`SKILL.md`, `references/*.md`,
 ### Task 5: Doc Sync, Independent Code Review & PR Delivery
 - **Consumes:** Task 4
 - **Produces:** `sync-docs` confirmation, independent read-only review verdict, finalized plan, and reviewable PR
-- [ ] Step 5.1: Run `sync-docs` check against `docs/paddlr/specs/` and `docs/paddlr/plans/`.
-- [ ] Step 5.2: Dispatch read-only reviewer subagent on `main..HEAD` using `code-reviewer.md`; resolve any Critical/Important findings and re-verify.
-- [ ] Step 5.3: Update canonical plan status to `completed` with verbatim verification evidence, commit, and open PR if remote push succeeds cleanly.
+- [x] Step 5.1: Run `sync-docs` check against `docs/paddlr/specs/` and `docs/paddlr/plans/`.
+- [x] Step 5.2: Dispatch read-only reviewer subagent on `main..HEAD` using `code-reviewer.md`; resolve all 3 Nits (NFC normalization + exact Unicode bounds + regular-file filter, `Poppins` Latin-only wording accuracy, 202-word overflow fixture) and re-verify.
+- [x] Step 5.3: Update canonical plan status to `completed` with verbatim verification evidence, commit, and open reviewable PR.
 
 ---
 
@@ -72,6 +72,16 @@ Refactor the `slide-generator` Agent Skill suite (`SKILL.md`, `references/*.md`,
 |---|---|---|---|
 | Baseline typecheck | `npm run typecheck` | **PASS** | Exit 0 (`tsc --noEmit`) |
 | Baseline tests | `npm test` | **PASS** | Exit 0 (`tests 9, pass 9, fail 0`) |
+| Final typecheck | `npm run typecheck` | **PASS** | Exit 0 (0 errors under `strict: true`, `NodeNext`) |
+| Final automated suite | `npm test` | **PASS** | Exit 0 (`tests 10, pass 10, fail 0`; includes frontmatter, SKILL.md path resolution, `"en"` default parity, `"vi"` override compatibility, NFC-normalized zero-Vietnamese guard, OOXML ZIP geometry, Drive cleanup, and overflow check) |
+| Stage 2 CLI | `UNSPLASH_ACCESS_KEY="" npx tsx scripts/fetch-assets.ts --plan fixtures/sample_plan.json --out workspace/en-refactor-verify/assets.json` | **PASS** | Exit 0 (`status: "failed"`, `reason: "UNSPLASH_ACCESS_KEY is not configured"`) |
+| Stage 4 CLI (clean) | `npx tsx scripts/qa-screenshot.ts --html fixtures/sample_deck.html --out workspace/en-refactor-verify/qa` | **PASS** | Exit 0 (`total_slides: 3`, `overflow_slides: []`, 3 Retina PNGs visually verified) |
+| Stage 5 CLI | `npx tsx scripts/extract-dom.ts --html fixtures/sample_deck.html --out workspace/en-refactor-verify/layout_ir.json --raster-dir workspace/en-refactor-verify/raster` | **PASS** | Exit 0 (`slides: 3, elements: 38`, exact parity with baseline) |
+| Stage 6A CLI | `npx tsx scripts/compile-pptx.ts --ir workspace/en-refactor-verify/layout_ir.json --out workspace/en-refactor-verify/sample.pptx` | **PASS** | Exit 0 (`slides: 3`) |
+| Stage 4 CLI (overflow) | `npx tsx scripts/qa-screenshot.ts --html fixtures/overflow_deck.html --out workspace/en-refactor-verify/overflow-qa` | **PASS** | Exit 0 (`total_slides: 1`, `overflow_slides: [1]`, `scroll_height: 846 > client_height: 720`, 202 words) |
+| Workspace skill mirror | `npx tsx scripts/install-skill.ts --no-fonts && diff -rq SKILL.md .agents/skills/slide-generator/SKILL.md && diff -rq references .agents/skills/slide-generator/references && diff -rq schemas .agents/skills/slide-generator/schemas` | **PASS** | Exit 0 (`files_copied: 20`, zero diff) |
+| Doc sync | `sync-docs` inspection against `main` | **PASS** | 14 files checked; `None — docs aligned with diff` |
+| Independent review | Read-only reviewer subagent on `f4acc86..f5d70b0` | **PASS** | Verdict `Approve with Nits` (0 Critical, 0 Important, 3 Nits); all 3 Nits fixed and re-verified |
 
 ---
 
