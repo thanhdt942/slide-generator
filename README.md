@@ -53,13 +53,13 @@ npx playwright install chromium
 
 ### 2. Install as a Workspace Agent Skill
 
-Copy the runtime skill bundle (`SKILL.md`, `references/`, `schemas/`, `scripts/`) into `.agents/skills/slide-generator` (or a custom directory):
+Copy the runtime skill bundle (`SKILL.md`, `references/`, `schemas/`, `scripts/`) into `.agents/skills/slide-generator` (or a custom directory) and install bundled fonts from `assets/fonts/` into the user's system font directory:
 
 ```bash
 npm run install:skill
 ```
 
-Custom target directory:
+Custom target directory (add `--no-fonts` to skip system font installation):
 
 ```bash
 npx tsx scripts/install-skill.ts --target /path/to/workspace/.agents/skills/slide-generator
