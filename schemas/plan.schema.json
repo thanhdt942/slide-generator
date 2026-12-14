@@ -11,7 +11,7 @@
       "required": ["title", "total_slides"],
       "properties": {
         "title": { "type": "string", "minLength": 1 },
-        "language": { "type": "string", "default": "vi" },
+        "language": { "type": "string", "default": "en" },
         "total_slides": { "type": "integer", "minimum": 1 }
       }
     },

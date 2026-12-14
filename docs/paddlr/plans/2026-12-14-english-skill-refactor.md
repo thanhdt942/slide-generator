@@ -4,10 +4,10 @@ title: "Refactor slide-generator skill suite to English"
 classification: 2
 status: "in_progress"
 playbook: "refactoring"
-active_phase: "phase_2_skill_docs_and_schemas"
+active_phase: "phase_3_fixtures_tests_readme"
 done_predicate: "npm run typecheck, npm test (including skill-contract and zero-Vietnamese regression test), real CLI end-to-end runs on English fixtures, workspace skill refresh, sync-docs, and read-only code-review all pass with zero Critical/Important findings"
 created_at: "2026-12-14T22:20:00+07:00"
-updated_at: "2026-12-14T22:22:00+07:00"
+updated_at: "2026-12-14T22:25:00+07:00"
 ---
 
 # Implementation Plan: Refactor `slide-generator` Skill Suite to English
@@ -36,11 +36,11 @@ Refactor the `slide-generator` Agent Skill suite (`SKILL.md`, `references/*.md`,
 ### Task 2: Refactor Skill Entrypoint, Reference Guides, Package Metadata & Schema Defaults
 - **Consumes:** Task 1, `SKILL.md`, `references/*.md`, `package.json`, `scripts/lib/schemas.ts`, `schemas/plan.schema.json`
 - **Produces:** English `SKILL.md`, `references/design-system.md`, `references/html-css-rules.md`, `references/schemas.md`, `package.json`, and aligned `"en"` default in `scripts/lib/schemas.ts` & `schemas/plan.schema.json`
-- [ ] Step 2.1: Refactor `SKILL.md` into concise English following Agent Skills conventions.
-- [ ] Step 2.2: Refactor `references/design-system.md` into English preserving all 7 palette roles, 3 presets, 9 Google Fonts, 6 pairings, 10 layouts, and content density rules.
-- [ ] Step 2.3: Refactor `references/html-css-rules.md` and `references/schemas.md` into English with English `plan.json` example values.
-- [ ] Step 2.4: Update `package.json` `description` to English and align `meta.language` default (`"vi"` -> `"en"`) in both `scripts/lib/schemas.ts` and `schemas/plan.schema.json`.
-- [ ] Step 2.5: Run `npm run typecheck && npm test` and commit Slice 2 cleanly.
+- [x] Step 2.1: Refactor `SKILL.md` into concise English following Agent Skills conventions.
+- [x] Step 2.2: Refactor `references/design-system.md` into English preserving all 7 palette roles, 3 presets, 9 Google Fonts, 6 pairings, 10 layouts, and content density rules.
+- [x] Step 2.3: Refactor `references/html-css-rules.md` and `references/schemas.md` into English with English `plan.json` example values.
+- [x] Step 2.4: Update `package.json` `description` to English and align `meta.language` default (`"vi"` -> `"en"`) in both `scripts/lib/schemas.ts` and `schemas/plan.schema.json`.
+- [x] Step 2.5: Run `npm run typecheck && npm test` and commit Slice 2 cleanly.
 
 ### Task 3: Refactor Fixtures, Tests, Regression Lever & README
 - **Consumes:** Task 2, `fixtures/*`, `scripts/__tests__/pipeline.test.ts`, `README.md`

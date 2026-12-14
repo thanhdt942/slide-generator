@@ -10,7 +10,7 @@ export const ImageNeedSchema = z.object({
 export const DeckPlanSchema = z.object({
   meta: z.object({
     title: z.string().min(1),
-    language: z.string().default("vi"),
+    language: z.string().default("en"),
     total_slides: z.number().int().positive(),
   }),
   design_system: z.object({

@@ -2,7 +2,7 @@
   "name": "slide-generator-skill",
   "version": "1.0.0",
   "type": "module",
-  "description": "Agent Skill chuyển đổi ý tưởng -> HTML/CSS 16:9 -> Google Slides / PPTX chỉnh sửa được",
+  "description": "Agent Skill that turns ideas into visually verified 16:9 HTML/CSS decks and compiles them into editable PowerPoint (.pptx) or Google Slides",
   "scripts": {
     "fetch-assets": "tsx scripts/fetch-assets.ts",
     "qa": "tsx scripts/qa-screenshot.ts",
