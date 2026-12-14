@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1280, initial-scale=1.0" />
@@ -9,7 +9,7 @@
       margin: 0;
       padding: 0;
       background: #1e293b;
-      font-family: "Be Vietnam Pro", "Inter", "Segoe UI", Arial, sans-serif;
+      font-family: "Inter", "Be Vietnam Pro", "Segoe UI", Arial, sans-serif;
     }
 
     .slide-container {
@@ -42,15 +42,15 @@
 </head>
 <body>
   <section class="slide-container" data-slide-index="1">
-    <h1>Slide kiểm thử tình huống tràn nội dung vượt quá chiều cao 720px</h1>
+    <h1>Test slide intentionally overflowing the fixed 720px frame height</h1>
     <p>
-      Đoạn văn bản kiểm thử thứ nhất cố tình nhồi mật độ chữ rất dày vào một khung hình cố định 1280 nhân 720 pixel nhằm xác minh rằng kịch bản kiểm lỗi thị giác qa-screenshot có thể phát hiện chính xác hiện tượng tràn khung theo chiều dọc. Khi bài thuyết trình chứa quá nhiều thông tin chi tiết trên cùng một trang, người nghe sẽ không thể tiếp thu luận điểm cốt lõi trong vòng năm giây đầu tiên và bố cục sẽ mất toàn bộ khoảng trắng tối thiểu ba mươi phần trăm theo quy chuẩn thiết kế.
+      This first verification paragraph deliberately packs dense prose into a strict 1280 by 720 pixel canvas to confirm that the qa-screenshot visual audit script accurately detects vertical DOM overflow. Whenever a presentation slide crowds excessive narrative detail onto one page, the audience cannot absorb the core takeaway within the first five seconds and the composition loses the minimum thirty percent open whitespace required by the design system.
     </p>
     <p>
-      Đoạn văn bản kiểm thử thứ hai tiếp tục bổ sung thêm nhiều câu phân tích dài dòng về quy trình triển khai hệ thống chuyển đổi tự động từ mã HTML và CSS sang định dạng tệp PowerPoint hoặc Google Slides. Mọi khối chữ dài liên tiếp nhau mà không được tóm lược xuống mức bốn mươi đến năm mươi từ mỗi slide đều sẽ đẩy tổng chiều cao nội dung vượt xa giới hạn bảy trăm hai mươi pixel, khiến phần cuối bị cắt mất bởi thuộc tính overflow hidden trên phần tử bao ngoài.
+      This second verification paragraph adds extended implementation commentary about the automated pipeline converting static HTML and CSS slides into editable PowerPoint and Google Slides decks. Consecutive long paragraphs that ignore the forty to fifty word content budget quickly push total scroll height well beyond the seven hundred twenty pixel boundary, causing trailing sentences to clip silently against the outer overflow hidden container.
     </p>
     <p>
-      Đoạn văn bản kiểm thử thứ ba mở rộng thêm các dẫn chứng giả lập về hiệu năng vận hành, kế hoạch đào tạo nhân sự, chỉ số đo lường mức độ hài lòng của khách hàng doanh nghiệp, lộ trình tích hợp giao thức MCP Server, tiêu chuẩn xác thực lược đồ Zod ở ranh giới đầu vào và quy trình kiểm thử hồi quy liên tục cho từng bộ slide mẫu nhằm đảm bảo tổng số từ vượt xa hai trăm từ và chắc chắn gây tràn khung trên trình duyệt Chromium.
+      This third verification paragraph layers on additional synthetic notes covering operational throughput, team onboarding plans, enterprise adoption metrics, Model Context Protocol server packaging, Zod boundary schema validation, continuous regression testing for sample fixtures, and cross-platform typography checks so that total copy exceeds two hundred words and reliably triggers overflow detection inside headless Chromium.
     </p>
   </section>
 </body>

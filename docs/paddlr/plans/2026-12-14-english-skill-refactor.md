@@ -4,10 +4,10 @@ title: "Refactor slide-generator skill suite to English"
 classification: 2
 status: "in_progress"
 playbook: "refactoring"
-active_phase: "phase_3_fixtures_tests_readme"
+active_phase: "phase_4_e2e_verification"
 done_predicate: "npm run typecheck, npm test (including skill-contract and zero-Vietnamese regression test), real CLI end-to-end runs on English fixtures, workspace skill refresh, sync-docs, and read-only code-review all pass with zero Critical/Important findings"
 created_at: "2026-12-14T22:20:00+07:00"
-updated_at: "2026-12-14T22:25:00+07:00"
+updated_at: "2026-12-14T22:28:00+07:00"
 ---
 
 # Implementation Plan: Refactor `slide-generator` Skill Suite to English
@@ -45,10 +45,10 @@ Refactor the `slide-generator` Agent Skill suite (`SKILL.md`, `references/*.md`,
 ### Task 3: Refactor Fixtures, Tests, Regression Lever & README
 - **Consumes:** Task 2, `fixtures/*`, `scripts/__tests__/pipeline.test.ts`, `README.md`
 - **Produces:** English fixtures preserving exact layout/OOXML geometry, updated unit/e2e test suite with deterministic skill-contract & English-language regression test, aligned `README.md`
-- [ ] Step 3.1: Refactor `fixtures/sample_plan.json`, `fixtures/sample_deck.html`, and `fixtures/overflow_deck.html` to English preserving all geometric and overflow invariants.
-- [ ] Step 3.2: Update Vietnamese test strings in `scripts/__tests__/pipeline.test.ts` and add deterministic skill-contract + zero-Vietnamese-diacritics + schema-default-parity test.
-- [ ] Step 3.3: Update `README.md` typography summary and test badge while preserving pre-existing uncommitted `--no-fonts` hunks cleanly outside the commit.
-- [ ] Step 3.4: Run `npm run typecheck && npm test` and commit Slice 3 cleanly.
+- [x] Step 3.1: Refactor `fixtures/sample_plan.json`, `fixtures/sample_deck.html`, and `fixtures/overflow_deck.html` to English preserving all geometric and overflow invariants.
+- [x] Step 3.2: Update Vietnamese test strings in `scripts/__tests__/pipeline.test.ts` and add deterministic skill-contract + zero-Vietnamese-diacritics + schema-default-parity test.
+- [x] Step 3.3: Update `README.md` typography summary and test badge while preserving pre-existing uncommitted `--no-fonts` hunks cleanly outside the commit.
+- [x] Step 3.4: Run `npm run typecheck && npm test` and commit Slice 3 cleanly.
 
 ### Task 4: Refresh Workspace Skill Mirror & End-to-End Verification
 - **Consumes:** Task 3
