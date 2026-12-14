@@ -4,10 +4,10 @@ title: "Refactor slide-generator skill suite to English"
 classification: 2
 status: "in_progress"
 playbook: "refactoring"
-active_phase: "phase_4_e2e_verification"
+active_phase: "phase_5_doc_sync_and_review"
 done_predicate: "npm run typecheck, npm test (including skill-contract and zero-Vietnamese regression test), real CLI end-to-end runs on English fixtures, workspace skill refresh, sync-docs, and read-only code-review all pass with zero Critical/Important findings"
 created_at: "2026-12-14T22:20:00+07:00"
-updated_at: "2026-12-14T22:28:00+07:00"
+updated_at: "2026-12-14T22:31:00+07:00"
 ---
 
 # Implementation Plan: Refactor `slide-generator` Skill Suite to English
@@ -53,9 +53,9 @@ Refactor the `slide-generator` Agent Skill suite (`SKILL.md`, `references/*.md`,
 ### Task 4: Refresh Workspace Skill Mirror & End-to-End Verification
 - **Consumes:** Task 3
 - **Produces:** Updated `.agents/skills/slide-generator/`, verified CLI pipeline outputs and visually inspected PNG screenshots in `workspace/en-refactor-verify/`
-- [ ] Step 4.1: Run `npx tsx scripts/install-skill.ts --no-fonts` and confirm `.agents/skills/slide-generator/` reflects the English bundle.
-- [ ] Step 4.2: Run real CLI pipeline (`fetch-assets.ts`, `qa-screenshot.ts`, `extract-dom.ts`, `compile-pptx.ts`) on `fixtures/sample_plan.json`, `fixtures/sample_deck.html`, and `fixtures/overflow_deck.html`; visually inspect all generated PNGs.
-- [ ] Step 4.3: Clean up temporary verification directory `workspace/en-refactor-verify/`.
+- [x] Step 4.1: Run `npx tsx scripts/install-skill.ts --no-fonts` and confirm `.agents/skills/slide-generator/` reflects the English bundle.
+- [x] Step 4.2: Run real CLI pipeline (`fetch-assets.ts`, `qa-screenshot.ts`, `extract-dom.ts`, `compile-pptx.ts`) on `fixtures/sample_plan.json`, `fixtures/sample_deck.html`, and `fixtures/overflow_deck.html`; visually inspect all generated PNGs.
+- [x] Step 4.3: Clean up temporary verification directory `workspace/en-refactor-verify/`.
 
 ### Task 5: Doc Sync, Independent Code Review & PR Delivery
 - **Consumes:** Task 4
