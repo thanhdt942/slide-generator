@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://slide-generator.local/schemas/layout-ir.schema.json",
+  "title": "LayoutIR",
+  "description": "Stage 5 DOM extraction intermediate representation contract (mirrors LayoutIRSchema in scripts/lib/schemas.ts).",
+  "type": "object",
+  "required": ["canvas", "slides"],
+  "properties": {
+    "canvas": {
+      "type": "object",
+      "required": ["width_px", "height_px"],
+      "properties": {
+        "width_px": { "const": 1280 },
+        "height_px": { "const": 720 }
+      }
+    },
+    "slides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["index", "background_color", "elements"],
+        "properties": {
+          "index": { "type": "integer", "minimum": 1 },
+          "background_color": { "type": "string" },
+          "elements": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                { "$ref": "#/$defs/ShapeNode" },
+                { "$ref": "#/$defs/TextNode" },
+                { "$ref": "#/$defs/ImageNode" },
+                { "$ref": "#/$defs/TableNode" }
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "ShapeNode": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "z_index",
+        "x",
+        "y",
+        "w",
+        "h",
+        "fill_color",
+        "border_color",
+        "border_width_px",
+        "border_radius_px"
+      ],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "const": "shape" },
+        "z_index": { "type": "integer" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "w": { "type": "number" },
+        "h": { "type": "number" },
+        "fill_color": { "type": ["string", "null"] },
+        "border_color": { "type": ["string", "null"] },
+        "border_width_px": { "type": "number" },
+        "border_radius_px": { "type": "number" }
+      }
+    },
+    "TextNode": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "z_index",
+        "x",
+        "y",
+        "w",
+        "h",
+        "text",
+        "font_family",
+        "font_size_px",
+        "font_weight",
+        "color",
+        "align",
+        "line_height_px"
+      ],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "const": "text" },
+        "z_index": { "type": "integer" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "w": { "type": "number" },
+        "h": { "type": "number" },
+        "text": { "type": "string" },
+        "font_family": { "type": "string" },
+        "font_size_px": { "type": "number" },
+        "font_weight": { "type": "number" },
+        "color": { "type": "string" },
+        "align": { "type": "string", "enum": ["LEFT", "CENTER", "RIGHT", "JUSTIFY"] },
+        "line_height_px": { "type": "number" }
+      }
+    },
+    "ImageNode": {
+      "type": "object",
+      "required": ["id", "type", "z_index", "x", "y", "w", "h", "src", "object_fit"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "const": "image" },
+        "z_index": { "type": "integer" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "w": { "type": "number" },
+        "h": { "type": "number" },
+        "src": { "type": "string" },
+        "object_fit": { "type": "string", "enum": ["cover", "contain"] }
+      }
+    },
+    "TableNode": {
+      "type": "object",
+      "required": ["id", "type", "z_index", "x", "y", "w", "h", "rows", "cols", "cells"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "const": "table" },
+        "z_index": { "type": "integer" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "w": { "type": "number" },
+        "h": { "type": "number" },
+        "rows": { "type": "integer", "minimum": 1 },
+        "cols": { "type": "integer", "minimum": 1 },
+        "cells": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["row", "col", "text", "fill_color", "text_color", "font_size_px", "bold"],
+            "properties": {
+              "row": { "type": "integer", "minimum": 0 },
+              "col": { "type": "integer", "minimum": 0 },
+              "text": { "type": "string" },
+              "fill_color": { "type": ["string", "null"] },
+              "text_color": { "type": "string" },
+              "font_size_px": { "type": "number" },
+              "bold": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

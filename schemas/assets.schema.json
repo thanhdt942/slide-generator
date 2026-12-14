@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://slide-generator.local/schemas/assets.schema.json",
+  "title": "AssetsManifest",
+  "description": "Stage 2 verified image manifest contract (mirrors AssetsManifestSchema in scripts/lib/schemas.ts).",
+  "type": "object",
+  "required": ["generated_at", "provider", "assets"],
+  "properties": {
+    "generated_at": { "type": "string" },
+    "provider": { "type": "string" },
+    "assets": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["slot_id", "slide_index", "query", "status", "url"],
+            "properties": {
+              "slot_id": { "type": "string" },
+              "slide_index": { "type": "integer", "minimum": 1 },
+              "query": { "type": "string" },
+              "status": { "const": "ok" },
+              "url": { "type": "string", "format": "uri" },
+              "alt": { "type": "string" },
+              "credit": { "type": "string" }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["slot_id", "slide_index", "query", "status", "reason"],
+            "properties": {
+              "slot_id": { "type": "string" },
+              "slide_index": { "type": "integer", "minimum": 1 },
+              "query": { "type": "string" },
+              "status": { "const": "failed" },
+              "reason": { "type": "string" }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

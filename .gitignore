@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+
+# TypeScript build output
+dist/
+*.tsbuildinfo
+
+# Environment variables & credentials
+.env
+.env.*
+!.env.example
+*credentials*.json
+*service-account*.json
+token.json
+
+# Generated slide workspaces & exported decks
+workspace/
+*.pptx
+
+# Locally installed skill mirror (regenerated via `npm run install:skill`)
+.agents/
+
+# Playwright & test artifacts
+playwright-report/
+test-results/
+coverage/
+
+# Logs & caches
+*.log
+npm-debug.log*
+.cache/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp
+*.swo
+*~

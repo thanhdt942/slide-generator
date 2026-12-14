@@ -1,0 +1,139 @@
+export interface RgbaColor {
+  r: number;
+  g: number;
+  b: number;
+  a: number;
+}
+
+export interface RgbFloat {
+  red: number;
+  green: number;
+  blue: number;
+}
+
+const ALPHA_VISIBLE_THRESHOLD = 0.001;
+
+function clampChannel(value: number): number {
+  return Math.max(0, Math.min(255, Math.round(value)));
+}
+
+function clampAlpha(value: number): number {
+  return Math.max(0, Math.min(1, value));
+}
+
+function parseAlphaToken(raw: string | undefined): number {
+  if (!raw) return 1;
+  const trimmed = raw.trim();
+  if (trimmed.endsWith("%")) {
+    const pct = Number.parseFloat(trimmed.slice(0, -1));
+    return Number.isFinite(pct) ? clampAlpha(pct / 100) : 1;
+  }
+  const num = Number.parseFloat(trimmed);
+  return Number.isFinite(num) ? clampAlpha(num) : 1;
+}
+
+function expandShortHex(hex: string): string {
+  return hex
+    .split("")
+    .map((ch) => ch + ch)
+    .join("");
+}
+
+export function parseCssColor(input: string): RgbaColor | null {
+  const value = input.trim().toLowerCase();
+  if (!value || value === "transparent" || value === "none") {
+    return { r: 0, g: 0, b: 0, a: 0 };
+  }
+
+  if (value.startsWith("#")) {
+    const raw = value.slice(1);
+    if (!/^[0-9a-f]+$/i.test(raw)) return null;
+
+    if (raw.length === 3 || raw.length === 4) {
+      const expanded = expandShortHex(raw);
+      const r = Number.parseInt(expanded.slice(0, 2), 16);
+      const g = Number.parseInt(expanded.slice(2, 4), 16);
+      const b = Number.parseInt(expanded.slice(4, 6), 16);
+      const a = expanded.length === 8 ? Number.parseInt(expanded.slice(6, 8), 16) / 255 : 1;
+      return { r, g, b, a };
+    }
+
+    if (raw.length === 6 || raw.length === 8) {
+      const r = Number.parseInt(raw.slice(0, 2), 16);
+      const g = Number.parseInt(raw.slice(2, 4), 16);
+      const b = Number.parseInt(raw.slice(4, 6), 16);
+      const a = raw.length === 8 ? Number.parseInt(raw.slice(6, 8), 16) / 255 : 1;
+      return { r, g, b, a };
+    }
+
+    return null;
+  }
+
+  // Legacy comma syntax: rgb(r, g, b) or rgba(r, g, b, a)
+  const commaMatch = value.match(
+    /^rgba?\(\s*([+-]?\d*\.?\d+)\s*,\s*([+-]?\d*\.?\d+)\s*,\s*([+-]?\d*\.?\d+)(?:\s*,\s*([+-]?\d*\.?\d+%?))?\s*\)$/
+  );
+  if (commaMatch) {
+    return {
+      r: clampChannel(Number.parseFloat(commaMatch[1])),
+      g: clampChannel(Number.parseFloat(commaMatch[2])),
+      b: clampChannel(Number.parseFloat(commaMatch[3])),
+      a: parseAlphaToken(commaMatch[4]),
+    };
+  }
+
+  // CSS Color 4 space syntax: rgb(r g b / a)
+  const spaceMatch = value.match(
+    /^rgba?\(\s*([+-]?\d*\.?\d+)\s+([+-]?\d*\.?\d+)\s+([+-]?\d*\.?\d+)(?:\s*\/\s*([+-]?\d*\.?\d+%?))?\s*\)$/
+  );
+  if (spaceMatch) {
+    return {
+      r: clampChannel(Number.parseFloat(spaceMatch[1])),
+      g: clampChannel(Number.parseFloat(spaceMatch[2])),
+      b: clampChannel(Number.parseFloat(spaceMatch[3])),
+      a: parseAlphaToken(spaceMatch[4]),
+    };
+  }
+
+  return null;
+}
+
+export function rgbToHex(r: number, g: number, b: number): string {
+  const toHex = (n: number) => clampChannel(n).toString(16).padStart(2, "0").toUpperCase();
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+export function cssColorToHex(input: string): string | null {
+  const parsed = parseCssColor(input);
+  if (!parsed || parsed.a <= ALPHA_VISIBLE_THRESHOLD) {
+    return null;
+  }
+  return rgbToHex(parsed.r, parsed.g, parsed.b);
+}
+
+export function cleanHex(hex: string): string {
+  const normalized = hex.trim().replace(/^#/, "");
+  if (/^[0-9a-f]{3}$/i.test(normalized)) {
+    return expandShortHex(normalized).toUpperCase();
+  }
+  if (/^[0-9a-f]{6}$/i.test(normalized)) {
+    return normalized.toUpperCase();
+  }
+  const fallback = cssColorToHex(hex);
+  if (fallback) {
+    return fallback.slice(1);
+  }
+  throw new Error(`Invalid hex color: "${hex}"`);
+}
+
+export function hexToRgbFloat(hex: string): RgbFloat {
+  const sixChar = cleanHex(hex);
+  const r = Number.parseInt(sixChar.slice(0, 2), 16) / 255;
+  const g = Number.parseInt(sixChar.slice(2, 4), 16) / 255;
+  const b = Number.parseInt(sixChar.slice(4, 6), 16) / 255;
+  return {
+    red: Number(r.toFixed(4)),
+    green: Number(g.toFixed(4)),
+    blue: Number(b.toFixed(4)),
+  };
+}

@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280, initial-scale=1.0" />
+  <title>Slide Generator — Sample Deck</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #1e293b;
+      font-family: "Be Vietnam Pro", "Inter", "Segoe UI", Arial, sans-serif;
+      color: #0f172a;
+    }
+
+    .slide-container {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      overflow: hidden;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      padding: 48px 64px;
+    }
+
+    /* Slide 1: Dark Cover */
+    .slide-cover {
+      background-color: #0f172a;
+      color: #f8fafc;
+      justify-content: space-between;
+    }
+
+    .cover-badge {
+      display: inline-block;
+      align-self: flex-start;
+      background-color: #2563eb;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 8px 18px;
+      border-radius: 999px;
+    }
+
+    .cover-main {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      max-width: 980px;
+    }
+
+    .cover-accent-bar {
+      width: 88px;
+      height: 6px;
+      background-color: #0ea5e9;
+      border-radius: 4px;
+    }
+
+    .cover-title {
+      margin: 0;
+      font-size: 48px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #f8fafc;
+    }
+
+    .cover-subtitle {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 400;
+      line-height: 1.5;
+      color: #cbd5e1;
+      max-width: 820px;
+    }
+
+    .cover-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 20px;
+      border-top: 1px solid #334155;
+      font-size: 18px;
+      color: #94a3b8;
+    }
+
+    /* Content Slides (Light Ground) */
+    .slide-content {
+      background-color: #f8fafc;
+      color: #0f172a;
+      gap: 28px;
+    }
+
+    .slide-header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .eyebrow {
+      font-size: 16px;
+      font-weight: 700;
+      color: #2563eb;
+      letter-spacing: 0.05em;
+    }
+
+    .slide-title {
+      margin: 0;
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #0f172a;
+    }
+
+    /* Slide 2: Two-column Cards + Rasterized SVG */
+    .split-grid {
+      display: flex;
+      flex-direction: row;
+      gap: 32px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .col-left {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .col-right {
+      flex: 1.1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .info-card {
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .card-stat {
+      font-size: 34px;
+      font-weight: 700;
+      color: #2563eb;
+      line-height: 1.1;
+    }
+
+    .card-stat-accent {
+      font-size: 34px;
+      font-weight: 700;
+      color: #0d9488;
+      line-height: 1.1;
+    }
+
+    .card-heading {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .card-body {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.5;
+      color: #475569;
+    }
+
+    .diagram-card {
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      gap: 20px;
+    }
+
+    .diagram-caption {
+      font-size: 20px;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0;
+    }
+
+    .svg-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px 0;
+    }
+
+    .diagram-labels {
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .diagram-step-label {
+      flex: 1;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 600;
+      color: #334155;
+      background-color: #f1f5f9;
+      padding: 10px 8px;
+      border-radius: 8px;
+    }
+
+    /* Slide 3: Structured Table + Callouts */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: #ffffff;
+      font-size: 18px;
+    }
+
+    .data-table th {
+      background-color: #2563eb;
+      color: #ffffff;
+      font-weight: 700;
+      text-align: left;
+      padding: 16px 20px;
+      font-size: 18px;
+    }
+
+    .data-table td {
+      padding: 16px 20px;
+      color: #0f172a;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 18px;
+    }
+
+    .row-even {
+      background-color: #ffffff;
+    }
+
+    .row-odd {
+      background-color: #f1f5f9;
+    }
+
+    .callout-row {
+      display: flex;
+      flex-direction: row;
+      gap: 24px;
+    }
+
+    .callout-box {
+      flex: 1;
+      background-color: #ffffff;
+      border-left: 5px solid #2563eb;
+      padding: 18px 22px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .callout-box-teal {
+      flex: 1;
+      background-color: #ffffff;
+      border-left: 5px solid #0d9488;
+      padding: 18px 22px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .callout-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .callout-text {
+      font-size: 18px;
+      color: #475569;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <!-- SLIDE 1: Cover (Dark Ground) -->
+  <section class="slide-container slide-cover" data-slide-index="1">
+    <div class="cover-badge">AGENT SKILL DEMO 2026</div>
+    <div class="cover-main">
+      <div class="cover-accent-bar"></div>
+      <h1 class="cover-title">Biên dịch HTML 16:9 sang Slide chỉnh sửa được</h1>
+      <p class="cover-subtitle">
+        Quy trình tự động kiểm lỗi thị giác bằng Playwright, trích xuất tọa độ DOM sang Layout IR và xuất PowerPoint hoặc Google Slides.
+      </p>
+    </div>
+    <div class="cover-footer">
+      <span>Slide Generator Pipeline</span>
+      <span>1280 × 720 px · 16:9 Widescreen</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: Two-Column Layout with Cards and Rasterized SVG -->
+  <section class="slide-container slide-content" data-slide-index="2">
+    <div class="slide-header">
+      <div class="eyebrow">KIẾN TRÚC PIPELINE</div>
+      <h2 class="slide-title">Tách biệt dàn trang HTML và biên dịch đối tượng native</h2>
+    </div>
+
+    <div class="split-grid">
+      <div class="col-left">
+        <div class="info-card">
+          <div class="card-stat">1280 × 720</div>
+          <h3 class="card-heading">Khung cố định chống tràn chữ</h3>
+          <p class="card-body">
+            Playwright chụp ảnh Retina 2x và tự động phát hiện mọi khối nội dung vượt biên chiều cao hoặc chiều rộng.
+          </p>
+        </div>
+
+        <div class="info-card">
+          <div class="card-stat-accent">4 Loại Node</div>
+          <h3 class="card-heading">Chỉnh sửa trực tiếp từng thành phần</h3>
+          <p class="card-body">
+            Shape, Text, Image và Table được ánh xạ nguyên bản theo paint order, giúp sửa chữ trực tiếp trong PowerPoint.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-right">
+        <div class="diagram-card">
+          <p class="diagram-caption">Luồng dữ liệu HTML → Layout IR → Deck</p>
+          <div class="svg-wrap">
+            <!-- Strictly zero <text> tags inside <svg>; labels live in HTML below -->
+            <svg
+              data-rasterize="true"
+              width="480"
+              height="210"
+              viewBox="0 0 480 210"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <rect x="12" y="45" width="120" height="120" rx="16" fill="#DBEAFE" stroke="#2563EB" stroke-width="3" />
+              <rect x="34" y="72" width="76" height="14" rx="4" fill="#2563EB" />
+              <rect x="34" y="98" width="56" height="10" rx="4" fill="#60A5FA" />
+              <rect x="34" y="118" width="68" height="10" rx="4" fill="#93C5FD" />
+
+              <line x1="138" y1="105" x2="174" y2="105" stroke="#475569" stroke-width="3" />
+              <polygon points="172,97 186,105 172,113" fill="#475569" />
+
+              <rect x="190" y="45" width="120" height="120" rx="16" fill="#CCFBF1" stroke="#0D9488" stroke-width="3" />
+              <circle cx="250" cy="88" r="20" fill="#0D9488" />
+              <rect x="218" y="122" width="64" height="12" rx="6" fill="#14B8A6" />
+
+              <line x1="316" y1="105" x2="346" y2="105" stroke="#475569" stroke-width="3" />
+              <polygon points="344,97 358,105 344,113" fill="#475569" />
+
+              <rect x="362" y="45" width="106" height="120" rx="16" fill="#FEF3C7" stroke="#D97706" stroke-width="3" />
+              <rect x="382" y="72" width="66" height="44" rx="8" fill="#F59E0B" />
+              <rect x="382" y="128" width="46" height="10" rx="4" fill="#B45309" />
+            </svg>
+          </div>
+          <div class="diagram-labels">
+            <div class="diagram-step-label">1. HTML / QA</div>
+            <div class="diagram-step-label">2. Layout IR</div>
+            <div class="diagram-step-label">3. PPTX / Slides</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: Structured Table + Callout Cards -->
+  <section class="slide-container slide-content" data-slide-index="3">
+    <div class="slide-header">
+      <div class="eyebrow">ĐẦU RA ĐA ĐỊNH DẠNG</div>
+      <h2 class="slide-title">So sánh trình biên dịch PowerPoint và Google Slides</h2>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Tiêu chí</th>
+          <th>PowerPoint (.pptx)</th>
+          <th>Google Slides API</th>
+          <th>Khuyến nghị</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="row-even">
+          <td>Môi trường chạy</td>
+          <td>100% Offline (PptxGenJS)</td>
+          <td>Cần OAuth / Service Account</td>
+          <td>Mặc định dùng PPTX</td>
+        </tr>
+        <tr class="row-odd">
+          <td>Ảnh SVG đã rasterize</td>
+          <td>Đọc trực tiếp PNG local</td>
+          <td>Upload tạm Drive rồi xóa</td>
+          <td>Tự động theo định dạng</td>
+        </tr>
+        <tr class="row-even">
+          <td>Đơn vị quy đổi</td>
+          <td>13.333 × 7.5 in (LAYOUT_WIDE)</td>
+          <td>EMU (px × 0.5625 × 12700)</td>
+          <td>Đồng nhất tỷ lệ 16:9</td>
+        </tr>
+        <tr class="row-odd">
+          <td>Giới hạn batch API</td>
+          <td>Không giới hạn mạng</td>
+          <td>Tự động chia chunk ≤ 300</td>
+          <td>Ổn định cho deck lớn</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout-row">
+      <div class="callout-box">
+        <div class="callout-title">Ưu tiên mặc định Offline</div>
+        <div class="callout-text">Xuất file .pptx ngay trong workspace mà không cần cấu hình xác thực đám mây.</div>
+      </div>
+      <div class="callout-box-teal">
+        <div class="callout-title">Sẵn sàng đóng gói MCP</div>
+        <div class="callout-text">Mọi bước CLI đều export hàm async độc lập để tái sử dụng cho MCP Server.</div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

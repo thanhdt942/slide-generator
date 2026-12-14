@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://slide-generator.local/schemas/qa-report.schema.json",
+  "title": "QaReport",
+  "description": "Stage 4 Visual QA overflow and screenshot report contract (mirrors QaReportSchema in scripts/lib/schemas.ts).",
+  "type": "object",
+  "required": ["total_slides", "overflow_slides", "screenshots"],
+  "properties": {
+    "total_slides": { "type": "integer", "minimum": 0 },
+    "overflow_slides": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 1 }
+    },
+    "screenshots": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "details": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "slide_index",
+          "overflow",
+          "scroll_width",
+          "client_width",
+          "scroll_height",
+          "client_height",
+          "overflowing_children"
+        ],
+        "properties": {
+          "slide_index": { "type": "integer", "minimum": 1 },
+          "overflow": { "type": "boolean" },
+          "scroll_width": { "type": "number" },
+          "client_width": { "type": "number" },
+          "scroll_height": { "type": "number" },
+          "client_height": { "type": "number" },
+          "overflowing_children": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

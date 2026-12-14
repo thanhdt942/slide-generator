@@ -1,0 +1,218 @@
+import fs from "node:fs";
+import path from "node:path";
+import PptxGenJSModule from "pptxgenjs";
+import { cleanHex } from "./lib/colors.js";
+import { LayoutIRSchema, type LayoutIR, type LayoutNode } from "./lib/schemas.js";
+import { CliUsageError, ensureParentDir, isDirectExecution, requireFlag } from "./lib/cli.js";
+
+const USAGE = "npx tsx scripts/compile-pptx.ts --ir <layout_ir.json> --out <output.pptx>";
+
+// Scale 1280x720px canvas proportionally to PowerPoint LAYOUT_WIDE (13.3333... x 7.5 in = 960 x 540 pt)
+export const PX_TO_IN = 1 / 96; // Exact 13.3333... / 1280 in per CSS px
+export const PX_TO_PT = 0.75; // Exact 72/96 pt per CSS px matching LAYOUT_WIDE geometry
+
+// Handle NodeNext CJS/ESM default interop cleanly across tsx (function) and native Node ESM ({ default })
+type PptxInstance = PptxGenJSModule.default;
+type PptxSlide = PptxGenJSModule.default.Slide;
+type PptxTableRow = PptxGenJSModule.default.TableRow;
+
+const PptxGenJS = (
+  typeof PptxGenJSModule === "function" ? PptxGenJSModule : PptxGenJSModule.default
+) as unknown as typeof PptxGenJSModule.default;
+
+export interface CompilePptxOptions {
+  irPath: string;
+  outPath: string;
+}
+
+export interface CompilePptxResult {
+  status: "ok";
+  output: string;
+  slides: number;
+}
+
+function addNodeToSlide(
+  pptx: PptxInstance,
+  slide: PptxSlide,
+  el: LayoutNode,
+  slideIndex: number
+): void {
+  const x = el.x * PX_TO_IN;
+  const y = el.y * PX_TO_IN;
+  const w = el.w * PX_TO_IN;
+  const h = el.h * PX_TO_IN;
+
+  switch (el.type) {
+    case "shape": {
+      const shapeType =
+        el.border_radius_px >= 8 ? pptx.ShapeType.roundRect : pptx.ShapeType.rect;
+      slide.addShape(shapeType, {
+        x,
+        y,
+        w,
+        h,
+        fill: el.fill_color ? { color: cleanHex(el.fill_color) } : undefined,
+        line:
+          el.border_color && el.border_width_px > 0
+            ? {
+                color: cleanHex(el.border_color),
+                width: Math.max(0.5, el.border_width_px * PX_TO_PT),
+              }
+            : { type: "none" },
+        rectRadius: el.border_radius_px >= 8 ? 0.1 : 0,
+      });
+      return;
+    }
+
+    case "text": {
+      const alignMap = {
+        LEFT: "left",
+        CENTER: "center",
+        RIGHT: "right",
+        JUSTIFY: "justify",
+      } as const;
+      // +4% width buffer prevents unexpected wrapping; offset x so CENTER/RIGHT stay visually anchored
+      const bufferedW = w * 1.04;
+      const adjustedX =
+        el.align === "CENTER"
+          ? Math.max(0, x - w * 0.02)
+          : el.align === "RIGHT"
+            ? Math.max(0, x - w * 0.04)
+            : x;
+
+      slide.addText(el.text, {
+        x: adjustedX,
+        y,
+        w: bufferedW,
+        h,
+        fontFace: el.font_family,
+        fontSize: el.font_size_px * PX_TO_PT,
+        bold: el.font_weight >= 600,
+        color: cleanHex(el.color),
+        align: alignMap[el.align],
+        valign: "top",
+        margin: 0,
+      });
+      return;
+    }
+
+    case "image": {
+      const isDataUri = el.src.startsWith("data:");
+      const isHttpUrl = el.src.startsWith("http://") || el.src.startsWith("https://");
+
+      if (!isDataUri && !isHttpUrl && !fs.existsSync(el.src)) {
+        throw new Error(
+          `Image asset missing for slide ${slideIndex}, node "${el.id}": ${el.src}`
+        );
+      }
+
+      slide.addImage({
+        ...(isDataUri ? { data: el.src } : { path: el.src }),
+        x,
+        y,
+        w,
+        h,
+        sizing: {
+          type: el.object_fit === "cover" ? "cover" : "contain",
+          w,
+          h,
+        },
+      });
+      return;
+    }
+
+    case "table": {
+      const grid: PptxTableRow[] = Array.from({ length: el.rows }, () =>
+        Array.from({ length: el.cols }, () => ({ text: "", options: {} }))
+      );
+
+      for (const c of el.cells) {
+        if (c.row < 0 || c.row >= el.rows || c.col < 0 || c.col >= el.cols) {
+          continue;
+        }
+        grid[c.row][c.col] = {
+          text: c.text,
+          options: {
+            fill: c.fill_color ? { color: cleanHex(c.fill_color) } : undefined,
+            color: cleanHex(c.text_color),
+            fontSize: c.font_size_px * PX_TO_PT,
+            bold: c.bold,
+            valign: "middle",
+          },
+        };
+      }
+
+      // Pass colW as an explicit array (scalar colW triggers a PptxGenJS Math.floor width truncation bug)
+      const colWidths = Array.from({ length: el.cols }, () => w / el.cols);
+      slide.addTable(grid, {
+        x,
+        y,
+        w,
+        h,
+        colW: colWidths,
+        border: { pt: 0.5, color: "CBD5E1" },
+      });
+      return;
+    }
+
+    default: {
+      const _exhaustive: never = el;
+      return _exhaustive;
+    }
+  }
+}
+
+export async function compilePptxFromIR(
+  irInput: LayoutIR,
+  outPath: string
+): Promise<CompilePptxResult> {
+  const ir = LayoutIRSchema.parse(irInput);
+  const pptx = new PptxGenJS();
+  pptx.layout = "LAYOUT_WIDE"; // 13.3333... x 7.5 inches
+
+  for (const s of ir.slides) {
+    const slide = pptx.addSlide();
+    slide.background = { color: cleanHex(s.background_color) };
+
+    const sortedElements = [...s.elements].sort((a, b) => a.z_index - b.z_index);
+    for (const el of sortedElements) {
+      addNodeToSlide(pptx, slide, el, s.index);
+    }
+  }
+
+  const absOutPath = path.resolve(outPath);
+  ensureParentDir(absOutPath);
+  await pptx.writeFile({ fileName: absOutPath });
+
+  return {
+    status: "ok",
+    output: outPath,
+    slides: ir.slides.length,
+  };
+}
+
+export async function compilePptx(options: CompilePptxOptions): Promise<CompilePptxResult> {
+  const rawIr = fs.readFileSync(options.irPath, "utf-8");
+  const ir = LayoutIRSchema.parse(JSON.parse(rawIr));
+  return compilePptxFromIR(ir, options.outPath);
+}
+
+async function runCli(): Promise<void> {
+  const args = process.argv.slice(2);
+  const irPath = requireFlag(args, "--ir", USAGE);
+  const outPath = requireFlag(args, "--out", USAGE);
+
+  const result = await compilePptx({ irPath, outPath });
+  console.log(JSON.stringify(result));
+}
+
+if (isDirectExecution(import.meta.url)) {
+  runCli().catch((err: unknown) => {
+    if (err instanceof CliUsageError) {
+      console.error(err.message);
+    } else {
+      console.error(err);
+    }
+    process.exit(1);
+  });
+}

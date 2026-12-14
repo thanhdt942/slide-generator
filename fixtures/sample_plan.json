@@ -1,0 +1,62 @@
+{
+  "meta": {
+    "title": "Biên dịch HTML 16:9 sang Slide chỉnh sửa được",
+    "language": "vi",
+    "total_slides": 3
+  },
+  "design_system": {
+    "palette": {
+      "ground": "#F8FAFC",
+      "surface": "#FFFFFF",
+      "dark_ground": "#0F172A",
+      "primary": "#2563EB",
+      "accent": "#0D9488",
+      "text_primary": "#0F172A",
+      "text_muted": "#475569"
+    },
+    "fonts": {
+      "heading": "Be Vietnam Pro",
+      "body": "Inter",
+      "mono": "JetBrains Mono"
+    }
+  },
+  "slides": [
+    {
+      "index": 1,
+      "role": "cover",
+      "layout_type": "hero_cover",
+      "title": "Biên dịch HTML 16:9 sang Slide chỉnh sửa được",
+      "subtitle": "Quy trình tự động kiểm lỗi thị giác và xuất PPTX / Google Slides",
+      "key_points": [],
+      "speaker_notes": "Giới thiệu tổng quan kiến trúc slide-generator."
+    },
+    {
+      "index": 2,
+      "role": "content",
+      "layout_type": "split_image_text",
+      "title": "Tách biệt dàn trang HTML và biên dịch đối tượng native",
+      "key_points": [
+        "Khung cố định 1280x720 kiểm overflow bằng Playwright",
+        "4 loại node Shape, Text, Image, Table giữ nguyên khả năng chỉnh sửa"
+      ],
+      "image_need": {
+        "slot_id": "slide_2_architecture",
+        "query": "minimal technology workflow diagram desk",
+        "aspect_ratio": "16:9",
+        "style": "illustration"
+      },
+      "speaker_notes": "Giải thích cách SVG được rasterize và tách nhãn chữ ra HTML."
+    },
+    {
+      "index": 3,
+      "role": "content",
+      "layout_type": "structured_table",
+      "title": "So sánh trình biên dịch PowerPoint và Google Slides",
+      "key_points": [
+        "PPTX chạy offline mặc định bằng PptxGenJS",
+        "Google Slides API tự động chunk <= 300 requests"
+      ],
+      "speaker_notes": "So sánh 2 output targets và khuyến nghị mặc định."
+    }
+  ]
+}

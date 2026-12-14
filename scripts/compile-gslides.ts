@@ -1,0 +1,630 @@
+import fs from "node:fs";
+import path from "node:path";
+import { Readable } from "node:stream";
+import dotenv from "dotenv";
+import { google, type slides_v1 } from "googleapis";
+import { hexToRgbFloat } from "./lib/colors.js";
+import {
+  LayoutIRSchema,
+  type ImageNode,
+  type LayoutIR,
+  type LayoutNode,
+  type TextNode,
+} from "./lib/schemas.js";
+import { CliUsageError, isDirectExecution, requireFlag } from "./lib/cli.js";
+
+const USAGE =
+  'npx tsx scripts/compile-gslides.ts --ir <layout_ir.json> --title "<Presentation Title>"';
+
+export const MAX_BATCH_REQUESTS = 300;
+const GOOGLE_SCOPES = [
+  "https://www.googleapis.com/auth/presentations",
+  "https://www.googleapis.com/auth/drive.file",
+];
+
+export interface DriveApiSubset {
+  files: {
+    create(params: {
+      requestBody: { name: string };
+      media: { mimeType: string; body: Readable };
+      fields: string;
+    }): Promise<{ data: { id?: string | null } }>;
+    delete(params: { fileId: string }): Promise<unknown>;
+  };
+  permissions: {
+    create(params: {
+      fileId: string;
+      requestBody: { role: string; type: string };
+    }): Promise<unknown>;
+  };
+}
+
+export interface SlidesApiSubset {
+  presentations: {
+    create(params: {
+      requestBody: { title: string };
+    }): Promise<{
+      data: {
+        presentationId?: string | null;
+        slides?: Array<{ objectId?: string | null }> | null;
+      };
+    }>;
+    batchUpdate(params: {
+      presentationId: string;
+      requestBody: { requests: slides_v1.Schema$Request[] };
+    }): Promise<unknown>;
+  };
+}
+
+export interface CompileGslidesOptions {
+  irPath: string;
+  title: string;
+  credentialsPath?: string;
+  clients?: {
+    slidesApi: SlidesApiSubset;
+    driveApi: DriveApiSubset;
+  };
+}
+
+export interface CompileGslidesResult {
+  status: "ok";
+  presentation_id: string;
+  url: string;
+}
+
+export function pxToEmu(px: number): number {
+  return Math.round(px * 0.5625 * 12700);
+}
+
+export function pxToPt(px: number): number {
+  return Number((px * 0.5625).toFixed(2));
+}
+
+export function chunkRequests<T>(
+  requests: readonly T[],
+  chunkSize: number = MAX_BATCH_REQUESTS
+): T[][] {
+  if (chunkSize <= 0) {
+    throw new Error("chunkSize must be a positive integer");
+  }
+  const chunks: T[][] = [];
+  for (let i = 0; i < requests.length; i += chunkSize) {
+    chunks.push(requests.slice(i, i + chunkSize));
+  }
+  return chunks;
+}
+
+function isHttpUrl(src: string): boolean {
+  return src.startsWith("http://") || src.startsWith("https://");
+}
+
+function inferMimeType(filePath: string): string {
+  const ext = path.extname(filePath).toLowerCase();
+  switch (ext) {
+    case ".png":
+      return "image/png";
+    case ".jpg":
+    case ".jpeg":
+      return "image/jpeg";
+    case ".gif":
+      return "image/gif";
+    case ".webp":
+      return "image/webp";
+    default:
+      return "application/octet-stream";
+  }
+}
+
+function extensionFromMimeType(mimeType: string): string {
+  switch (mimeType.toLowerCase()) {
+    case "image/png":
+      return ".png";
+    case "image/jpeg":
+      return ".jpg";
+    case "image/gif":
+      return ".gif";
+    case "image/webp":
+      return ".webp";
+    default:
+      return ".bin";
+  }
+}
+
+function mapParagraphAlignment(align: TextNode["align"]): string {
+  switch (align) {
+    case "LEFT":
+      return "START";
+    case "CENTER":
+      return "CENTER";
+    case "RIGHT":
+      return "END";
+    case "JUSTIFY":
+      return "JUSTIFIED";
+    default: {
+      const _exhaustive: never = align;
+      return _exhaustive;
+    }
+  }
+}
+
+function makeElementProperties(
+  pageObjectId: string,
+  xPx: number,
+  yPx: number,
+  wPx: number,
+  hPx: number
+): slides_v1.Schema$PageElementProperties {
+  return {
+    pageObjectId,
+    size: {
+      width: { magnitude: Math.max(1, pxToEmu(wPx)), unit: "EMU" },
+      height: { magnitude: Math.max(1, pxToEmu(hPx)), unit: "EMU" },
+    },
+    transform: {
+      scaleX: 1,
+      scaleY: 1,
+      translateX: pxToEmu(xPx),
+      translateY: pxToEmu(yPx),
+      unit: "EMU",
+    },
+  };
+}
+
+function buildElementRequests(
+  slideObjectId: string,
+  el: LayoutNode,
+  objectId: string,
+  resolvedImageUrls: ReadonlyMap<string, string>
+): slides_v1.Schema$Request[] {
+  const requests: slides_v1.Schema$Request[] = [];
+
+  switch (el.type) {
+    case "shape": {
+      requests.push({
+        createShape: {
+          objectId,
+          shapeType: el.border_radius_px >= 8 ? "ROUND_RECTANGLE" : "RECTANGLE",
+          elementProperties: makeElementProperties(slideObjectId, el.x, el.y, el.w, el.h),
+        },
+      });
+
+      const shapeProperties: slides_v1.Schema$ShapeProperties = {
+        shapeBackgroundFill: el.fill_color
+          ? {
+              solidFill: {
+                color: { rgbColor: hexToRgbFloat(el.fill_color) },
+              },
+            }
+          : { propertyState: "NOT_RENDERED" },
+        outline:
+          el.border_color && el.border_width_px > 0
+            ? {
+                outlineFill: {
+                  solidFill: {
+                    color: { rgbColor: hexToRgbFloat(el.border_color) },
+                  },
+                },
+                weight: {
+                  magnitude: Math.max(0.5, pxToPt(el.border_width_px)),
+                  unit: "PT",
+                },
+              }
+            : { propertyState: "NOT_RENDERED" },
+      };
+
+      const fields = [
+        el.fill_color ? "shapeBackgroundFill.solidFill.color" : "shapeBackgroundFill.propertyState",
+        el.border_color && el.border_width_px > 0
+          ? "outline.outlineFill.solidFill.color,outline.weight"
+          : "outline.propertyState",
+      ].join(",");
+
+      requests.push({
+        updateShapeProperties: {
+          objectId,
+          shapeProperties,
+          fields,
+        },
+      });
+      return requests;
+    }
+
+    case "text": {
+      const bufferedW = el.w * 1.04;
+      const adjustedX =
+        el.align === "CENTER"
+          ? Math.max(0, el.x - el.w * 0.02)
+          : el.align === "RIGHT"
+            ? Math.max(0, el.x - el.w * 0.04)
+            : el.x;
+
+      requests.push({
+        createShape: {
+          objectId,
+          shapeType: "TEXT_BOX",
+          elementProperties: makeElementProperties(slideObjectId, adjustedX, el.y, bufferedW, el.h),
+        },
+      });
+
+      if (el.text.length > 0) {
+        requests.push({
+          insertText: {
+            objectId,
+            insertionIndex: 0,
+            text: el.text,
+          },
+        });
+
+        requests.push({
+          updateTextStyle: {
+            objectId,
+            textRange: { type: "ALL" },
+            style: {
+              fontFamily: el.font_family,
+              fontSize: { magnitude: pxToPt(el.font_size_px), unit: "PT" },
+              bold: el.font_weight >= 600,
+              foregroundColor: {
+                opaqueColor: { rgbColor: hexToRgbFloat(el.color) },
+              },
+            },
+            fields: "fontFamily,fontSize,bold,foregroundColor",
+          },
+        });
+
+        requests.push({
+          updateParagraphStyle: {
+            objectId,
+            textRange: { type: "ALL" },
+            style: {
+              alignment: mapParagraphAlignment(el.align),
+            },
+            fields: "alignment",
+          },
+        });
+      }
+      return requests;
+    }
+
+    case "image": {
+      const publicUrl = resolvedImageUrls.get(el.src) ?? el.src;
+      requests.push({
+        createImage: {
+          objectId,
+          url: publicUrl,
+          elementProperties: makeElementProperties(slideObjectId, el.x, el.y, el.w, el.h),
+        },
+      });
+      return requests;
+    }
+
+    case "table": {
+      requests.push({
+        createTable: {
+          objectId,
+          rows: el.rows,
+          columns: el.cols,
+          elementProperties: makeElementProperties(slideObjectId, el.x, el.y, el.w, el.h),
+        },
+      });
+
+      for (const cell of el.cells) {
+        if (cell.row < 0 || cell.row >= el.rows || cell.col < 0 || cell.col >= el.cols) {
+          continue;
+        }
+        const cellLocation: slides_v1.Schema$TableCellLocation = {
+          rowIndex: cell.row,
+          columnIndex: cell.col,
+        };
+
+        if (cell.text.length > 0) {
+          requests.push({
+            insertText: {
+              objectId,
+              cellLocation,
+              insertionIndex: 0,
+              text: cell.text,
+            },
+          });
+
+          requests.push({
+            updateTextStyle: {
+              objectId,
+              cellLocation,
+              textRange: { type: "ALL" },
+              style: {
+                fontSize: { magnitude: pxToPt(cell.font_size_px), unit: "PT" },
+                bold: cell.bold,
+                foregroundColor: {
+                  opaqueColor: { rgbColor: hexToRgbFloat(cell.text_color) },
+                },
+              },
+              fields: "fontSize,bold,foregroundColor",
+            },
+          });
+        }
+
+        if (cell.fill_color) {
+          requests.push({
+            updateTableCellProperties: {
+              objectId,
+              tableRange: {
+                location: cellLocation,
+                rowSpan: 1,
+                columnSpan: 1,
+              },
+              tableCellProperties: {
+                tableCellBackgroundFill: {
+                  solidFill: {
+                    color: { rgbColor: hexToRgbFloat(cell.fill_color) },
+                  },
+                },
+              },
+              fields: "tableCellBackgroundFill.solidFill.color",
+            },
+          });
+        }
+      }
+      return requests;
+    }
+
+    default: {
+      const _exhaustive: never = el;
+      return _exhaustive;
+    }
+  }
+}
+
+export function buildPresentationRequests(
+  irInput: LayoutIR,
+  resolvedImageUrls: ReadonlyMap<string, string> = new Map(),
+  initialSlideId?: string
+): slides_v1.Schema$Request[] {
+  const ir = LayoutIRSchema.parse(irInput);
+  const requests: slides_v1.Schema$Request[] = [];
+
+  ir.slides.forEach((slide, slideIdx) => {
+    const slideObjectId = `slide_${String(slideIdx + 1).padStart(3, "0")}`;
+
+    requests.push({
+      createSlide: {
+        objectId: slideObjectId,
+        insertionIndex: slideIdx,
+        slideLayoutReference: { predefinedLayout: "BLANK" },
+      },
+    });
+
+    requests.push({
+      updatePageProperties: {
+        objectId: slideObjectId,
+        pageProperties: {
+          pageBackgroundFill: {
+            solidFill: {
+              color: { rgbColor: hexToRgbFloat(slide.background_color) },
+            },
+          },
+        },
+        fields: "pageBackgroundFill.solidFill.color",
+      },
+    });
+
+    const sortedElements = [...slide.elements].sort((a, b) => a.z_index - b.z_index);
+    sortedElements.forEach((el, elIdx) => {
+      const objectId = `el_${String(slideIdx + 1).padStart(3, "0")}_${String(elIdx + 1).padStart(4, "0")}`;
+      requests.push(...buildElementRequests(slideObjectId, el, objectId, resolvedImageUrls));
+    });
+  });
+
+  if (initialSlideId && ir.slides.length > 0) {
+    requests.push({
+      deleteObject: { objectId: initialSlideId },
+    });
+  }
+
+  return requests;
+}
+
+function createGoogleAuth(credentialsPath: string) {
+  const absPath = path.resolve(credentialsPath);
+  if (!fs.existsSync(absPath)) {
+    throw new Error(`Google credentials file not found: ${absPath}`);
+  }
+  // GoogleAuth natively supports both service_account and authorized_user OAuth2 JSON files
+  return new google.auth.GoogleAuth({
+    keyFile: absPath,
+    scopes: GOOGLE_SCOPES,
+  });
+}
+
+interface PreparedUpload {
+  originalSrc: string;
+  name: string;
+  mimeType: string;
+  buffer: Buffer;
+}
+
+function prepareUploadCandidates(ir: LayoutIR): PreparedUpload[] {
+  const uniqueSources = new Set<string>();
+  for (const slide of ir.slides) {
+    for (const el of slide.elements) {
+      if (el.type === "image" && !isHttpUrl((el as ImageNode).src)) {
+        uniqueSources.add(el.src);
+      }
+    }
+  }
+
+  const uploads: PreparedUpload[] = [];
+  let idx = 0;
+
+  for (const src of uniqueSources) {
+    idx++;
+    if (src.startsWith("data:")) {
+      const match = src.match(/^data:([^;]+);base64,(.+)$/i);
+      if (!match) {
+        throw new Error(
+          `Unsupported non-base64 data URI image for Google Slides upload: ${src.slice(0, 64)}`
+        );
+      }
+      const mimeType = match[1].trim();
+      uploads.push({
+        originalSrc: src,
+        name: `slide-gen-temp-${Date.now()}-${idx}${extensionFromMimeType(mimeType)}`,
+        mimeType,
+        buffer: Buffer.from(match[2], "base64"),
+      });
+      continue;
+    }
+
+    const absPath = path.resolve(src);
+    if (!fs.existsSync(absPath)) {
+      throw new Error(`Local raster/image file not found for Google Drive upload: ${absPath}`);
+    }
+    uploads.push({
+      originalSrc: src,
+      name: `slide-gen-temp-${Date.now()}-${idx}-${path.basename(absPath)}`,
+      mimeType: inferMimeType(absPath),
+      buffer: fs.readFileSync(absPath),
+    });
+  }
+
+  return uploads;
+}
+
+async function uploadTemporaryDriveImages(
+  drive: DriveApiSubset,
+  ir: LayoutIR,
+  uploadedFileIds: string[]
+): Promise<Map<string, string>> {
+  // Pre-validate and load every local asset and data URI before creating any remote Drive file
+  const preparedUploads = prepareUploadCandidates(ir);
+  const urlMap = new Map<string, string>();
+
+  for (const item of preparedUploads) {
+    const body = Readable.from(item.buffer);
+    let fileId: string | null | undefined;
+    try {
+      const created = await drive.files.create({
+        requestBody: { name: item.name },
+        media: { mimeType: item.mimeType, body },
+        fields: "id",
+      });
+      fileId = created.data.id;
+    } finally {
+      if (!body.destroyed) {
+        body.destroy();
+      }
+    }
+
+    if (!fileId) {
+      throw new Error(`Google Drive did not return a file ID for ${item.name}`);
+    }
+    // Track immediately after creation (before setting public permissions) so finally cleans up partial failures
+    uploadedFileIds.push(fileId);
+
+    await drive.permissions.create({
+      fileId,
+      requestBody: {
+        role: "reader",
+        type: "anyone",
+      },
+    });
+
+    urlMap.set(item.originalSrc, `https://drive.google.com/uc?export=download&id=${fileId}`);
+  }
+
+  return urlMap;
+}
+
+export async function compileGslides(options: CompileGslidesOptions): Promise<CompileGslidesResult> {
+  const rawIr = fs.readFileSync(options.irPath, "utf-8");
+  const ir = LayoutIRSchema.parse(JSON.parse(rawIr));
+
+  let slidesApi: SlidesApiSubset;
+  let driveApi: DriveApiSubset;
+
+  if (options.clients) {
+    slidesApi = options.clients.slidesApi;
+    driveApi = options.clients.driveApi;
+  } else {
+    const credentialsPath = (
+      options.credentialsPath ??
+      process.env.GOOGLE_CREDENTIALS_PATH ??
+      ""
+    ).trim();
+    if (!credentialsPath) {
+      throw new Error(
+        "GOOGLE_CREDENTIALS_PATH is not set. Configure a Service Account or OAuth2 credentials JSON file."
+      );
+    }
+    const auth = createGoogleAuth(credentialsPath);
+    slidesApi = google.slides({ version: "v1", auth }) as unknown as SlidesApiSubset;
+    driveApi = google.drive({ version: "v3", auth }) as unknown as DriveApiSubset;
+  }
+
+  const uploadedFileIds: string[] = [];
+
+  try {
+    const urlMap = await uploadTemporaryDriveImages(driveApi, ir, uploadedFileIds);
+
+    const presentation = await slidesApi.presentations.create({
+      requestBody: {
+        title: options.title,
+      },
+    });
+
+    const presentationId = presentation.data.presentationId;
+    if (!presentationId) {
+      throw new Error("Google Slides API did not return a presentationId.");
+    }
+
+    const initialSlideId = presentation.data.slides?.[0]?.objectId ?? undefined;
+    const allRequests = buildPresentationRequests(ir, urlMap, initialSlideId);
+    const batches = chunkRequests(allRequests, MAX_BATCH_REQUESTS);
+
+    for (const requests of batches) {
+      await slidesApi.presentations.batchUpdate({
+        presentationId,
+        requestBody: { requests },
+      });
+    }
+
+    return {
+      status: "ok",
+      presentation_id: presentationId,
+      url: `https://docs.google.com/presentation/d/${presentationId}/edit`,
+    };
+  } finally {
+    if (uploadedFileIds.length > 0) {
+      const results = await Promise.allSettled(
+        uploadedFileIds.map((fileId) => driveApi.files.delete({ fileId }))
+      );
+      results.forEach((result, idx) => {
+        if (result.status === "rejected") {
+          console.warn(
+            `[compile-gslides] Warning: failed to delete temporary Drive file "${uploadedFileIds[idx]}": ${String(result.reason)}`
+          );
+        }
+      });
+    }
+  }
+}
+
+async function runCli(): Promise<void> {
+  dotenv.config();
+  const args = process.argv.slice(2);
+  const irPath = requireFlag(args, "--ir", USAGE);
+  const title = requireFlag(args, "--title", USAGE);
+
+  const result = await compileGslides({ irPath, title });
+  console.log(JSON.stringify(result));
+}
+
+if (isDirectExecution(import.meta.url)) {
+  runCli().catch((err: unknown) => {
+    if (err instanceof CliUsageError) {
+      console.error(err.message);
+    } else {
+      console.error(err);
+    }
+    process.exit(1);
+  });
+}

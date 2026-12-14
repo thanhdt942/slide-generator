@@ -1,0 +1,548 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import zlib from "node:zlib";
+import { cleanHex, cssColorToHex, hexToRgbFloat, parseCssColor } from "../lib/colors.js";
+import { CliUsageError, getFlag, requireFlag } from "../lib/cli.js";
+import { DeckPlanSchema, LayoutIRSchema, type LayoutIR } from "../lib/schemas.js";
+import { fetchAssets, fetchAssetsForPlan } from "../fetch-assets.js";
+import { runQaScreenshot } from "../qa-screenshot.js";
+import { extractDom } from "../extract-dom.js";
+import { PX_TO_IN, PX_TO_PT, compilePptx, compilePptxFromIR } from "../compile-pptx.js";
+import {
+  MAX_BATCH_REQUESTS,
+  buildPresentationRequests,
+  chunkRequests,
+  compileGslides,
+  pxToEmu,
+  pxToPt,
+  type DriveApiSubset,
+  type SlidesApiSubset,
+} from "../compile-gslides.js";
+
+/** Minimal pure-Node ZIP entry reader (central directory + deflate) to verify real OOXML .pptx entries. */
+function readZipEntries(zipBuffer: Buffer): Map<string, Buffer> {
+  const entries = new Map<string, Buffer>();
+  let eocdOffset = -1;
+  for (let i = zipBuffer.length - 22; i >= Math.max(0, zipBuffer.length - 65557); i--) {
+    if (zipBuffer.readUInt32LE(i) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  assert.notEqual(eocdOffset, -1, "PPTX is not a valid ZIP archive (EOCD signature missing)");
+
+  const totalEntries = zipBuffer.readUInt16LE(eocdOffset + 10);
+  let cdOffset = zipBuffer.readUInt32LE(eocdOffset + 16);
+
+  for (let i = 0; i < totalEntries; i++) {
+    assert.equal(zipBuffer.readUInt32LE(cdOffset), 0x02014b50, "Invalid central directory signature");
+    const method = zipBuffer.readUInt16LE(cdOffset + 10);
+    const compressedSize = zipBuffer.readUInt32LE(cdOffset + 20);
+    const nameLen = zipBuffer.readUInt16LE(cdOffset + 28);
+    const extraLen = zipBuffer.readUInt16LE(cdOffset + 30);
+    const commentLen = zipBuffer.readUInt16LE(cdOffset + 32);
+    const localHeaderOffset = zipBuffer.readUInt32LE(cdOffset + 42);
+    const name = zipBuffer.subarray(cdOffset + 46, cdOffset + 46 + nameLen).toString("utf-8");
+
+    const localNameLen = zipBuffer.readUInt16LE(localHeaderOffset + 26);
+    const localExtraLen = zipBuffer.readUInt16LE(localHeaderOffset + 28);
+    const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+    const rawData = zipBuffer.subarray(dataStart, dataStart + compressedSize);
+    const content = method === 8 ? zlib.inflateRawSync(rawData) : rawData;
+    entries.set(name, content);
+
+    cdOffset += 46 + nameLen + extraLen + commentLen;
+  }
+  return entries;
+}
+
+const TINY_PNG_DATA_URI =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+
+test("colors.ts parses CSS rgb/rgba/space/hex and converts to hex & Google RGB float", () => {
+  assert.deepEqual(parseCssColor("rgb(15, 23, 42)"), { r: 15, g: 23, b: 42, a: 1 });
+  assert.deepEqual(parseCssColor("rgba(37, 99, 235, 0.5)"), { r: 37, g: 99, b: 235, a: 0.5 });
+  assert.deepEqual(parseCssColor("rgb(15 23 42 / 0)"), { r: 15, g: 23, b: 42, a: 0 });
+  assert.equal(cssColorToHex("rgba(0, 0, 0, 0)"), null);
+  assert.equal(cssColorToHex("transparent"), null);
+  assert.equal(cssColorToHex("rgb(37, 99, 235)"), "#2563EB");
+  assert.equal(cleanHex("#0f172a"), "0F172A");
+  assert.equal(cleanHex("#fff"), "FFFFFF");
+  assert.deepEqual(hexToRgbFloat("#FF0000"), { red: 1, green: 0, blue: 0 });
+  assert.throws(() => cleanHex("not-a-color"), /Invalid hex color/);
+});
+
+test("cli.ts parses flags safely without returning argv[0] when missing", () => {
+  const args = ["--plan", "a.json", "--out"];
+  assert.equal(getFlag(args, "--plan"), "a.json");
+  assert.equal(getFlag(args, "--missing"), undefined);
+  assert.equal(getFlag(args, "--out"), undefined);
+  assert.equal(getFlag(["--plan", "--out", "b.json"], "--plan"), undefined);
+  assert.throws(() => requireFlag(args, "--out", "usage"), CliUsageError);
+});
+
+test("fetchAssetsForPlan falls back gracefully without UNSPLASH_ACCESS_KEY", async () => {
+  const plan = DeckPlanSchema.parse(
+    JSON.parse(fs.readFileSync(path.resolve("fixtures/sample_plan.json"), "utf-8"))
+  );
+  const manifest = await fetchAssetsForPlan(plan, { unsplashAccessKey: "" });
+  assert.equal(manifest.assets.length, 1);
+  assert.equal(manifest.assets[0].status, "failed");
+  if (manifest.assets[0].status === "failed") {
+    assert.match(manifest.assets[0].reason, /UNSPLASH_ACCESS_KEY/);
+  }
+});
+
+test("fetchAssetsForPlan verifies HTTP 200 candidates, handles 405->GET fallback, and passes AbortSignal", async () => {
+  const plan = DeckPlanSchema.parse(
+    JSON.parse(fs.readFileSync(path.resolve("fixtures/sample_plan.json"), "utf-8"))
+  );
+
+  let sawAbortSignal = false;
+  let sawGetFallback = false;
+
+  const mockFetch: typeof fetch = async (input, init) => {
+    if (init?.signal) sawAbortSignal = true;
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url.startsWith("https://api.unsplash.com/search/photos")) {
+      return new Response(
+        JSON.stringify({
+          results: [
+            {
+              urls: { regular: "https://images.example.com/broken.jpg" },
+              alt_description: "Broken photo",
+            },
+            {
+              urls: { regular: "https://images.example.com/no-head.jpg" },
+              alt_description: "Clean workflow",
+              user: { name: "Ada Lovelace" },
+            },
+          ],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      );
+    }
+    if (url === "https://images.example.com/broken.jpg" && init?.method === "HEAD") {
+      return new Response(null, { status: 404 });
+    }
+    if (url === "https://images.example.com/no-head.jpg" && init?.method === "HEAD") {
+      return new Response(null, { status: 405 });
+    }
+    if (url === "https://images.example.com/no-head.jpg" && init?.method === "GET") {
+      sawGetFallback = true;
+      return new Response("ok", { status: 200 });
+    }
+    return new Response(null, { status: 500 });
+  };
+
+  const manifest = await fetchAssetsForPlan(plan, {
+    unsplashAccessKey: "test-key",
+    fetchImpl: mockFetch,
+    timeoutMs: 2500,
+  });
+
+  assert.equal(sawAbortSignal, true);
+  assert.equal(sawGetFallback, true);
+  assert.equal(manifest.assets.length, 1);
+  assert.equal(manifest.assets[0].status, "ok");
+  if (manifest.assets[0].status === "ok") {
+    assert.equal(manifest.assets[0].url, "https://images.example.com/no-head.jpg");
+    assert.equal(manifest.assets[0].credit, "Photo by Ada Lovelace on Unsplash");
+  }
+});
+
+test("compile-gslides converts EMU accurately, chunks <= 300 requests, and builds all node types", () => {
+  assert.equal(pxToEmu(1280), 9144000);
+  assert.equal(pxToEmu(720), 5143500);
+  assert.equal(pxToPt(32), 18);
+  assert.equal(PX_TO_IN, 1 / 96);
+  assert.equal(PX_TO_PT, 0.75);
+
+  const dummy = Array.from({ length: 650 }, (_, i) => i);
+  const chunks = chunkRequests(dummy);
+  assert.deepEqual(
+    chunks.map((c) => c.length),
+    [MAX_BATCH_REQUESTS, MAX_BATCH_REQUESTS, 50]
+  );
+
+  const sampleIr: LayoutIR = LayoutIRSchema.parse({
+    canvas: { width_px: 1280, height_px: 720 },
+    slides: [
+      {
+        index: 1,
+        background_color: "#0F172A",
+        elements: [
+          {
+            id: "s1_n1",
+            type: "shape",
+            z_index: 1,
+            x: 64,
+            y: 48,
+            w: 240,
+            h: 40,
+            fill_color: "#2563EB",
+            border_color: null,
+            border_width_px: 0,
+            border_radius_px: 12,
+          },
+          {
+            id: "s1_n2",
+            type: "text",
+            z_index: 2,
+            x: 64,
+            y: 120,
+            w: 800,
+            h: 80,
+            text: "Tiêu đề thử nghiệm",
+            font_family: "Be Vietnam Pro",
+            font_size_px: 40,
+            font_weight: 700,
+            color: "#F8FAFC",
+            align: "LEFT",
+            line_height_px: 48,
+          },
+          {
+            id: "s1_n3",
+            type: "image",
+            z_index: 3,
+            x: 64,
+            y: 220,
+            w: 300,
+            h: 200,
+            src: "C:/local/raster.png",
+            object_fit: "contain",
+          },
+          {
+            id: "s1_n4",
+            type: "table",
+            z_index: 4,
+            x: 400,
+            y: 220,
+            w: 600,
+            h: 200,
+            rows: 2,
+            cols: 2,
+            cells: [
+              {
+                row: 0,
+                col: 0,
+                text: "Cột A",
+                fill_color: "#2563EB",
+                text_color: "#FFFFFF",
+                font_size_px: 18,
+                bold: true,
+              },
+              {
+                row: 1,
+                col: 0,
+                text: "Giá trị",
+                fill_color: "#FFFFFF",
+                text_color: "#0F172A",
+                font_size_px: 18,
+                bold: false,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+
+  const urlMap = new Map([["C:/local/raster.png", "https://drive.google.com/uc?id=fake123"]]);
+  const requests = buildPresentationRequests(sampleIr, urlMap, "initial_blank_id");
+
+  assert.ok(requests.some((r) => r.createSlide?.objectId === "slide_001"));
+  assert.ok(requests.some((r) => r.updatePageProperties?.objectId === "slide_001"));
+  assert.ok(requests.some((r) => r.createShape?.shapeType === "ROUND_RECTANGLE"));
+  assert.ok(requests.some((r) => r.insertText?.text === "Tiêu đề thử nghiệm"));
+  assert.ok(
+    requests.some((r) => r.createImage?.url === "https://drive.google.com/uc?id=fake123")
+  );
+  assert.ok(requests.some((r) => r.createTable?.rows === 2 && r.createTable?.columns === 2));
+  assert.ok(requests.some((r) => r.deleteObject?.objectId === "initial_blank_id"));
+});
+
+test("compileGslides cleans up partial Drive uploads on mid-loop failure and supports data: URIs", async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-gslides-"));
+  try {
+    const irPath = path.join(tmpRoot, "ir.json");
+    const pngFile = path.join(tmpRoot, "local.png");
+    fs.writeFileSync(pngFile, Buffer.from(TINY_PNG_DATA_URI.split(",")[1], "base64"));
+
+    const ir: LayoutIR = LayoutIRSchema.parse({
+      canvas: { width_px: 1280, height_px: 720 },
+      slides: [
+        {
+          index: 1,
+          background_color: "#FFFFFF",
+          elements: [
+            {
+              id: "img1",
+              type: "image",
+              z_index: 1,
+              x: 0,
+              y: 0,
+              w: 100,
+              h: 100,
+              src: TINY_PNG_DATA_URI,
+              object_fit: "contain",
+            },
+            {
+              id: "img2",
+              type: "image",
+              z_index: 2,
+              x: 120,
+              y: 0,
+              w: 100,
+              h: 100,
+              src: pngFile,
+              object_fit: "contain",
+            },
+          ],
+        },
+      ],
+    });
+    fs.writeFileSync(irPath, JSON.stringify(ir), "utf-8");
+
+    // Case 1: Fail on 2nd Drive upload -> 1st Drive file must still be deleted in finally
+    const deletedOnFailure: string[] = [];
+    const uploadedMimes: string[] = [];
+    let uploadAttempt = 0;
+
+    const failingDriveApi: DriveApiSubset = {
+      files: {
+        async create(params) {
+          uploadAttempt++;
+          uploadedMimes.push(params.media.mimeType);
+          if (uploadAttempt === 1) {
+            return { data: { id: "temp_file_1" } };
+          }
+          throw new Error("Simulated Drive quota error");
+        },
+        async delete({ fileId }) {
+          deletedOnFailure.push(fileId);
+        },
+      },
+      permissions: {
+        async create() {
+          return {};
+        },
+      },
+    };
+
+    const noopSlidesApi: SlidesApiSubset = {
+      presentations: {
+        async create() {
+          return { data: { presentationId: "pres_1", slides: [{ objectId: "init_1" }] } };
+        },
+        async batchUpdate() {
+          return {};
+        },
+      },
+    };
+
+    await assert.rejects(
+      () =>
+        compileGslides({
+          irPath,
+          title: "Failure Cleanup Test",
+          clients: { slidesApi: noopSlidesApi, driveApi: failingDriveApi },
+        }),
+      /Simulated Drive quota error/
+    );
+    assert.deepEqual(uploadedMimes, ["image/png", "image/png"]);
+    assert.deepEqual(deletedOnFailure, ["temp_file_1"]);
+
+    // Case 2: Both uploads succeed -> presentation created and both temp Drive files deleted
+    const deletedOnSuccess: string[] = [];
+    let counter = 0;
+    const succeedingDriveApi: DriveApiSubset = {
+      files: {
+        async create() {
+          counter++;
+          return { data: { id: `temp_ok_${counter}` } };
+        },
+        async delete({ fileId }) {
+          deletedOnSuccess.push(fileId);
+        },
+      },
+      permissions: {
+        async create() {
+          return {};
+        },
+      },
+    };
+
+    const res = await compileGslides({
+      irPath,
+      title: "Success Cleanup Test",
+      clients: { slidesApi: noopSlidesApi, driveApi: succeedingDriveApi },
+    });
+    assert.equal(res.status, "ok");
+    assert.equal(res.presentation_id, "pres_1");
+    assert.deepEqual(deletedOnSuccess, ["temp_ok_1", "temp_ok_2"]);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("all 5 CLI scripts export pure/reusable async functions for MCP integration", () => {
+  assert.equal(typeof fetchAssets, "function");
+  assert.equal(typeof runQaScreenshot, "function");
+  assert.equal(typeof extractDom, "function");
+  assert.equal(typeof compilePptx, "function");
+  assert.equal(typeof compilePptxFromIR, "function");
+  assert.equal(typeof compileGslides, "function");
+});
+
+test("schemas/ directory contains valid JSON Schema files and DeckPlanSchema rejects empty plans", () => {
+  const expectedFiles = [
+    "plan.schema.json",
+    "assets.schema.json",
+    "qa-report.schema.json",
+    "layout-ir.schema.json",
+  ];
+  for (const file of expectedFiles) {
+    const fullPath = path.resolve("schemas", file);
+    assert.ok(fs.existsSync(fullPath), `Missing schema file: ${file}`);
+    const parsed = JSON.parse(fs.readFileSync(fullPath, "utf-8")) as { $schema?: string };
+    assert.equal(parsed.$schema, "https://json-schema.org/draft/2020-12/schema");
+  }
+
+  const validPlan = JSON.parse(fs.readFileSync(path.resolve("fixtures/sample_plan.json"), "utf-8"));
+  assert.throws(() => DeckPlanSchema.parse({ ...validPlan, slides: [] }));
+  assert.throws(() =>
+    DeckPlanSchema.parse({ ...validPlan, meta: { ...validPlan.meta, title: "" } })
+  );
+});
+
+test("end-to-end pipeline: sample_deck.html -> QA -> LayoutIR -> PPTX OOXML geometry, overflow, and duplicate indices", async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-e2e-"));
+  try {
+    const qaDir = path.join(tmpRoot, "qa");
+    const rasterDir = path.join(tmpRoot, "raster");
+    const irPath = path.join(tmpRoot, "layout_ir.json");
+    const pptxPath = path.join(tmpRoot, "sample.pptx");
+
+    const qaReport = await runQaScreenshot({
+      htmlPath: path.resolve("fixtures/sample_deck.html"),
+      outDir: qaDir,
+    });
+    assert.equal(qaReport.total_slides, 3);
+    assert.deepEqual(qaReport.overflow_slides, []);
+    assert.equal(qaReport.screenshots.length, 3);
+    for (let i = 1; i <= 3; i++) {
+      const pngPath = path.join(qaDir, `slide_0${i}.png`);
+      assert.ok(fs.existsSync(pngPath), `Missing screenshot ${pngPath}`);
+      assert.ok(fs.statSync(pngPath).size > 1000, `Screenshot too small: ${pngPath}`);
+    }
+
+    const ir = await extractDom({
+      htmlPath: path.resolve("fixtures/sample_deck.html"),
+      outPath: irPath,
+      rasterDir,
+    });
+    assert.equal(ir.slides.length, 3);
+    const slide1Texts = ir.slides[0].elements.filter((el) => el.type === "text");
+    assert.ok(slide1Texts.some((el) => el.text === "Slide Generator Pipeline"));
+    assert.ok(slide1Texts.some((el) => el.text.includes("1280 × 720 px")));
+
+    const slide2Image = ir.slides[1].elements.find((el) => el.type === "image");
+    assert.ok(slide2Image && slide2Image.type === "image");
+    assert.ok(fs.existsSync(slide2Image.src), "Rasterized SVG PNG must exist on disk");
+
+    const slide3Table = ir.slides[2].elements.find((el) => el.type === "table");
+    assert.ok(slide3Table && slide3Table.type === "table");
+    assert.equal(slide3Table.rows, 5);
+    assert.equal(slide3Table.cols, 4);
+
+    const pptxResult = await compilePptx({ irPath, outPath: pptxPath });
+    assert.equal(pptxResult.status, "ok");
+    assert.equal(pptxResult.slides, 3);
+
+    // Inspect real OOXML ZIP archive contents
+    const zipEntries = readZipEntries(fs.readFileSync(pptxPath));
+    assert.ok(zipEntries.has("ppt/slides/slide1.xml"));
+    assert.ok(zipEntries.has("ppt/slides/slide2.xml"));
+    assert.ok(zipEntries.has("ppt/slides/slide3.xml"));
+    assert.ok(
+      Array.from(zipEntries.keys()).some((k) => k.startsWith("ppt/media/image")),
+      "PPTX must embed rasterized SVG PNG in ppt/media/"
+    );
+
+    // Verify proportional 0.75 pt/px typography on Slide 1 (48px title => 36pt = sz="3600")
+    const slide1Xml = zipEntries.get("ppt/slides/slide1.xml")!.toString("utf-8");
+    assert.ok(slide1Xml.includes('sz="3600"'), "48px cover title should compile to 36pt (sz=3600)");
+
+    // Verify Slide 3 table grid preserves exact 12.00in = 10,972,800 EMU width (no scalar colW floor truncation)
+    const slide3Xml = zipEntries.get("ppt/slides/slide3.xml")!.toString("utf-8");
+    const gridColWidths = Array.from(slide3Xml.matchAll(/<a:gridCol w="(\d+)"/g)).map((m) =>
+      Number.parseInt(m[1], 10)
+    );
+    assert.equal(gridColWidths.length, 4);
+    const totalTableWidthEmu = gridColWidths.reduce((a, b) => a + b, 0);
+    assert.equal(totalTableWidthEmu, 10_972_800, "1152px table must span exact 12.00 in (10,972,800 EMU)");
+
+    // Overflow fixture must detect slide 1 overflowing 720px height
+    const overflowReport = await runQaScreenshot({
+      htmlPath: path.resolve("fixtures/overflow_deck.html"),
+      outDir: path.join(tmpRoot, "overflow-qa"),
+    });
+    assert.equal(overflowReport.total_slides, 1);
+    assert.deepEqual(overflowReport.overflow_slides, [1]);
+
+    // Duplicate data-slide-index + mixed-content whitespace + thead background fallback resilience
+    const edgeHtmlPath = path.join(tmpRoot, "edge_cases.html");
+    fs.writeFileSync(
+      edgeHtmlPath,
+      `<!DOCTYPE html><html><head><style>
+        body { margin: 0; }
+        .slide-container { width: 1280px; height: 720px; position: relative; overflow: hidden; box-sizing: border-box; padding: 48px; background: #fff; }
+        thead { background-color: #1e40af; color: #fff; }
+        .highlight { background-color: #fef08a; padding: 2px 6px; }
+      </style></head><body>
+        <section class="slide-container" data-slide-index="1">
+          <p>
+            Intro text
+            continued <span class="highlight">badge</span>
+          </p>
+          <svg data-rasterize="true" width="40" height="40"><rect width="40" height="40" fill="#2563eb"/></svg>
+        </section>
+        <section class="slide-container" data-slide-index="1">
+          <table><thead><tr><th>Header</th></tr></thead><tbody><tr><td>Cell</td></tr></tbody></table>
+          <svg data-rasterize="true" width="40" height="40"><circle cx="20" cy="20" r="18" fill="#0d9488"/></svg>
+        </section>
+      </body></html>`,
+      "utf-8"
+    );
+
+    const edgeQa = await runQaScreenshot({
+      htmlPath: edgeHtmlPath,
+      outDir: path.join(tmpRoot, "edge-qa"),
+    });
+    assert.equal(edgeQa.total_slides, 2);
+    assert.equal(new Set(edgeQa.screenshots).size, 2, "Duplicate data-slide-index must not clobber PNGs");
+
+    const edgeIr = await extractDom({
+      htmlPath: edgeHtmlPath,
+      outPath: path.join(tmpRoot, "edge_ir.json"),
+      rasterDir: path.join(tmpRoot, "edge-raster"),
+    });
+    assert.equal(edgeIr.slides.length, 2);
+    assert.notEqual(edgeIr.slides[0].index, edgeIr.slides[1].index);
+    const mixedText = edgeIr.slides[0].elements.find(
+      (el) => el.type === "text" && el.text.includes("Intro text")
+    );
+    assert.ok(mixedText && mixedText.type === "text");
+    assert.equal(mixedText.text, "Intro text continued");
+
+    const edgeTable = edgeIr.slides[1].elements.find((el) => el.type === "table");
+    assert.ok(edgeTable && edgeTable.type === "table");
+    assert.equal(edgeTable.cells[0].fill_color, "#1E40AF");
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});

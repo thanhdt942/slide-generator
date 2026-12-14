@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280, initial-scale=1.0" />
+  <title>Overflow QA Fixture</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #1e293b;
+      font-family: "Be Vietnam Pro", "Inter", "Segoe UI", Arial, sans-serif;
+    }
+
+    .slide-container {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      overflow: hidden;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      padding: 48px 64px;
+      background-color: #f8fafc;
+      color: #0f172a;
+      gap: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 40px;
+      line-height: 1.2;
+    }
+
+    p {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.65;
+      color: #334155;
+    }
+  </style>
+</head>
+<body>
+  <section class="slide-container" data-slide-index="1">
+    <h1>Slide kiểm thử tình huống tràn nội dung vượt quá chiều cao 720px</h1>
+    <p>
+      Đoạn văn bản kiểm thử thứ nhất cố tình nhồi mật độ chữ rất dày vào một khung hình cố định 1280 nhân 720 pixel nhằm xác minh rằng kịch bản kiểm lỗi thị giác qa-screenshot có thể phát hiện chính xác hiện tượng tràn khung theo chiều dọc. Khi bài thuyết trình chứa quá nhiều thông tin chi tiết trên cùng một trang, người nghe sẽ không thể tiếp thu luận điểm cốt lõi trong vòng năm giây đầu tiên và bố cục sẽ mất toàn bộ khoảng trắng tối thiểu ba mươi phần trăm theo quy chuẩn thiết kế.
+    </p>
+    <p>
+      Đoạn văn bản kiểm thử thứ hai tiếp tục bổ sung thêm nhiều câu phân tích dài dòng về quy trình triển khai hệ thống chuyển đổi tự động từ mã HTML và CSS sang định dạng tệp PowerPoint hoặc Google Slides. Mọi khối chữ dài liên tiếp nhau mà không được tóm lược xuống mức bốn mươi đến năm mươi từ mỗi slide đều sẽ đẩy tổng chiều cao nội dung vượt xa giới hạn bảy trăm hai mươi pixel, khiến phần cuối bị cắt mất bởi thuộc tính overflow hidden trên phần tử bao ngoài.
+    </p>
+    <p>
+      Đoạn văn bản kiểm thử thứ ba mở rộng thêm các dẫn chứng giả lập về hiệu năng vận hành, kế hoạch đào tạo nhân sự, chỉ số đo lường mức độ hài lòng của khách hàng doanh nghiệp, lộ trình tích hợp giao thức MCP Server, tiêu chuẩn xác thực lược đồ Zod ở ranh giới đầu vào và quy trình kiểm thử hồi quy liên tục cho từng bộ slide mẫu nhằm đảm bảo tổng số từ vượt xa hai trăm từ và chắc chắn gây tràn khung trên trình duyệt Chromium.
+    </p>
+  </section>
+</body>
+</html>
