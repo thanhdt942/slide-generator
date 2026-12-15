@@ -1,14 +1,14 @@
 # Data Schemas Reference
 
-Tài liệu này mô tả 4 định dạng JSON trung gian trong pipeline của `slide-generator`.
-Runtime validation được định nghĩa bằng Zod tại `scripts/lib/schemas.ts`, và các JSON Schema chuẩn Draft 2020-12 tương ứng nằm trong thư mục `schemas/`.
+This document summarizes the 4 intermediate JSON contracts in the `slide-generator` pipeline.
+Authoritative runtime Zod validators live in `scripts/lib/schemas.ts`, paired with Draft 2020-12 JSON Schemas in `schemas/`.
 
-| File trong workspace | Zod Schema (`scripts/lib/schemas.ts`) | JSON Schema (`schemas/`) | Sinh ra ở bước |
+| Workspace File | Zod Schema (`scripts/lib/schemas.ts`) | JSON Schema (`schemas/`) | Produced At |
 |---|---|---|---|
-| `plan.json` | `DeckPlanSchema` | `schemas/plan.schema.json` | Bước 1 |
-| `assets.json` | `AssetsManifestSchema` | `schemas/assets.schema.json` | Bước 2 |
-| `qa/qa_report.json` | `QaReportSchema` | `schemas/qa-report.schema.json` | Bước 4 |
-| `layout_ir.json` | `LayoutIRSchema` | `schemas/layout-ir.schema.json` | Bước 5 |
+| `plan.json` | `DeckPlanSchema` | `schemas/plan.schema.json` | Stage 1 |
+| `assets.json` | `AssetsManifestSchema` | `schemas/assets.schema.json` | Stage 2 |
+| `qa/qa_report.json` | `QaReportSchema` | `schemas/qa-report.schema.json` | Stage 4 |
+| `layout_ir.json` | `LayoutIRSchema` | `schemas/layout-ir.schema.json` | Stage 5 |
 
 ---
 
@@ -17,8 +17,8 @@ Runtime validation được định nghĩa bằng Zod tại `scripts/lib/schemas
 ```json
 {
   "meta": {
-    "title": "Chiến lược AI 2026",
-    "language": "vi",
+    "title": "AI Growth Strategy 2026",
+    "language": "en",
     "total_slides": 2
   },
   "design_system": {
@@ -32,7 +32,7 @@ Runtime validation được định nghĩa bằng Zod tại `scripts/lib/schemas
       "text_muted": "#475569"
     },
     "fonts": {
-      "heading": "Be Vietnam Pro",
+      "heading": "Inter",
       "body": "Inter",
       "mono": "JetBrains Mono"
     }
@@ -42,19 +42,19 @@ Runtime validation được định nghĩa bằng Zod tại `scripts/lib/schemas
       "index": 1,
       "role": "cover",
       "layout_type": "hero_cover",
-      "title": "Chiến lược tăng trưởng bằng AI 2026",
-      "subtitle": "Lộ trình triển khai cho khối vận hành",
+      "title": "AI Growth Strategy 2026",
+      "subtitle": "Operational rollout roadmap across core teams",
       "key_points": [],
-      "speaker_notes": "Giới thiệu bối cảnh và mục tiêu buổi họp."
+      "speaker_notes": "Introduce business context and meeting objectives."
     },
     {
       "index": 2,
       "role": "content",
       "layout_type": "split_image_text",
-      "title": "Tự động hóa giúp giảm 42% thời gian xử lý",
+      "title": "Automation cuts processing time by 42%",
       "key_points": [
-        "Chuẩn hóa dữ liệu đầu vào trước khi huấn luyện",
-        "Kiểm duyệt con người tại các điểm rủi ro cao"
+        "Standardize input records before model training",
+        "Keep human review gates on high-risk decisions"
       ],
       "image_need": {
         "slot_id": "slide_2_hero",
@@ -62,7 +62,7 @@ Runtime validation được định nghĩa bằng Zod tại `scripts/lib/schemas
         "aspect_ratio": "16:9",
         "style": "photo"
       },
-      "speaker_notes": "Nhấn mạnh kết quả thử nghiệm Q3."
+      "speaker_notes": "Highlight Q3 pilot throughput gains."
     }
   ]
 }
@@ -72,9 +72,9 @@ Runtime validation được định nghĩa bằng Zod tại `scripts/lib/schemas
 
 ## 2. `assets.json` (`AssetsManifestSchema`)
 
-Mỗi phần tử trong `assets` là một discriminated union theo `status`:
-- `"status": "ok"` bắt buộc có `url` (đã xác minh HTTP 200).
-- `"status": "failed"` bắt buộc có `reason` để Agent chuyển slide đó sang layout không ảnh ở Bước 3.
+Each item in `assets` is a discriminated union keyed on `status`:
+- `"status": "ok"` requires an HTTP 200-verified `url`.
+- `"status": "failed"` requires a `reason` so the agent falls back to a non-image layout in Stage 3.
 
 ```json
 {
@@ -132,7 +132,7 @@ Mỗi phần tử trong `assets` là một discriminated union theo `status`:
 
 ## 4. `layout_ir.json` (`LayoutIRSchema`)
 
-Khung chuẩn cố định `canvas: { width_px: 1280, height_px: 720 }`. Mỗi slide chứa `background_color` (dạng `#RRGGBB`) và danh sách `elements` theo paint order (`z_index` tăng dần), gồm 4 loại node:
+Uses a fixed `canvas: { width_px: 1280, height_px: 720 }`. Each slide carries `background_color` (`#RRGGBB`) and paint-order `elements` (ascending `z_index`) across 4 node types:
 
 1. **`shape`**: `{ id, type: "shape", z_index, x, y, w, h, fill_color, border_color, border_width_px, border_radius_px }`
 2. **`text`**: `{ id, type: "text", z_index, x, y, w, h, text, font_family, font_size_px, font_weight, color, align, line_height_px }`

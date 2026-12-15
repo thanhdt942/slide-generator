@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1280, initial-scale=1.0" />
@@ -9,7 +9,7 @@
       margin: 0;
       padding: 0;
       background: #1e293b;
-      font-family: "Be Vietnam Pro", "Inter", "Segoe UI", Arial, sans-serif;
+      font-family: "Inter", "Be Vietnam Pro", "Segoe UI", Arial, sans-serif;
       color: #0f172a;
     }
 
@@ -296,9 +296,9 @@
     <div class="cover-badge">AGENT SKILL DEMO 2026</div>
     <div class="cover-main">
       <div class="cover-accent-bar"></div>
-      <h1 class="cover-title">Biên dịch HTML 16:9 sang Slide chỉnh sửa được</h1>
+      <h1 class="cover-title">Compile 16:9 HTML into Editable Slides</h1>
       <p class="cover-subtitle">
-        Quy trình tự động kiểm lỗi thị giác bằng Playwright, trích xuất tọa độ DOM sang Layout IR và xuất PowerPoint hoặc Google Slides.
+        Automated visual QA with Playwright, deterministic DOM-to-LayoutIR extraction, and native export to PowerPoint or Google Slides.
       </p>
     </div>
     <div class="cover-footer">
@@ -310,32 +310,32 @@
   <!-- SLIDE 2: Two-Column Layout with Cards and Rasterized SVG -->
   <section class="slide-container slide-content" data-slide-index="2">
     <div class="slide-header">
-      <div class="eyebrow">KIẾN TRÚC PIPELINE</div>
-      <h2 class="slide-title">Tách biệt dàn trang HTML và biên dịch đối tượng native</h2>
+      <div class="eyebrow">PIPELINE ARCHITECTURE</div>
+      <h2 class="slide-title">Separate HTML layout from native slide compilation</h2>
     </div>
 
     <div class="split-grid">
       <div class="col-left">
         <div class="info-card">
           <div class="card-stat">1280 × 720</div>
-          <h3 class="card-heading">Khung cố định chống tràn chữ</h3>
+          <h3 class="card-heading">Fixed frame prevents text clipping</h3>
           <p class="card-body">
-            Playwright chụp ảnh Retina 2x và tự động phát hiện mọi khối nội dung vượt biên chiều cao hoặc chiều rộng.
+            Playwright captures 2x Retina screenshots and automatically flags any block exceeding slide width or height bounds.
           </p>
         </div>
 
         <div class="info-card">
-          <div class="card-stat-accent">4 Loại Node</div>
-          <h3 class="card-heading">Chỉnh sửa trực tiếp từng thành phần</h3>
+          <div class="card-stat-accent">4 Node Types</div>
+          <h3 class="card-heading">Every element stays natively editable</h3>
           <p class="card-body">
-            Shape, Text, Image và Table được ánh xạ nguyên bản theo paint order, giúp sửa chữ trực tiếp trong PowerPoint.
+            Shape, Text, Image, and Table nodes map in paint order so every label and box edits cleanly inside PowerPoint.
           </p>
         </div>
       </div>
 
       <div class="col-right">
         <div class="diagram-card">
-          <p class="diagram-caption">Luồng dữ liệu HTML → Layout IR → Deck</p>
+          <p class="diagram-caption">Data Flow: HTML → Layout IR → Deck</p>
           <div class="svg-wrap">
             <!-- Strictly zero <text> tags inside <svg>; labels live in HTML below -->
             <svg
@@ -378,55 +378,55 @@
   <!-- SLIDE 3: Structured Table + Callout Cards -->
   <section class="slide-container slide-content" data-slide-index="3">
     <div class="slide-header">
-      <div class="eyebrow">ĐẦU RA ĐA ĐỊNH DẠNG</div>
-      <h2 class="slide-title">So sánh trình biên dịch PowerPoint và Google Slides</h2>
+      <div class="eyebrow">MULTI-FORMAT EXPORT</div>
+      <h2 class="slide-title">Compare PowerPoint and Google Slides compilers</h2>
     </div>
 
     <table class="data-table">
       <thead>
         <tr>
-          <th>Tiêu chí</th>
+          <th>Criterion</th>
           <th>PowerPoint (.pptx)</th>
           <th>Google Slides API</th>
-          <th>Khuyến nghị</th>
+          <th>Recommendation</th>
         </tr>
       </thead>
       <tbody>
         <tr class="row-even">
-          <td>Môi trường chạy</td>
+          <td>Runtime mode</td>
           <td>100% Offline (PptxGenJS)</td>
-          <td>Cần OAuth / Service Account</td>
-          <td>Mặc định dùng PPTX</td>
+          <td>Requires OAuth / Service Account</td>
+          <td>Default to PPTX</td>
         </tr>
         <tr class="row-odd">
-          <td>Ảnh SVG đã rasterize</td>
-          <td>Đọc trực tiếp PNG local</td>
-          <td>Upload tạm Drive rồi xóa</td>
-          <td>Tự động theo định dạng</td>
+          <td>Rasterized SVG PNGs</td>
+          <td>Reads local PNG directly</td>
+          <td>Temporary Drive upload + cleanup</td>
+          <td>Handled automatically</td>
         </tr>
         <tr class="row-even">
-          <td>Đơn vị quy đổi</td>
+          <td>Unit conversion</td>
           <td>13.333 × 7.5 in (LAYOUT_WIDE)</td>
           <td>EMU (px × 0.5625 × 12700)</td>
-          <td>Đồng nhất tỷ lệ 16:9</td>
+          <td>Consistent 16:9 ratio</td>
         </tr>
         <tr class="row-odd">
-          <td>Giới hạn batch API</td>
-          <td>Không giới hạn mạng</td>
-          <td>Tự động chia chunk ≤ 300</td>
-          <td>Ổn định cho deck lớn</td>
+          <td>API batch limit</td>
+          <td>No network limits</td>
+          <td>Auto-chunked to ≤ 300 requests</td>
+          <td>Stable for large decks</td>
         </tr>
       </tbody>
     </table>
 
     <div class="callout-row">
       <div class="callout-box">
-        <div class="callout-title">Ưu tiên mặc định Offline</div>
-        <div class="callout-text">Xuất file .pptx ngay trong workspace mà không cần cấu hình xác thực đám mây.</div>
+        <div class="callout-title">Offline-First Default</div>
+        <div class="callout-text">Generate editable .pptx decks locally in the workspace with zero cloud credential setup.</div>
       </div>
       <div class="callout-box-teal">
-        <div class="callout-title">Sẵn sàng đóng gói MCP</div>
-        <div class="callout-text">Mọi bước CLI đều export hàm async độc lập để tái sử dụng cho MCP Server.</div>
+        <div class="callout-title">MCP-Ready Core</div>
+        <div class="callout-text">Every CLI stage exports pure async functions ready to wrap in an MCP Server.</div>
       </div>
     </div>
   </section>

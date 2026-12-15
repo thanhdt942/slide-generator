@@ -196,8 +196,8 @@ test("compile-gslides converts EMU accurately, chunks <= 300 requests, and build
             y: 120,
             w: 800,
             h: 80,
-            text: "Tiêu đề thử nghiệm",
-            font_family: "Be Vietnam Pro",
+            text: "Sample Heading",
+            font_family: "Inter",
             font_size_px: 40,
             font_weight: 700,
             color: "#F8FAFC",
@@ -229,7 +229,7 @@ test("compile-gslides converts EMU accurately, chunks <= 300 requests, and build
               {
                 row: 0,
                 col: 0,
-                text: "Cột A",
+                text: "Column A",
                 fill_color: "#2563EB",
                 text_color: "#FFFFFF",
                 font_size_px: 18,
@@ -238,7 +238,7 @@ test("compile-gslides converts EMU accurately, chunks <= 300 requests, and build
               {
                 row: 1,
                 col: 0,
-                text: "Giá trị",
+                text: "Value",
                 fill_color: "#FFFFFF",
                 text_color: "#0F172A",
                 font_size_px: 18,
@@ -257,7 +257,7 @@ test("compile-gslides converts EMU accurately, chunks <= 300 requests, and build
   assert.ok(requests.some((r) => r.createSlide?.objectId === "slide_001"));
   assert.ok(requests.some((r) => r.updatePageProperties?.objectId === "slide_001"));
   assert.ok(requests.some((r) => r.createShape?.shapeType === "ROUND_RECTANGLE"));
-  assert.ok(requests.some((r) => r.insertText?.text === "Tiêu đề thử nghiệm"));
+  assert.ok(requests.some((r) => r.insertText?.text === "Sample Heading"));
   assert.ok(
     requests.some((r) => r.createImage?.url === "https://drive.google.com/uc?id=fake123")
   );
@@ -416,6 +416,73 @@ test("schemas/ directory contains valid JSON Schema files and DeckPlanSchema rej
   assert.throws(() => DeckPlanSchema.parse({ ...validPlan, slides: [] }));
   assert.throws(() =>
     DeckPlanSchema.parse({ ...validPlan, meta: { ...validPlan.meta, title: "" } })
+  );
+});
+
+test("skill suite is authored in English, SKILL.md links resolve, and schema language defaults match", () => {
+  const skillMd = fs.readFileSync(path.resolve("SKILL.md"), "utf-8");
+  const frontmatterMatch = skillMd.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  assert.ok(frontmatterMatch, "SKILL.md must begin with valid YAML frontmatter");
+  assert.match(frontmatterMatch[1], /^name:\s*slide-generator$/m);
+  assert.match(frontmatterMatch[1], /^description:\s*\S+/m);
+
+  // Every concrete reference, schema, and script path cited in SKILL.md must exist
+  const refPaths = new Set(
+    Array.from(
+      skillMd.matchAll(/\b((?:references|schemas|scripts)\/[a-zA-Z0-9._/-]+\.(?:md|json|ts))\b/g)
+    ).map((m) => m[1])
+  );
+  assert.ok(refPaths.size >= 8, `Expected at least 8 skill paths in SKILL.md, found ${refPaths.size}`);
+  for (const relPath of refPaths) {
+    assert.ok(fs.existsSync(path.resolve(relPath)), `Missing path referenced in SKILL.md: ${relPath}`);
+  }
+
+  // DeckPlanSchema and schemas/plan.schema.json must both default meta.language to "en"
+  const planJsonSchema = JSON.parse(
+    fs.readFileSync(path.resolve("schemas/plan.schema.json"), "utf-8")
+  ) as { properties?: { meta?: { properties?: { language?: { default?: string } } } } };
+  assert.equal(planJsonSchema.properties?.meta?.properties?.language?.default, "en");
+
+  const validPlan = JSON.parse(fs.readFileSync(path.resolve("fixtures/sample_plan.json"), "utf-8"));
+  const planWithoutLang = {
+    ...validPlan,
+    meta: { title: validPlan.meta.title, total_slides: validPlan.meta.total_slides },
+  };
+  assert.equal(DeckPlanSchema.parse(planWithoutLang).meta.language, "en");
+  assert.equal(
+    DeckPlanSchema.parse({ ...validPlan, meta: { ...validPlan.meta, language: "vi" } }).meta.language,
+    "vi"
+  );
+
+  // Guard against Vietnamese diacritics re-entering runtime skill docs, schemas, fixtures, scripts, or README
+  const vnDiacriticPattern =
+    /[\u00C0-\u00C3\u00C8-\u00CA\u00CC-\u00CD\u00D2-\u00D5\u00D9-\u00DA\u00DD\u00E0-\u00E3\u00E8-\u00EA\u00EC-\u00ED\u00F2-\u00F5\u00F9-\u00FA\u00FD\u0102-\u0103\u0110-\u0111\u0128-\u0129\u0168-\u0169\u01A0-\u01A1\u01AF-\u01B0\u1EA0-\u1EF9]/;
+
+  const listFiles = (dir: string, suffix?: string): string[] =>
+    fs
+      .readdirSync(path.resolve(dir), { withFileTypes: true })
+      .filter((entry) => entry.isFile() && (!suffix || entry.name.endsWith(suffix)))
+      .map((entry) => path.join(dir, entry.name));
+
+  const filesToAudit = [
+    "SKILL.md",
+    "README.md",
+    "package.json",
+    ...listFiles("references"),
+    ...listFiles("schemas"),
+    ...listFiles("fixtures"),
+    ...listFiles("scripts", ".ts"),
+    ...listFiles("scripts/lib", ".ts"),
+    ...listFiles("scripts/__tests__", ".ts"),
+  ];
+
+  const offenders = filesToAudit.filter((relPath) =>
+    vnDiacriticPattern.test(fs.readFileSync(path.resolve(relPath), "utf-8").normalize("NFC"))
+  );
+  assert.deepEqual(
+    offenders,
+    [],
+    `Unexpected Vietnamese diacritics found in English skill files: ${offenders.join(", ")}`
   );
 });
 

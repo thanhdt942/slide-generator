@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Biên dịch HTML 16:9 sang Slide chỉnh sửa được",
-    "language": "vi",
+    "title": "Compile 16:9 HTML into Editable Slides",
+    "language": "en",
     "total_slides": 3
   },
   "design_system": {
@@ -15,7 +15,7 @@
       "text_muted": "#475569"
     },
     "fonts": {
-      "heading": "Be Vietnam Pro",
+      "heading": "Inter",
       "body": "Inter",
       "mono": "JetBrains Mono"
     }
@@ -25,19 +25,19 @@
       "index": 1,
       "role": "cover",
       "layout_type": "hero_cover",
-      "title": "Biên dịch HTML 16:9 sang Slide chỉnh sửa được",
-      "subtitle": "Quy trình tự động kiểm lỗi thị giác và xuất PPTX / Google Slides",
+      "title": "Compile 16:9 HTML into Editable Slides",
+      "subtitle": "Automated visual QA and native export to PowerPoint or Google Slides",
       "key_points": [],
-      "speaker_notes": "Giới thiệu tổng quan kiến trúc slide-generator."
+      "speaker_notes": "Introduce the slide-generator architecture and pipeline goals."
     },
     {
       "index": 2,
       "role": "content",
       "layout_type": "split_image_text",
-      "title": "Tách biệt dàn trang HTML và biên dịch đối tượng native",
+      "title": "Separate HTML layout from native slide compilation",
       "key_points": [
-        "Khung cố định 1280x720 kiểm overflow bằng Playwright",
-        "4 loại node Shape, Text, Image, Table giữ nguyên khả năng chỉnh sửa"
+        "Fixed 1280x720 canvas with automated Playwright overflow checks",
+        "4 node types (Shape, Text, Image, Table) remain natively editable"
       ],
       "image_need": {
         "slot_id": "slide_2_architecture",
@@ -45,18 +45,18 @@
         "aspect_ratio": "16:9",
         "style": "illustration"
       },
-      "speaker_notes": "Giải thích cách SVG được rasterize và tách nhãn chữ ra HTML."
+      "speaker_notes": "Explain how SVGs rasterize cleanly while text labels stay in HTML."
     },
     {
       "index": 3,
       "role": "content",
       "layout_type": "structured_table",
-      "title": "So sánh trình biên dịch PowerPoint và Google Slides",
+      "title": "Compare PowerPoint and Google Slides compilers",
       "key_points": [
-        "PPTX chạy offline mặc định bằng PptxGenJS",
-        "Google Slides API tự động chunk <= 300 requests"
+        "Offline-first PPTX export powered by PptxGenJS",
+        "Google Slides API auto-chunks batches to <= 300 requests"
       ],
-      "speaker_notes": "So sánh 2 output targets và khuyến nghị mặc định."
+      "speaker_notes": "Compare both compilation targets and explain the offline default."
     }
   ]
 }

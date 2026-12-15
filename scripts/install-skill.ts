@@ -1,8 +1,11 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { CliUsageError, ensureDir, getFlag, isDirectExecution } from "./lib/cli.js";
 
-const USAGE = "npx tsx scripts/install-skill.ts [--target .agents/skills/slide-generator]";
+const USAGE =
+  "npx tsx scripts/install-skill.ts [--target .agents/skills/slide-generator] [--no-fonts]";
 const DEFAULT_TARGET = path.join(".agents", "skills", "slide-generator");
 
 const RUNTIME_FILES = ["SKILL.md", "package.json", "tsconfig.json", ".env.example"] as const;
@@ -14,10 +17,13 @@ const RUNTIME_SCRIPTS = [
   "compile-pptx.ts",
   "compile-gslides.ts",
 ] as const;
+const FONT_EXTENSIONS = new Set([".ttf", ".otf"]);
 
 export interface InstallSkillOptions {
   sourceDir?: string;
   targetDir?: string;
+  installFonts?: boolean;
+  fontsTargetDir?: string;
 }
 
 export interface InstallSkillResult {
@@ -25,6 +31,50 @@ export interface InstallSkillResult {
   source: string;
   target: string;
   files_copied: number;
+  fonts_installed: number;
+  fonts_dir: string | null;
+}
+
+function getDefaultSystemFontsDir(): string {
+  if (process.platform === "darwin") {
+    return path.join(os.homedir(), "Library", "Fonts", "slide-generator");
+  }
+  if (process.platform === "win32") {
+    const localAppData =
+      process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local");
+    return path.join(localAppData, "Microsoft", "Windows", "Fonts");
+  }
+  return path.join(os.homedir(), ".local", "share", "fonts", "slide-generator");
+}
+
+function copyFontsRecursive(srcDir: string, destDir: string): number {
+  ensureDir(destDir);
+  let count = 0;
+  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    const srcPath = path.join(srcDir, entry.name);
+    const destPath = path.join(destDir, entry.name);
+    if (entry.isDirectory()) {
+      count += copyFontsRecursive(srcPath, destPath);
+    } else if (
+      entry.isFile() &&
+      FONT_EXTENSIONS.has(path.extname(entry.name).toLowerCase())
+    ) {
+      fs.copyFileSync(srcPath, destPath);
+      count++;
+    }
+  }
+  return count;
+}
+
+function refreshLinuxFontCache(fontsDir: string): void {
+  if (process.platform !== "linux") return;
+  try {
+    execFileSync("fc-cache", ["-f", fontsDir], { stdio: "ignore" });
+  } catch {
+    console.warn(
+      `[install-skill] Warning: could not run fc-cache for ${fontsDir}. Run "fc-cache -f" manually if fonts do not appear.`
+    );
+  }
 }
 
 function copyDirRecursive(srcDir: string, destDir: string): number {
@@ -93,11 +143,29 @@ export function installSkill(options: InstallSkillOptions = {}): InstallSkillRes
     filesCopied++;
   }
 
+  let fontsInstalled = 0;
+  let fontsDir: string | null = null;
+  const shouldInstallFonts = options.installFonts ?? true;
+  const srcFontsDir = path.join(sourceDir, "assets", "fonts");
+
+  if (shouldInstallFonts && fs.existsSync(srcFontsDir)) {
+    const destFontsDir = path.resolve(
+      options.fontsTargetDir ?? getDefaultSystemFontsDir()
+    );
+    fontsInstalled = copyFontsRecursive(srcFontsDir, destFontsDir);
+    fontsDir = destFontsDir;
+    if (fontsInstalled > 0 && !options.fontsTargetDir) {
+      refreshLinuxFontCache(destFontsDir);
+    }
+  }
+
   return {
     status: "ok",
     source: sourceDir,
     target: targetDir,
     files_copied: filesCopied,
+    fonts_installed: fontsInstalled,
+    fonts_dir: fontsDir,
   };
 }
 
@@ -108,7 +176,8 @@ function runCli(): void {
     return;
   }
   const targetDir = getFlag(args, "--target") ?? DEFAULT_TARGET;
-  const result = installSkill({ targetDir });
+  const installFonts = !args.includes("--no-fonts");
+  const result = installSkill({ targetDir, installFonts });
   console.log(JSON.stringify(result, null, 2));
 }
 
