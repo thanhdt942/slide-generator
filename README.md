@@ -108,10 +108,166 @@ npx tsx scripts/compile-pptx.ts --ir workspace/smoke/layout_ir.json --out worksp
 
 ## Design System & Schemas
 
-- **Role-Based Palettes:** 7 semantic tokens (`ground`, `surface`, `dark_ground`, `primary`, `accent`, `text_primary`, `text_muted`) with 3 curated presets (*Modern Tech Blue*, *Executive Teal Slate*, *Strategic Indigo*). See [references/design-system.md](references/design-system.md).
+- **Role-Based Palettes:** 7 semantic tokens (`ground`, `surface`, `dark_ground`, `primary`, `accent`, `text_primary`, `text_muted`) with **15 curated presets** across corporate, institutional, editorial, and high-contrast print styles. See [references/design-system.md](references/design-system.md) or [browse the Template Gallery below](#templates).
 - **Curated Multilingual Typography:** 9 Google Fonts (`Inter`, `Be Vietnam Pro`, `Montserrat`, `Manrope`, `Plus Jakarta Sans`, `Roboto`, `Merriweather`, `Poppins`, `JetBrains Mono`) with English defaults and Vietnamese diacritic support (8 of 9 fonts; `Poppins` is Latin-only).
 - **10 Structured Layouts:** `hero_cover`, `section_divider`, `split_image_text`, `three_card_grid`, `two_col_comparison`, `big_stat_highlight`, `horizontal_timeline`, `data_bar_chart`, `structured_table`, and `quote_callout` — with zero consecutive duplicates.
 - **Strict Contracts:** Authoritative runtime Zod validators in [scripts/lib/schemas.ts](scripts/lib/schemas.ts) paired with Draft 2020-12 JSON Schemas in `schemas/` (`plan`, `assets`, `qa-report`, `layout-ir`). See [references/schemas.md](references/schemas.md).
+
+---
+
+## Templates
+
+Slide Generator includes **15 curated design system presets** defined in [references/design-system.md](references/design-system.md) — 3 core tech/corporate presets plus 12 high-contrast palettes adapted from [zarazhangrui/frontend-slides](https://github.com/zarazhangrui/frontend-slides) & `beautiful-html-templates` (MIT License). Three screenshots per template show how each visual system renders across our `1280×720px` layouts before compiling into natively editable PowerPoint and Google Slides decks. Click any template name to inspect its HTML source.
+
+### [Modern Tech Blue](templates/modern-tech-blue.html)
+
+<p>
+  <img src="assets/templates/modern-tech-blue-1.png" width="32.5%" alt="Modern Tech Blue — slide 1" />
+  <img src="assets/templates/modern-tech-blue-2.png" width="32.5%" alt="Modern Tech Blue — slide 2" />
+  <img src="assets/templates/modern-tech-blue-3.png" width="32.5%" alt="Modern Tech Blue — slide 3" />
+</p>
+
+> Cool Slate canvas (`#F8FAFC`) and deep navy covers (`#0F172A`) paired with Electric Blue (`#2563EB`), Sky (`#0EA5E9`), and `Inter` + `JetBrains Mono`. Built for engineering reviews, technical architecture, and SaaS product decks.
+
+### [Executive Teal Slate](templates/executive-teal-slate.html)
+
+<p>
+  <img src="assets/templates/executive-teal-slate-1.png" width="32.5%" alt="Executive Teal Slate — slide 1" />
+  <img src="assets/templates/executive-teal-slate-2.png" width="32.5%" alt="Executive Teal Slate — slide 2" />
+  <img src="assets/templates/executive-teal-slate-3.png" width="32.5%" alt="Executive Teal Slate — slide 3" />
+</p>
+
+> Pure white grounds (`#FFFFFF`) and charcoal covers (`#111827`) anchored by Deep Teal (`#0F766E`), warm Amber (`#F59E0B`), and `Montserrat` + `Inter`. Built for quarterly business reviews, financial updates, and board briefings.
+
+### [Strategic Indigo](templates/strategic-indigo.html)
+
+<p>
+  <img src="assets/templates/strategic-indigo-1.png" width="32.5%" alt="Strategic Indigo — slide 1" />
+  <img src="assets/templates/strategic-indigo-2.png" width="32.5%" alt="Strategic Indigo — slide 2" />
+  <img src="assets/templates/strategic-indigo-3.png" width="32.5%" alt="Strategic Indigo — slide 3" />
+</p>
+
+> Clean off-white surfaces (`#F8FAFC`) and midnight covers (`#0F172A`) blending Indigo (`#4F46E5`), Emerald milestones (`#10B981`), `Manrope` headlines, and `Merriweather` pull quotes. Built for roadmaps, strategy narratives, and operating-model decks.
+
+### [Signal](templates/signal.html)
+
+<p>
+  <img src="assets/templates/signal-1.png" width="32.5%" alt="Signal — slide 1" />
+  <img src="assets/templates/signal-2.png" width="32.5%" alt="Signal — slide 2" />
+  <img src="assets/templates/signal-3.png" width="32.5%" alt="Signal — slide 3" />
+</p>
+
+> Institutional editorial navy (`#1C2644`) with bone paper (`#F0ECE3`) and antique gold (`#C8A870`) precision rules. Built for investor briefings, policy memos, and executive research.
+
+### [Blue Professional](templates/blue-professional.html)
+
+<p>
+  <img src="assets/templates/blue-professional-1.png" width="32.5%" alt="Blue Professional — slide 1" />
+  <img src="assets/templates/blue-professional-2.png" width="32.5%" alt="Blue Professional — slide 2" />
+  <img src="assets/templates/blue-professional-3.png" width="32.5%" alt="Blue Professional — slide 3" />
+</p>
+
+> Warm cream paper (`#FDFAE7`) energized by electric cobalt (`#1E2BFA`) and emerald conversion highlights (`#059669`). Built for consulting proposals and client growth decks.
+
+### [Vellum](templates/vellum.html)
+
+<p>
+  <img src="assets/templates/vellum-1.png" width="32.5%" alt="Vellum — slide 1" />
+  <img src="assets/templates/vellum-2.png" width="32.5%" alt="Vellum — slide 2" />
+  <img src="assets/templates/vellum-3.png" width="32.5%" alt="Vellum — slide 3" />
+</p>
+
+> Deep periwinkle navy (`#1F2858`) covers, crisp scholarly content grounds (`#F6F7FB`), dusty teal (`#3A7878`), and `Merriweather` serifs. Built for white papers, empirical synthesis, and advisory decks.
+
+### [Emerald Editorial](templates/emerald-editorial.html)
+
+<p>
+  <img src="assets/templates/emerald-editorial-1.png" width="32.5%" alt="Emerald Editorial — slide 1" />
+  <img src="assets/templates/emerald-editorial-2.png" width="32.5%" alt="Emerald Editorial — slide 2" />
+  <img src="assets/templates/emerald-editorial-3.png" width="32.5%" alt="Emerald Editorial — slide 3" />
+</p>
+
+> Magazine-cover business contrast combining maritime navy (`#0F1A5C`), warm editorial paper (`#F1E9D6`), and vivid emerald (`#25B377`). Built for annual reports and market growth stories.
+
+### [Editorial Forest](templates/editorial-forest.html)
+
+<p>
+  <img src="assets/templates/editorial-forest-1.png" width="32.5%" alt="Editorial Forest — slide 1" />
+  <img src="assets/templates/editorial-forest-2.png" width="32.5%" alt="Editorial Forest — slide 2" />
+  <img src="assets/templates/editorial-forest-3.png" width="32.5%" alt="Editorial Forest — slide 3" />
+</p>
+
+> Forest green (`#2E4A2A`), warm cream (`#EFE7D4`), and understated dusty rose (`#C46D85`) with serif headlines. Built for intentional quarterly reviews and ESG/sustainability reports.
+
+### [Grove](templates/grove.html)
+
+<p>
+  <img src="assets/templates/grove-1.png" width="32.5%" alt="Grove — slide 1" />
+  <img src="assets/templates/grove-2.png" width="32.5%" alt="Grove — slide 2" />
+  <img src="assets/templates/grove-3.png" width="32.5%" alt="Grove — slide 3" />
+</p>
+
+> Deep pine green (`#192B1B`), parchment grounds (`#E8E4D6`), and a single terracotta rust accent (`#C8524A`). Built for leadership retreats, brand heritage, and positioning decks.
+
+### [Mat](templates/mat.html)
+
+<p>
+  <img src="assets/templates/mat-1.png" width="32.5%" alt="Mat — slide 1" />
+  <img src="assets/templates/mat-2.png" width="32.5%" alt="Mat — slide 2" />
+  <img src="assets/templates/mat-3.png" width="32.5%" alt="Mat — slide 3" />
+</p>
+
+> Dark sage covers (`#232E26`), bone paper (`#EDE6D0`), and burnt-orange accents (`#C07030`) with `Manrope` typography. Mid-century modern polish for product and design-ops playbooks.
+
+### [Cartesian](templates/cartesian.html)
+
+<p>
+  <img src="assets/templates/cartesian-1.png" width="32.5%" alt="Cartesian — slide 1" />
+  <img src="assets/templates/cartesian-2.png" width="32.5%" alt="Cartesian — slide 2" />
+  <img src="assets/templates/cartesian-3.png" width="32.5%" alt="Cartesian — slide 3" />
+</p>
+
+> Quiet warm stone (`#EDE8E0`), charcoal ink (`#1A1A1A`), and muted taupe (`#8A8178`) with classical serif headlines. Built for calm advisory memos and architecture monographs.
+
+### [Broadside](templates/broadside.html)
+
+<p>
+  <img src="assets/templates/broadside-1.png" width="32.5%" alt="Broadside — slide 1" />
+  <img src="assets/templates/broadside-2.png" width="32.5%" alt="Broadside — slide 2" />
+  <img src="assets/templates/broadside-3.png" width="32.5%" alt="Broadside — slide 3" />
+</p>
+
+> Ink-black covers (`#111111`) and warm newsprint (`#F0ECE5`) energized by a bold fire-orange accent (`#E85D26`). Built for product launch keynotes and high-impact manifestos.
+
+### [Swiss Modern](templates/swiss-modern.html)
+
+<p>
+  <img src="assets/templates/swiss-modern-1.png" width="32.5%" alt="Swiss Modern — slide 1" />
+  <img src="assets/templates/swiss-modern-2.png" width="32.5%" alt="Swiss Modern — slide 2" />
+  <img src="assets/templates/swiss-modern-3.png" width="32.5%" alt="Swiss Modern — slide 3" />
+</p>
+
+> Bauhaus precision in pure white (`#FFFFFF`), stark black (`#0A0A0A`), and vermilion red (`#FF3300`). Built for technical specifications, SLA reviews, and structured design critiques.
+
+### [Paper & Ink](templates/paper-and-ink.html)
+
+<p>
+  <img src="assets/templates/paper-and-ink-1.png" width="32.5%" alt="Paper & Ink — slide 1" />
+  <img src="assets/templates/paper-and-ink-2.png" width="32.5%" alt="Paper & Ink — slide 2" />
+  <img src="assets/templates/paper-and-ink-3.png" width="32.5%" alt="Paper & Ink — slide 3" />
+</p>
+
+> Literary cream paper (`#FAF9F7`), charcoal type (`#1A1A1A`), and crimson accents (`#C41E3A`) with `Merriweather` pull quotes. Built for executive case studies and thought leadership.
+
+### [Long Table](templates/long-table.html)
+
+<p>
+  <img src="assets/templates/long-table-1.png" width="32.5%" alt="Long Table — slide 1" />
+  <img src="assets/templates/long-table-2.png" width="32.5%" alt="Long Table — slide 2" />
+  <img src="assets/templates/long-table-3.png" width="32.5%" alt="Long Table — slide 3" />
+</p>
+
+> Warm cream parchment (`#FAF1E2`), deep espresso covers (`#2B1814`), and terracotta rust-red (`#B53D2A`) with `Plus Jakarta Sans` headings. Built for brand storytelling and community updates.
 
 ---
 
@@ -120,7 +276,8 @@ npx tsx scripts/compile-pptx.ts --ir workspace/smoke/layout_ir.json --out worksp
 ```text
 slide-generator/
 ├── SKILL.md                  # Agent Skill entrypoint (YAML frontmatter + 6-stage workflow)
-├── assets/                   # Visual branding assets (SVG logo)
+├── assets/                   # Branding logo, bundled fonts, and template preview screenshots
+├── templates/                # Ready-to-inspect 16:9 HTML showcase templates for each preset
 ├── references/               # Progressive-disclosure guides (design system, HTML/CSS rules, schemas)
 ├── schemas/                  # Draft 2020-12 JSON Schemas for all 4 pipeline contracts
 ├── scripts/                  # MCP-ready TypeScript CLI scripts & shared libraries

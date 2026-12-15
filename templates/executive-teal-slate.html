@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280, initial-scale=1.0" />
+  <title>Executive Teal Slate — Slide Generator Template</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Montserrat:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #1f2937;
+      font-family: "Inter", "Segoe UI", Arial, sans-serif;
+      color: #111827;
+    }
+
+    .slide-container {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      overflow: hidden;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      padding: 48px 64px;
+    }
+
+    /* Slide 1: Executive Dark Cover */
+    .slide-cover {
+      background-color: #111827;
+      color: #f8fafc;
+      justify-content: space-between;
+    }
+
+    .cover-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cover-badge {
+      display: inline-block;
+      background-color: #0f766e;
+      color: #ffffff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 8px 18px;
+      border-radius: 6px;
+    }
+
+    .cover-quarter {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      color: #f59e0b;
+      font-weight: 700;
+    }
+
+    .cover-body {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 48px;
+    }
+
+    .cover-main {
+      flex: 1.4;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .cover-accent-bar {
+      width: 96px;
+      height: 6px;
+      background-color: #f59e0b;
+      border-radius: 3px;
+    }
+
+    .cover-title {
+      margin: 0;
+      font-family: "Montserrat", "Inter", sans-serif;
+      font-size: 46px;
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: #f8fafc;
+    }
+
+    .cover-subtitle {
+      margin: 0;
+      font-size: 21px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      max-width: 700px;
+    }
+
+    .cover-summary-box {
+      flex: 0.72;
+      background-color: #1f2937;
+      border: 1px solid #374151;
+      border-top: 5px solid #0f766e;
+      border-radius: 12px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .cover-box-label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #f59e0b;
+      letter-spacing: 0.06em;
+    }
+
+    .cover-box-stat {
+      font-family: "Montserrat", sans-serif;
+      font-size: 40px;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.1;
+    }
+
+    .cover-box-text {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .cover-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 20px;
+      border-top: 1px solid #374151;
+      font-size: 16px;
+      color: #94a3b8;
+    }
+
+    /* Content Slides (Pure White Ground + Slate Surface) */
+    .slide-content {
+      background-color: #ffffff;
+      color: #111827;
+      gap: 28px;
+    }
+
+    .slide-header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .eyebrow {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f766e;
+      letter-spacing: 0.08em;
+    }
+
+    .slide-title {
+      margin: 0;
+      font-family: "Montserrat", "Inter", sans-serif;
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1.22;
+      letter-spacing: -0.015em;
+      color: #111827;
+    }
+
+    /* Slide 2: Big Stat Highlight (3 KPI Cards + Executive Note) */
+    .kpi-grid {
+      display: flex;
+      flex-direction: row;
+      gap: 24px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .kpi-card {
+      flex: 1;
+      background-color: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-top: 6px solid #0f766e;
+      border-radius: 12px;
+      padding: 28px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .kpi-card-amber {
+      flex: 1;
+      background-color: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-top: 6px solid #f59e0b;
+      border-radius: 12px;
+      padding: 28px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .kpi-pill {
+      display: inline-block;
+      align-self: flex-start;
+      background-color: #ccfbf1;
+      color: #0f766e;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .kpi-pill-amber {
+      display: inline-block;
+      align-self: flex-start;
+      background-color: #fef3c7;
+      color: #b45309;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .kpi-number {
+      font-family: "Montserrat", sans-serif;
+      font-size: 56px;
+      font-weight: 800;
+      color: #111827;
+      line-height: 1.05;
+    }
+
+    .kpi-label {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: #0f766e;
+    }
+
+    .kpi-label-amber {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: #b45309;
+    }
+
+    .kpi-copy {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #4b5563;
+    }
+
+    .insight-bar {
+      background-color: #f1f5f9;
+      border-left: 6px solid #0f766e;
+      border-radius: 8px;
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .insight-text {
+      margin: 0;
+      font-size: 18px;
+      color: #111827;
+      font-weight: 500;
+    }
+
+    .insight-source {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      color: #4b5563;
+      white-space: nowrap;
+    }
+
+    /* Slide 3: Structured Executive Table */
+    .exec-table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: #ffffff;
+      font-size: 18px;
+    }
+
+    .exec-table th {
+      background-color: #0f766e;
+      color: #ffffff;
+      font-family: "Montserrat", "Inter", sans-serif;
+      font-weight: 700;
+      text-align: left;
+      padding: 16px 20px;
+      font-size: 17px;
+    }
+
+    .exec-table td {
+      padding: 16px 20px;
+      color: #111827;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 18px;
+    }
+
+    .row-white {
+      background-color: #ffffff;
+    }
+
+    .row-slate {
+      background-color: #f1f5f9;
+    }
+
+    .mono-cell {
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 700;
+      color: #0f766e;
+    }
+
+    .takeaway-row {
+      display: flex;
+      flex-direction: row;
+      gap: 24px;
+    }
+
+    .takeaway-card {
+      flex: 1;
+      background-color: #f1f5f9;
+      border-left: 5px solid #0f766e;
+      border-radius: 8px;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .takeaway-card-amber {
+      flex: 1;
+      background-color: #f1f5f9;
+      border-left: 5px solid #f59e0b;
+      border-radius: 8px;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .takeaway-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .takeaway-body {
+      font-size: 18px;
+      color: #4b5563;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <!-- SLIDE 1: Hero Cover -->
+  <section class="slide-container slide-cover" data-slide-index="1">
+    <div class="cover-top">
+      <div class="cover-badge">EXECUTIVE TEAL SLATE</div>
+      <div class="cover-quarter">TEMPLATE 02 / 15</div>
+    </div>
+
+    <div class="cover-body">
+      <div class="cover-main">
+        <div class="cover-accent-bar"></div>
+        <h1 class="cover-title">FY26 Growth &amp; Operational Excellence</h1>
+        <p class="cover-subtitle">
+          Boardroom-ready hierarchy pairing authoritative Montserrat headlines, deep Teal anchors, and warm Amber KPI highlights.
+        </p>
+      </div>
+
+      <div class="cover-summary-box">
+        <div class="cover-box-label">QUARTERLY SNAPSHOT</div>
+        <div class="cover-box-stat">$48.2M</div>
+        <p class="cover-box-text">
+          Annual recurring revenue closed Q4 up 34% year-over-year across core enterprise markets.
+        </p>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>Palette: #111827 · #0F766E · #F59E0B</span>
+      <span>Montserrat + Inter · 16:9 Widescreen</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: Big Stat Highlight -->
+  <section class="slide-container slide-content" data-slide-index="2">
+    <div class="slide-header">
+      <div class="eyebrow">EXECUTIVE HIGHLIGHTS</div>
+      <h2 class="slide-title">Revenue grew 34% while net retention reached 124%</h2>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-pill">+34% YoY</div>
+        <div class="kpi-number">$48.2M</div>
+        <h3 class="kpi-label">Annual Recurring Revenue</h3>
+        <p class="kpi-copy">Enterprise multi-year agreements drove 71% of net new Q4 bookings.</p>
+      </div>
+
+      <div class="kpi-card-amber">
+        <div class="kpi-pill-amber">+8 PTS</div>
+        <div class="kpi-number">124%</div>
+        <h3 class="kpi-label-amber">Net Dollar Retention</h3>
+        <p class="kpi-copy">Seat expansion and workflow add-ons lifted average contract value.</p>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-pill">RULE OF 62</div>
+        <div class="kpi-number">28.5%</div>
+        <h3 class="kpi-label">Operating Margin</h3>
+        <p class="kpi-copy">Infrastructure optimization reduced unit compute costs by 19%.</p>
+      </div>
+    </div>
+
+    <div class="insight-bar">
+      <p class="insight-text">Key Takeaway: Enterprise expansion offset seasonal SMB churn and expanded free cash flow margin.</p>
+      <span class="insight-source">FY26 Q4 AUDIT</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: Structured Table -->
+  <section class="slide-container slide-content" data-slide-index="3">
+    <div class="slide-header">
+      <div class="eyebrow">REGIONAL PERFORMANCE</div>
+      <h2 class="slide-title">APAC and North America led Q4 pipeline conversion</h2>
+    </div>
+
+    <table class="exec-table">
+      <thead>
+        <tr>
+          <th>Region</th>
+          <th>Q4 ARR</th>
+          <th>YoY Growth</th>
+          <th>Win Rate</th>
+          <th>Priority Focus</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="row-white">
+          <td>North America</td>
+          <td class="mono-cell">$24.6M</td>
+          <td>+31%</td>
+          <td>38%</td>
+          <td>Fortune 500 expansion</td>
+        </tr>
+        <tr class="row-slate">
+          <td>Europe (EMEA)</td>
+          <td class="mono-cell">$13.4M</td>
+          <td>+29%</td>
+          <td>35%</td>
+          <td>Regional data residency</td>
+        </tr>
+        <tr class="row-white">
+          <td>Asia-Pacific (APAC)</td>
+          <td class="mono-cell">$7.8M</td>
+          <td>+48%</td>
+          <td>41%</td>
+          <td>Channel partner scale</td>
+        </tr>
+        <tr class="row-slate">
+          <td>Latin America</td>
+          <td class="mono-cell">$2.4M</td>
+          <td>+24%</td>
+          <td>32%</td>
+          <td>Self-serve onboarding</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="takeaway-row">
+      <div class="takeaway-card">
+        <div class="takeaway-title">Fastest Growing Market</div>
+        <div class="takeaway-body">APAC grew 48% YoY with a 41% win rate after launching partner enablement.</div>
+      </div>
+      <div class="takeaway-card-amber">
+        <div class="takeaway-title">Q1 Investment Priority</div>
+        <div class="takeaway-body">Allocate 60% of new enterprise AE headcount to North America and EMEA.</div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280, initial-scale=1.0" />
+  <title>Vellum — Slide Generator Template</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@600;700;800&family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&family=Montserrat:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #1e293b;
+      font-family: "Inter", "Segoe UI", Arial, sans-serif;
+      color: #1A2242;
+    }
+
+    .slide-container {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      overflow: hidden;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      padding: 48px 64px;
+    }
+
+    /* Slide 1: Cover */
+    .slide-cover {
+      background-color: #1F2858;
+      color: #E8D85C;
+      justify-content: space-between;
+    }
+
+    .cover-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cover-badge {
+      display: inline-block;
+      background-color: #3A7878;
+      color: #FFFFFF;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 8px 18px;
+      border-radius: 999px;
+    }
+
+    .cover-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #E8D85C;
+    }
+
+    .cover-body {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 48px;
+    }
+
+    .cover-main {
+      flex: 1.35;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .cover-accent-bar {
+      width: 88px;
+      height: 6px;
+      background-color: #E8D85C;
+      border-radius: 3px;
+    }
+
+    .cover-title {
+      margin: 0;
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 46px;
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: #E8D85C;
+      max-width: 660px;
+    }
+
+    .cover-subtitle {
+      margin: 0;
+      font-size: 21px;
+      line-height: 1.5;
+      color: #CBD5E1;
+      max-width: 660px;
+    }
+
+    .cover-visual {
+      flex: 0.75;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .cover-summary-box {
+      flex: 0.72;
+      background-color: #2A3870;
+      border: 1px solid #3B4C8C;
+      border-top: 5px solid #E8D85C;
+      border-radius: 12px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .cover-box-label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #E8D85C;
+      letter-spacing: 0.06em;
+    }
+
+    .cover-box-stat {
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 42px;
+      font-weight: 800;
+      color: #E8D85C;
+      line-height: 1.1;
+    }
+
+    .cover-box-text {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #CBD5E1;
+    }
+
+    .cover-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 20px;
+      border-top: 1px solid #3B4C8C;
+      font-size: 16px;
+      color: #CBD5E1;
+    }
+
+    /* Content Slides */
+    .slide-content {
+      background-color: #F6F7FB;
+      color: #1A2242;
+      gap: 28px;
+    }
+
+    .slide-header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .eyebrow {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #2A3870;
+      letter-spacing: 0.08em;
+    }
+
+    .slide-title {
+      margin: 0;
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1.22;
+      letter-spacing: -0.015em;
+      color: #1A2242;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: flex;
+      flex-direction: row;
+      gap: 24px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .kpi-card {
+      flex: 1;
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-top: 6px solid #2A3870;
+      border-radius: 12px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .kpi-card-accent {
+      flex: 1;
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-top: 6px solid #3A7878;
+      border-radius: 12px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .kpi-pill {
+      display: inline-block;
+      align-self: flex-start;
+      background-color: #F6F7FB;
+      color: #2A3870;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid #DCE1F0;
+    }
+
+    .kpi-pill-accent {
+      display: inline-block;
+      align-self: flex-start;
+      background-color: #F6F7FB;
+      color: #3A7878;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid #DCE1F0;
+    }
+
+    .kpi-number {
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 52px;
+      font-weight: 800;
+      color: #1A2242;
+      line-height: 1.05;
+    }
+
+    .kpi-label {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: #2A3870;
+    }
+
+    .kpi-label-accent {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: #3A7878;
+    }
+
+    .kpi-copy {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #4B5578;
+    }
+
+    .insight-bar {
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-left: 6px solid #2A3870;
+      border-radius: 8px;
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .insight-text {
+      margin: 0;
+      font-size: 18px;
+      color: #1A2242;
+      font-weight: 500;
+    }
+
+    .insight-source {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      color: #4B5578;
+      white-space: nowrap;
+    }
+
+    /* Three Card Grid */
+    .three-grid {
+      display: flex;
+      flex-direction: row;
+      gap: 24px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .pillar-card {
+      flex: 1;
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-top: 6px solid #2A3870;
+      border-radius: 14px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .pillar-card-accent {
+      flex: 1;
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-top: 6px solid #3A7878;
+      border-radius: 14px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .pillar-top {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .pillar-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #2A3870;
+    }
+
+    .pillar-tag-accent {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #3A7878;
+    }
+
+    .pillar-title {
+      margin: 0;
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: #1A2242;
+      line-height: 1.25;
+    }
+
+    .pillar-body {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.5;
+      color: #4B5578;
+    }
+
+    .pillar-foot {
+      display: inline-block;
+      align-self: flex-start;
+      background-color: #F6F7FB;
+      color: #1A2242;
+      border: 1px solid #DCE1F0;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    /* Bar Chart */
+    .chart-layout {
+      display: flex;
+      flex-direction: row;
+      gap: 32px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .chart-panel {
+      flex: 1.55;
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-radius: 14px;
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      color: #1A2242;
+    }
+
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 18px;
+      font-weight: 600;
+      color: #1A2242;
+    }
+
+    .bar-value {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: #2A3870;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 18px;
+      background-color: #F6F7FB;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+    }
+
+    .bar-fill-primary {
+      height: 18px;
+      background-color: #2A3870;
+      border-radius: 999px;
+    }
+
+    .bar-fill-accent {
+      height: 18px;
+      background-color: #3A7878;
+      border-radius: 999px;
+    }
+
+    .chart-footnote {
+      margin: 0;
+      font-size: 14px;
+      color: #4B5578;
+    }
+
+    .summary-col {
+      flex: 0.85;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .metric-card {
+      flex: 1;
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-top: 5px solid #2A3870;
+      border-radius: 14px;
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .metric-card-accent {
+      flex: 1;
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-top: 5px solid #3A7878;
+      border-radius: 14px;
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .metric-big {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 44px;
+      font-weight: 700;
+      color: #1A2242;
+      line-height: 1.05;
+    }
+
+    .metric-label {
+      font-size: 18px;
+      font-weight: 700;
+      color: #2A3870;
+    }
+
+    .metric-label-accent {
+      font-size: 18px;
+      font-weight: 700;
+      color: #3A7878;
+    }
+
+    .metric-desc {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #4B5578;
+    }
+
+    /* Table */
+    .exec-table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: #FFFFFF;
+      font-size: 18px;
+    }
+
+    .exec-table th {
+      background-color: #2A3870;
+      color: #ffffff;
+      font-family: "Merriweather", Georgia, serif;
+      font-weight: 700;
+      text-align: left;
+      padding: 16px 20px;
+      font-size: 17px;
+    }
+
+    .exec-table td {
+      padding: 16px 20px;
+      color: #1A2242;
+      border-bottom: 1px solid #DCE1F0;
+      font-size: 18px;
+    }
+
+    .row-a {
+      background-color: #FFFFFF;
+    }
+
+    .row-b {
+      background-color: #F6F7FB;
+    }
+
+    .mono-cell {
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 700;
+      color: #2A3870;
+    }
+
+    .takeaway-row {
+      display: flex;
+      flex-direction: row;
+      gap: 24px;
+    }
+
+    .takeaway-card {
+      flex: 1;
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-left: 5px solid #2A3870;
+      border-radius: 8px;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .takeaway-card-accent {
+      flex: 1;
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-left: 5px solid #3A7878;
+      border-radius: 8px;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .takeaway-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1A2242;
+    }
+
+    .takeaway-body {
+      font-size: 18px;
+      color: #4B5578;
+      line-height: 1.4;
+    }
+
+    /* Timeline */
+    .timeline-section {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: center;
+      gap: 24px;
+    }
+
+    .timeline-track-row {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 0;
+      padding: 0 112px;
+    }
+
+    .phase-dot {
+      width: 56px;
+      height: 56px;
+      border-radius: 999px;
+      background-color: #2A3870;
+      color: #ffffff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .phase-dot-accent {
+      width: 56px;
+      height: 56px;
+      border-radius: 999px;
+      background-color: #3A7878;
+      color: #ffffff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .track-line {
+      flex: 1;
+      height: 4px;
+      background-color: #DCE1F0;
+    }
+
+    .track-line-active {
+      flex: 1;
+      height: 4px;
+      background-color: #2A3870;
+    }
+
+    .timeline-cards {
+      display: flex;
+      flex-direction: row;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .milestone-card {
+      flex: 1;
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-radius: 14px;
+      padding: 24px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 264px;
+    }
+
+    .milestone-top {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .milestone-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #2A3870;
+    }
+
+    .milestone-title {
+      margin: 0;
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: #1A2242;
+      line-height: 1.25;
+    }
+
+    .milestone-body {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #4B5578;
+    }
+
+    .milestone-status {
+      display: inline-block;
+      align-self: flex-start;
+      background-color: #F6F7FB;
+      color: #2A3870;
+      border: 1px solid #DCE1F0;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .milestone-status-done {
+      display: inline-block;
+      align-self: flex-start;
+      background-color: #2A3870;
+      color: #ffffff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    /* Comparison + Quote */
+    .compare-grid {
+      display: flex;
+      flex-direction: row;
+      gap: 28px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .compare-card-before {
+      flex: 1;
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-top: 6px solid #4B5578;
+      border-radius: 14px;
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .compare-card-after {
+      flex: 1;
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-top: 6px solid #2A3870;
+      border-radius: 14px;
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .compare-label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #4B5578;
+      letter-spacing: 0.06em;
+    }
+
+    .compare-label-active {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #2A3870;
+      letter-spacing: 0.06em;
+    }
+
+    .compare-heading {
+      margin: 0;
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 23px;
+      font-weight: 700;
+      color: #1A2242;
+    }
+
+    .compare-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .compare-item {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #4B5578;
+    }
+
+    .compare-item-strong {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #1A2242;
+      font-weight: 500;
+    }
+
+    .quote-callout {
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-left: 6px solid #2A3870;
+      border-radius: 10px;
+      padding: 18px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quote-text {
+      margin: 0;
+      font-family: "Merriweather", Georgia, serif;
+      font-style: italic;
+      font-size: 20px;
+      line-height: 1.45;
+      color: #1A2242;
+    }
+
+    .quote-attr {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: #3A7878;
+    }
+
+    /* Quote Hero & Stat Note Cards */
+    .quote-hero-card {
+      flex: 1;
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-left: 8px solid #2A3870;
+      border-radius: 14px;
+      padding: 36px 42px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .quote-hero-text {
+      margin: 0;
+      font-family: "Merriweather", Georgia, serif;
+      font-style: italic;
+      font-size: 28px;
+      line-height: 1.45;
+      color: #1A2242;
+    }
+
+    .quote-hero-attr {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: #3A7878;
+    }
+
+    .stat-note-card {
+      flex: 1;
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-left: 6px solid #2A3870;
+      border-radius: 10px;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .stat-note-card-accent {
+      flex: 1;
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-left: 6px solid #3A7878;
+      border-radius: 10px;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .stat-note-num {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 30px;
+      font-weight: 700;
+      color: #2A3870;
+      white-space: nowrap;
+    }
+
+    .stat-note-num-accent {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 30px;
+      font-weight: 700;
+      color: #3A7878;
+      white-space: nowrap;
+    }
+
+    .stat-note-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .quote-center-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 28px;
+    }
+
+    .pill-strip {
+      display: flex;
+      flex-direction: row;
+      gap: 16px;
+    }
+
+    .pill-chip {
+      flex: 1;
+      text-align: center;
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-top: 4px solid #2A3870;
+      border-radius: 10px;
+      padding: 16px 18px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #1A2242;
+    }
+
+    /* Section Divider */
+    .divider-layout {
+      flex: 1;
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-radius: 16px;
+      padding: 40px 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 22px;
+    }
+
+    .divider-num {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 72px;
+      font-weight: 700;
+      color: #2A3870;
+      line-height: 1;
+    }
+
+    .divider-rule {
+      width: 110px;
+      height: 6px;
+      background-color: #3A7878;
+      border-radius: 3px;
+    }
+
+    .divider-lead {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.5;
+      color: #1A2242;
+      max-width: 880px;
+    }
+
+    .divider-points {
+      display: flex;
+      flex-direction: row;
+      gap: 20px;
+    }
+
+    .divider-pill {
+      flex: 1;
+      background-color: #F6F7FB;
+      border-left: 5px solid #3A7878;
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-size: 18px;
+      color: #4B5578;
+      line-height: 1.4;
+    }
+
+    /* Split Diagram */
+    .split-grid {
+      display: flex;
+      flex-direction: row;
+      gap: 32px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .col-left {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .col-right {
+      flex: 1.15;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .info-card {
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-left: 5px solid #2A3870;
+      border-radius: 12px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .info-card-accent {
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-left: 5px solid #3A7878;
+      border-radius: 12px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .card-stat {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 30px;
+      font-weight: 700;
+      color: #2A3870;
+      line-height: 1.1;
+    }
+
+    .card-stat-accent {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 30px;
+      font-weight: 700;
+      color: #3A7878;
+      line-height: 1.1;
+    }
+
+    .card-heading {
+      margin: 0;
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 21px;
+      font-weight: 700;
+      color: #1A2242;
+    }
+
+    .card-body {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.5;
+      color: #4B5578;
+    }
+
+    .diagram-card {
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1F0;
+      border-radius: 14px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      gap: 16px;
+    }
+
+    .diagram-caption {
+      font-size: 19px;
+      font-weight: 700;
+      color: #1A2242;
+      margin: 0;
+    }
+
+    .svg-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 8px 0;
+    }
+
+    .diagram-labels {
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .diagram-step-label {
+      flex: 1;
+      text-align: center;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #1A2242;
+      background-color: #F6F7FB;
+      padding: 10px 8px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <section class="slide-container slide-cover" data-slide-index="1">
+    <div class="cover-top">
+      <div class="cover-badge">VELLUM</div>
+      <div class="cover-tag">TEMPLATE 06 / 15</div>
+    </div>
+    <div class="cover-body">
+      <div class="cover-main">
+        <div class="cover-accent-bar"></div>
+        <h1 class="cover-title">Empirical Synthesis on Agent Reliability</h1>
+        <p class="cover-subtitle">Deep periwinkle navy covers with warm yellow emphasis and scholarly dusty teal accents for research decks.</p>
+      </div>
+      
+    <div class="cover-visual">
+      <svg data-rasterize="true" width="320" height="320" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg">
+        <rect x="16" y="16" width="288" height="288" rx="26" fill="#2A3870" stroke="#3B4C8C" stroke-width="2" />
+        <circle cx="96" cy="112" r="34" fill="#E8D85C" />
+        <circle cx="224" cy="112" r="24" fill="#3A7878" />
+        <circle cx="160" cy="216" r="30" fill="#E8D85C" />
+        <line x1="128" y1="112" x2="198" y2="112" stroke="#CBD5E1" stroke-width="4" />
+        <line x1="114" y1="142" x2="144" y2="188" stroke="#CBD5E1" stroke-width="4" />
+        <line x1="210" y1="134" x2="176" y2="188" stroke="#3A7878" stroke-width="4" />
+      </svg>
+    </div>
+    </div>
+    <div class="cover-footer">
+      <span>Palette: #1F2858 · #2A3870 · #3A7878</span>
+      <span>Merriweather + Inter · 16:9 Widescreen</span>
+    </div>
+  </section>
+  
+  <section class="slide-container slide-content" data-slide-index="2">
+    <div class="slide-header">
+      <div class="eyebrow">METHODOLOGY SHIFT</div>
+      <h2 class="slide-title">Structured evaluation replaces ad-hoc prompt inspection</h2>
+    </div>
+    
+      <div class="compare-grid">
+        <div class="compare-card-before">
+          <div class="compare-label">BASELINE · AD-HOC</div>
+          <h3 class="compare-heading">Unverified Outputs</h3>
+          <div class="compare-list">
+            <p class="compare-item">— Spot checks miss subtle layout and schema regressions.</p><p class="compare-item">— Subjective scoring varies widely across reviewers.</p><p class="compare-item">— Prompt edits lack reproducible benchmark history.</p>
+          </div>
+        </div>
+        <div class="compare-card-after">
+          <div class="compare-label-active">PROPOSED · VELLUM PROTOCOL</div>
+          <h3 class="compare-heading">Deterministic Benchmarks</h3>
+          <div class="compare-list">
+            <p class="compare-item-strong">+ Automated JSON schema validation catches contract drift.</p><p class="compare-item-strong">+ Visual diff checks verify pixel bounds on every slide.</p><p class="compare-item-strong">+ Versioned datasets enable longitudinal accuracy tracking.</p>
+          </div>
+        </div>
+      </div>
+      <div class="quote-callout">
+        <p class="quote-text">“Reproducibility turns qualitative experiments into dependable engineering knowledge.”</p>
+        <p class="quote-attr">— Systems Research Lab · 2027 White Paper</p>
+      </div>
+  </section>
+  
+  <section class="slide-container slide-content" data-slide-index="3">
+    <div class="slide-header">
+      <div class="eyebrow">BENCHMARK RESULTS</div>
+      <h2 class="slide-title">Schema-guided synthesis reduced layout defects by 82%</h2>
+    </div>
+    
+      <table class="exec-table">
+        <thead>
+          <tr><th>Cohort</th><th>Samples</th><th>Pass Rate</th><th>Defect Drop</th><th>Review Time</th></tr>
+        </thead>
+        <tbody>
+          
+            <tr class="row-a">
+              <td class="">Zero-Shot Baseline</td><td class="mono-cell">120 decks</td><td class="">61%</td><td class="">—</td><td class="">18 min</td>
+            </tr>
+            <tr class="row-b">
+              <td class="">Few-Shot Prompting</td><td class="mono-cell">120 decks</td><td class="">78%</td><td class="">-44%</td><td class="">12 min</td>
+            </tr>
+            <tr class="row-a">
+              <td class="">Schema + Visual QA</td><td class="mono-cell">120 decks</td><td class="">93%</td><td class="">-82%</td><td class="">4 min</td>
+            </tr>
+            <tr class="row-b">
+              <td class="">Full Repair Loop</td><td class="mono-cell">120 decks</td><td class="">98%</td><td class="">-95%</td><td class="">2 min</td>
+            </tr>
+        </tbody>
+      </table>
+      <div class="takeaway-row">
+        <div class="takeaway-card">
+          <div class="takeaway-title">Primary Finding</div>
+          <div class="takeaway-body">Visual QA caught 100% of text overflow defects before slide compilation.</div>
+        </div>
+        <div class="takeaway-card-accent">
+          <div class="takeaway-title">Publication Status</div>
+          <div class="takeaway-body">Full evaluation harness and benchmark datasets release in Q2.</div>
+        </div>
+      </div>
+  </section>
+</body>
+</html>

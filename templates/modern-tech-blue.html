@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280, initial-scale=1.0" />
+  <title>Modern Tech Blue — Slide Generator Template</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #1e293b;
+      font-family: "Inter", "Segoe UI", Arial, sans-serif;
+      color: #0f172a;
+    }
+
+    .slide-container {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      overflow: hidden;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      padding: 48px 64px;
+    }
+
+    /* Slide 1: Hero Cover (Dark Ground) */
+    .slide-cover {
+      background-color: #0f172a;
+      color: #f8fafc;
+      justify-content: space-between;
+    }
+
+    .cover-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cover-badge {
+      display: inline-block;
+      background-color: #2563eb;
+      color: #ffffff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 8px 18px;
+      border-radius: 999px;
+    }
+
+    .cover-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      color: #94a3b8;
+    }
+
+    .cover-body {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 48px;
+    }
+
+    .cover-main {
+      flex: 1.35;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .cover-accent-bar {
+      width: 84px;
+      height: 6px;
+      background-color: #0ea5e9;
+      border-radius: 4px;
+    }
+
+    .cover-title {
+      margin: 0;
+      font-size: 48px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: #f8fafc;
+      max-width: 580px;
+    }
+
+    .cover-subtitle {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 400;
+      line-height: 1.5;
+      color: #cbd5e1;
+      max-width: 680px;
+    }
+
+    .cover-visual {
+      flex: 0.75;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .cover-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 20px;
+      border-top: 1px solid #334155;
+      font-size: 16px;
+      color: #94a3b8;
+    }
+
+    /* Content Slides (Light Ground) */
+    .slide-content {
+      background-color: #f8fafc;
+      color: #0f172a;
+      gap: 28px;
+    }
+
+    .slide-header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .eyebrow {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #2563eb;
+      letter-spacing: 0.08em;
+    }
+
+    .slide-title {
+      margin: 0;
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+      color: #0f172a;
+    }
+
+    /* Slide 2: Split Architecture + Diagram */
+    .split-grid {
+      display: flex;
+      flex-direction: row;
+      gap: 32px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .col-left {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .col-right {
+      flex: 1.15;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .info-card {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-left: 5px solid #2563eb;
+      border-radius: 12px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .info-card-accent {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-left: 5px solid #0ea5e9;
+      border-radius: 12px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .card-stat {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 30px;
+      font-weight: 700;
+      color: #2563eb;
+      line-height: 1.1;
+    }
+
+    .card-stat-accent {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 30px;
+      font-weight: 700;
+      color: #0ea5e9;
+      line-height: 1.1;
+    }
+
+    .card-heading {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .card-body {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.5;
+      color: #475569;
+    }
+
+    .diagram-card {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      gap: 16px;
+    }
+
+    .diagram-caption {
+      font-size: 19px;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0;
+    }
+
+    .svg-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 8px 0;
+    }
+
+    .diagram-labels {
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .diagram-step-label {
+      flex: 1;
+      text-align: center;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e293b;
+      background-color: #f1f5f9;
+      padding: 10px 8px;
+      border-radius: 8px;
+    }
+
+    /* Slide 3: Horizontal Data Bar Chart + KPI Panel */
+    .chart-layout {
+      display: flex;
+      flex-direction: row;
+      gap: 32px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .chart-panel {
+      flex: 1.55;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 18px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .bar-value {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: #2563eb;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 18px;
+      background-color: #e2e8f0;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+    }
+
+    .bar-fill-primary {
+      height: 18px;
+      background-color: #2563eb;
+      border-radius: 999px;
+    }
+
+    .bar-fill-accent {
+      height: 18px;
+      background-color: #0ea5e9;
+      border-radius: 999px;
+    }
+
+    .chart-footnote {
+      margin: 0;
+      font-size: 14px;
+      color: #475569;
+    }
+
+    .summary-col {
+      flex: 0.85;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .metric-card {
+      flex: 1;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-top: 5px solid #2563eb;
+      border-radius: 14px;
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .metric-card-accent {
+      flex: 1;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-top: 5px solid #0ea5e9;
+      border-radius: 14px;
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .metric-big {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 46px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.05;
+    }
+
+    .metric-label {
+      font-size: 18px;
+      font-weight: 700;
+      color: #2563eb;
+    }
+
+    .metric-label-accent {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0ea5e9;
+    }
+
+    .metric-desc {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #475569;
+    }
+  </style>
+</head>
+<body>
+  <!-- SLIDE 1: Hero Cover -->
+  <section class="slide-container slide-cover" data-slide-index="1">
+    <div class="cover-top">
+      <div class="cover-badge">MODERN TECH BLUE</div>
+      <div class="cover-tag">TEMPLATE 01 / 15</div>
+    </div>
+
+    <div class="cover-body">
+      <div class="cover-main">
+        <div class="cover-accent-bar"></div>
+        <h1 class="cover-title">Build Editable Slides from 16:9 HTML</h1>
+        <p class="cover-subtitle">
+          Clean engineering aesthetics pairing crisp Slate surfaces with Electric Blue hierarchy and tabular JetBrains Mono metrics.
+        </p>
+      </div>
+
+      <div class="cover-visual">
+        <svg
+          data-rasterize="true"
+          width="320"
+          height="320"
+          viewBox="0 0 320 320"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <rect x="16" y="16" width="288" height="288" rx="28" fill="#1E293B" stroke="#334155" stroke-width="2" />
+          <rect x="44" y="52" width="144" height="22" rx="6" fill="#2563EB" />
+          <rect x="44" y="92" width="232" height="14" rx="5" fill="#334155" />
+          <rect x="44" y="118" width="196" height="14" rx="5" fill="#334155" />
+          <rect x="44" y="158" width="106" height="106" rx="16" fill="#0F172A" stroke="#2563EB" stroke-width="2.5" />
+          <circle cx="97" cy="211" r="26" fill="#2563EB" />
+          <rect x="170" y="158" width="106" height="106" rx="16" fill="#0F172A" stroke="#0EA5E9" stroke-width="2.5" />
+          <rect x="196" y="190" width="54" height="14" rx="4" fill="#0EA5E9" />
+          <rect x="196" y="214" width="38" height="14" rx="4" fill="#38BDF8" />
+        </svg>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>Palette: #0F172A · #2563EB · #0EA5E9</span>
+      <span>Inter + JetBrains Mono · 16:9 Widescreen</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: Split Architecture + Rasterized Diagram -->
+  <section class="slide-container slide-content" data-slide-index="2">
+    <div class="slide-header">
+      <div class="eyebrow">ARCHITECTURE OVERVIEW</div>
+      <h2 class="slide-title">Separate visual layout from native slide export</h2>
+    </div>
+
+    <div class="split-grid">
+      <div class="col-left">
+        <div class="info-card">
+          <div class="card-stat">1280 × 720</div>
+          <h3 class="card-heading">Pixel-accurate browser QA loop</h3>
+          <p class="card-body">
+            Playwright renders every slide at 2× Retina and flags vertical or horizontal overflow before compilation.
+          </p>
+        </div>
+
+        <div class="info-card-accent">
+          <div class="card-stat-accent">4 Primitives</div>
+          <h3 class="card-heading">Fully editable native slide nodes</h3>
+          <p class="card-body">
+            Shapes, text boxes, images, and tables extract in paint order so every object edits cleanly in PowerPoint.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-right">
+        <div class="diagram-card">
+          <p class="diagram-caption">Deterministic Compilation Pipeline</p>
+          <div class="svg-wrap">
+            <svg
+              data-rasterize="true"
+              width="500"
+              height="240"
+              viewBox="0 0 500 240"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <rect x="12" y="48" width="128" height="144" rx="18" fill="#EFF6FF" stroke="#2563EB" stroke-width="3" />
+              <rect x="34" y="76" width="84" height="16" rx="5" fill="#2563EB" />
+              <rect x="34" y="106" width="66" height="12" rx="4" fill="#60A5FA" />
+              <rect x="34" y="128" width="76" height="12" rx="4" fill="#93C5FD" />
+              <rect x="34" y="150" width="52" height="12" rx="4" fill="#BFDBFE" />
+
+              <line x1="146" y1="120" x2="176" y2="120" stroke="#475569" stroke-width="3" />
+              <polygon points="174,112 188,120 174,128" fill="#475569" />
+
+              <rect x="192" y="48" width="128" height="144" rx="18" fill="#F0F9FF" stroke="#0EA5E9" stroke-width="3" />
+              <circle cx="256" cy="96" r="24" fill="#0EA5E9" />
+              <rect x="220" y="136" width="72" height="12" rx="6" fill="#38BDF8" />
+              <rect x="230" y="158" width="52" height="10" rx="5" fill="#7DD3FC" />
+
+              <line x1="326" y1="120" x2="356" y2="120" stroke="#475569" stroke-width="3" />
+              <polygon points="354,112 368,120 354,128" fill="#475569" />
+
+              <rect x="372" y="48" width="116" height="144" rx="18" fill="#0F172A" stroke="#2563EB" stroke-width="3" />
+              <rect x="394" y="76" width="72" height="52" rx="8" fill="#2563EB" />
+              <rect x="394" y="142" width="56" height="10" rx="4" fill="#0EA5E9" />
+              <rect x="394" y="160" width="40" height="10" rx="4" fill="#64748B" />
+            </svg>
+          </div>
+          <div class="diagram-labels">
+            <div class="diagram-step-label">01 HTML + QA</div>
+            <div class="diagram-step-label">02 LAYOUT IR</div>
+            <div class="diagram-step-label">03 PPTX / SLIDES</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: Native Flexbox Data Bar Chart -->
+  <section class="slide-container slide-content" data-slide-index="3">
+    <div class="slide-header">
+      <div class="eyebrow">PIPELINE BENCHMARKS</div>
+      <h2 class="slide-title">End-to-end compilation completes in 3.7 seconds</h2>
+    </div>
+
+    <div class="chart-layout">
+      <div class="chart-panel">
+        <p class="chart-title">Stage Latency Breakdown (10-Slide Deck)</p>
+
+        <div class="bar-list">
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span>Visual QA Screenshots (2× Retina)</span>
+              <span class="bar-value">1.4s</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill-primary" style="width: 88%;"></div>
+            </div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span>DOM Geometry &amp; Layout IR Extraction</span>
+              <span class="bar-value">0.9s</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill-primary" style="width: 58%;"></div>
+            </div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span>SVG Diagram Rasterization</span>
+              <span class="bar-value">0.6s</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill-accent" style="width: 40%;"></div>
+            </div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span>PowerPoint OOXML Compilation</span>
+              <span class="bar-value">0.5s</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill-accent" style="width: 32%;"></div>
+            </div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span>Schema Validation (Zod + Draft 2020-12)</span>
+              <span class="bar-value">0.3s</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill-accent" style="width: 20%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <p class="chart-footnote">Measured on headless Chromium (Node.js 20, local offline PPTX export).</p>
+      </div>
+
+      <div class="summary-col">
+        <div class="metric-card">
+          <div class="metric-big">3.7s</div>
+          <div class="metric-label">Total Export Time</div>
+          <p class="metric-desc">Every bar above compiles into an individually resizable native shape.</p>
+        </div>
+
+        <div class="metric-card-accent">
+          <div class="metric-big">100%</div>
+          <div class="metric-label-accent">Offline PPTX Support</div>
+          <p class="metric-desc">Zero external slide APIs required for local PowerPoint delivery.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>
