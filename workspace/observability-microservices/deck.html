@@ -1,0 +1,2253 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280, initial-scale=1.0" />
+  <title>Observability cho hệ thống Microservices — Seminar 12/2026</title>
+  <style>
+/* BEGIN GENERATED TEMPLATE CSS */
+/* Template: neo-tactile (Neo-Tactile Blueprint) */
+:root {
+  --sg-ground: #FAF9FC;
+  --sg-surface: #FFFFFF;
+  --sg-dark-ground: #1B144B;
+  --sg-dark-surface: #383070;
+  --sg-dark-text: #FFFFFF;
+  --sg-dark-muted: #D4D0E8;
+  --sg-primary: #383070;
+  --sg-accent: #EE7621;
+  --sg-text-primary: #1B144B;
+  --sg-text-muted: #554F73;
+  --sg-ink: #1B144B;
+  --sg-tint-primary: #EEEDF7;
+  --sg-tint-accent: #FDE9D7;
+  --sg-tint-accent-strong: #F9CCA8;
+  --sg-grid-dot: #D6D4E4;
+  --sg-border-subtle: #E2E0EE;
+  --sg-ok: #2E9E44;
+  --sg-ok-bg: #DCF2DF;
+  --sg-warn: #EE7621;
+  --sg-warn-bg: #FDE9D7;
+  --sg-danger: #D63324;
+  --sg-danger-bg: #FDE2DF;
+  --sg-font-heading: "Be Vietnam Pro", "Be Vietnam Pro", "Inter", Arial, sans-serif;
+  --sg-font-body: "Be Vietnam Pro", "Be Vietnam Pro", "Inter", Arial, sans-serif;
+  --sg-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --sg-border-w: 2.5px;
+  --sg-shadow-x: 6px;
+  --sg-shadow-y: 6px;
+  --sg-radius-card: 18px;
+  --sg-radius-badge: 14px;
+  --sg-radius-pill: 999px;
+  --sg-pattern-image: radial-gradient(circle, var(--sg-grid-dot) 1.5px, transparent 1.5px);
+  --sg-pattern-size: 24px 24px;
+}
+
+/* Neo-Tactile Blueprint — token-driven base, chrome, and component stylesheet */
+body {
+  margin: 0;
+  padding: 0;
+  background: #1e293b;
+  font-family: var(--sg-font-body);
+  color: var(--sg-text-primary);
+}
+
+.slide-container,
+.slide-container * {
+  box-sizing: border-box;
+}
+
+.slide-container {
+  width: 1280px;
+  height: 720px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 42px 64px 56px 64px;
+  background-color: var(--sg-ground);
+  color: var(--sg-text-primary);
+}
+
+/* Light canvas pattern (dot_grid / ruled_grid / solid) */
+.nt-slide--dots {
+  background-color: var(--sg-ground);
+  background-image: var(--sg-pattern-image);
+  background-size: var(--sg-pattern-size);
+  background-position: 12px 12px;
+}
+
+/* Dark anchor canvas (cover, divider, interstitial, takeaways, closing) */
+.nt-slide--dark {
+  background-color: var(--sg-dark-ground);
+  background-image: none;
+  color: var(--sg-dark-text);
+}
+
+.nt-slide--content {
+  gap: 20px;
+}
+
+.nt-slide--center {
+  justify-content: center;
+  align-items: center;
+}
+
+/* Typography helpers (0,2,0 specificity so utilities win over single-class slide selectors) */
+.slide-container .nt-accent { color: var(--sg-accent); }
+.slide-container .nt-ink { color: var(--sg-ink); }
+.slide-container .nt-muted { color: var(--sg-text-muted); }
+.slide-container .nt-dark-muted { color: var(--sg-dark-muted); }
+.slide-container .nt-ok { color: var(--sg-ok); }
+.slide-container .nt-danger { color: var(--sg-danger); }
+.slide-container .nt-mono { font-family: var(--sg-font-mono); }
+
+/* Header chrome */
+.nt-header {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.nt-top-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.nt-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  min-width: 196px;
+  padding: 9px 26px;
+  background-color: var(--sg-tint-accent);
+  border: 2px solid var(--sg-ink);
+  border-radius: var(--sg-radius-pill);
+  font-family: var(--sg-font-heading);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sg-ink);
+  line-height: 1.1;
+  text-align: center;
+}
+
+.nt-eyebrow--dark {
+  background-color: var(--sg-dark-surface);
+  border: 1.5px solid var(--sg-dark-text);
+  color: var(--sg-dark-text);
+}
+
+.nt-eyebrow--accent {
+  background-color: var(--sg-accent);
+  border: 1.5px solid var(--sg-dark-text);
+  color: var(--sg-dark-text);
+  min-width: 120px;
+}
+
+.nt-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--sg-font-heading);
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--sg-ink);
+  line-height: 1;
+}
+
+.nt-brand--dark {
+  color: var(--sg-dark-text);
+}
+
+.nt-brand--float {
+  position: absolute;
+  top: 40px;
+  right: 64px;
+  z-index: 5;
+}
+
+.nt-brand-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--sg-accent);
+}
+
+.nt-title {
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+  color: var(--sg-ink);
+}
+
+.nt-title--dark {
+  color: var(--sg-dark-text);
+}
+
+.nt-subtitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--sg-text-muted);
+}
+
+/* Main body containers */
+.nt-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding-top: 2px;
+  padding-right: 6px;
+  padding-bottom: 6px;
+}
+
+.nt-row {
+  display: flex;
+  flex-direction: row;
+  gap: 24px;
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.nt-row--tight {
+  gap: 16px;
+}
+
+.nt-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+}
+
+.nt-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 22px 24px;
+  flex: 1;
+  min-height: 0;
+}
+
+.nt-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  flex: 1;
+  min-height: 0;
+}
+
+.nt-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  flex: 1;
+  min-height: 0;
+}
+
+.nt-grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 18px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Offset-shadow cards */
+.nt-card {
+  position: relative;
+  background-color: var(--sg-surface);
+  border: var(--sg-border-w) solid var(--sg-ink);
+  border-radius: var(--sg-radius-card);
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-ink);
+}
+
+.nt-card--tint {
+  background-color: var(--sg-tint-primary);
+}
+
+.nt-card--tint-a {
+  background-color: var(--sg-tint-accent);
+}
+
+.nt-card--tint-a-strong {
+  background-color: var(--sg-tint-accent-strong);
+}
+
+.nt-card--tint-ok {
+  background-color: var(--sg-ok-bg);
+}
+
+.nt-card--tint-danger {
+  background-color: var(--sg-danger-bg);
+}
+
+.nt-card--dark {
+  background-color: var(--sg-dark-ground);
+  border: var(--sg-border-w) solid var(--sg-dark-ground);
+  color: var(--sg-dark-text);
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-accent);
+}
+
+.nt-card--dark-elevated {
+  background-color: var(--sg-dark-surface);
+  border: 1.5px solid var(--sg-dark-text);
+  color: var(--sg-dark-text);
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-accent);
+}
+
+/* Placed after dark/tint card variants so explicit shadow modifiers always override defaults */
+.nt-card--shadow-ink {
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-ink);
+}
+
+.nt-card--shadow-accent {
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-accent);
+}
+
+.nt-card--shadow-cream {
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-tint-accent);
+}
+
+.nt-card--shadow-danger {
+  border-color: var(--sg-danger);
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-danger);
+}
+
+.nt-card--shadow-ok {
+  border-color: var(--sg-ok);
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-ok);
+}
+
+.nt-card--headered {
+  padding: 0;
+  gap: 0;
+}
+
+.nt-card-head {
+  margin: calc(var(--sg-border-w) * -1) calc(var(--sg-border-w) * -1) 0 calc(var(--sg-border-w) * -1);
+  padding: 15px 24px;
+  border: var(--sg-border-w) solid var(--sg-ink);
+  border-radius: var(--sg-radius-card);
+  background-color: var(--sg-tint-primary);
+  font-family: var(--sg-font-heading);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--sg-ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nt-card-head--accent {
+  background-color: var(--sg-tint-accent);
+}
+
+.nt-card-head--danger {
+  background-color: var(--sg-danger-bg);
+}
+
+.nt-card-head--center {
+  justify-content: center;
+  text-align: center;
+}
+
+.nt-card-body {
+  flex: 1;
+  padding: 20px 24px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+.nt-card-title {
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--sg-ink);
+}
+
+.nt-card-title--dark {
+  color: var(--sg-dark-text);
+}
+
+.nt-card-text {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--sg-text-primary);
+}
+
+.nt-kicker {
+  font-family: var(--sg-font-heading);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sg-accent);
+}
+
+/* Badges & indicators */
+.nt-badge-square {
+  width: 66px;
+  height: 66px;
+  border-radius: var(--sg-radius-badge);
+  border: 2px solid var(--sg-ink);
+  background-color: var(--sg-accent);
+  color: var(--sg-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sg-font-heading);
+  font-size: 24px;
+  font-weight: 900;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.nt-badge-square--tint {
+  background-color: var(--sg-tint-primary);
+}
+
+.nt-badge-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--sg-ink);
+  background-color: var(--sg-accent);
+  color: var(--sg-dark-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sg-font-heading);
+  font-size: 18px;
+  font-weight: 800;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.nt-badge-circle--sm {
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+}
+
+.nt-badge-circle--ink {
+  background-color: var(--sg-ink);
+}
+
+.nt-badge-circle--tint {
+  background-color: var(--sg-tint-primary);
+  color: var(--sg-ink);
+}
+
+.nt-badge-circle--tint-a {
+  background-color: var(--sg-tint-accent);
+  color: var(--sg-ink);
+}
+
+.nt-badge-circle--light-border {
+  border: 1.5px solid var(--sg-dark-text);
+}
+
+.nt-badge-circle--ok {
+  background-color: var(--sg-ok);
+}
+
+.nt-badge-circle--danger {
+  background-color: var(--sg-danger);
+}
+
+.nt-dot-bullet {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--sg-ink);
+  background-color: var(--sg-tint-primary);
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.nt-dot-bullet--accent {
+  background-color: var(--sg-accent);
+}
+
+.nt-list-item {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 14px;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--sg-text-primary);
+}
+
+/* Giant divider tile */
+.nt-divider-tile {
+  width: 210px;
+  height: 210px;
+  border-radius: 26px;
+  border: 3px solid var(--sg-ink);
+  background-color: var(--sg-accent);
+  color: var(--sg-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sg-font-heading);
+  font-size: 82px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  text-align: center;
+  flex-shrink: 0;
+  box-shadow: 8px 8px 0 0 var(--sg-tint-accent);
+}
+
+.nt-divider-tile--ink-shadow {
+  width: 260px;
+  height: 260px;
+  font-size: 92px;
+  box-shadow: 8px 8px 0 0 var(--sg-ink);
+}
+
+/* Horizontal sub-section stepper */
+.nt-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  flex-shrink: 0;
+}
+
+.nt-step-tab {
+  padding: 13px 18px;
+  border-radius: var(--sg-radius-pill);
+  border: 1.5px solid var(--sg-ink);
+  background-color: var(--sg-surface);
+  color: var(--sg-text-muted);
+  font-family: var(--sg-font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nt-step-tab--active {
+  background-color: var(--sg-accent);
+  border: 2px solid var(--sg-ink);
+  color: var(--sg-dark-text);
+  font-weight: 800;
+}
+
+/* Pills & status badges */
+.nt-pill-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.nt-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border-radius: var(--sg-radius-pill);
+  border: 1.5px solid var(--sg-ink);
+  background-color: var(--sg-surface);
+  color: var(--sg-ink);
+  font-family: var(--sg-font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.nt-pill--tint { background-color: var(--sg-tint-primary); }
+.nt-pill--tint-a { background-color: var(--sg-tint-accent); }
+.nt-pill--ok { background-color: var(--sg-ok-bg); }
+.nt-pill--danger { background-color: var(--sg-danger-bg); }
+.nt-pill--dark {
+  background-color: var(--sg-dark-surface);
+  border: 1.5px solid var(--sg-dark-text);
+  color: var(--sg-dark-text);
+  padding: 12px 18px;
+  border-radius: 16px;
+}
+
+.nt-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-family: var(--sg-font-heading);
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.nt-status--ok { background-color: var(--sg-ok-bg); color: var(--sg-ok); }
+.nt-status--warn { background-color: var(--sg-warn-bg); color: var(--sg-warn); }
+.nt-status--danger { background-color: var(--sg-danger-bg); color: var(--sg-danger); }
+
+/* Guiding-question bottom inset */
+.nt-prompt {
+  margin-top: auto;
+  min-height: 98px;
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  border-radius: 12px;
+  background-color: var(--sg-tint-accent);
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.38;
+  color: var(--sg-text-primary);
+}
+
+.nt-prompt--tint {
+  background-color: var(--sg-tint-primary);
+}
+
+/* Takeaway banner & callback strip */
+.nt-banner {
+  flex-shrink: 0;
+  width: 100%;
+  padding: 20px 32px;
+  border-radius: 14px;
+  background-color: var(--sg-tint-accent);
+  color: var(--sg-ink);
+  font-family: var(--sg-font-heading);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.nt-banner--dark {
+  background-color: var(--sg-dark-ground);
+  color: var(--sg-dark-text);
+}
+
+.nt-callback {
+  flex-shrink: 0;
+  width: 100%;
+  padding: 20px 28px;
+  border-radius: 14px;
+  background-color: var(--sg-tint-primary);
+  color: var(--sg-ink);
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+/* Pill-track progress bars */
+.nt-track {
+  position: relative;
+  height: 44px;
+  border-radius: var(--sg-radius-pill);
+  border: 2px solid var(--sg-ink);
+  background-color: var(--sg-tint-primary);
+  display: flex;
+  align-items: center;
+  padding: 0;
+  overflow: hidden;
+}
+
+.nt-track--dark {
+  height: 30px;
+  border: none;
+  background-color: var(--sg-dark-surface);
+}
+
+.nt-track-fill {
+  height: 100%;
+  border-radius: var(--sg-radius-pill);
+  background-color: var(--sg-primary);
+  border: 1.5px solid var(--sg-ink);
+}
+
+.nt-track-fill--accent {
+  background-color: var(--sg-accent);
+}
+
+.nt-track-fill--light {
+  background-color: var(--sg-tint-primary);
+  border: none;
+}
+
+.nt-track-fill--accent-flat {
+  background-color: var(--sg-accent);
+  border: none;
+}
+
+/* Grouped vertical bar chart */
+.nt-chart {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+.nt-chart-legend {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  gap: 24px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sg-text-primary);
+}
+
+.nt-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nt-legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+/* Dark terminal code block */
+.nt-terminal {
+  background-color: var(--sg-dark-ground);
+  color: var(--sg-dark-text);
+  border-radius: 12px;
+  padding: 18px 20px;
+  font-family: var(--sg-font-mono);
+  font-size: 15px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+
+/* Stepped / escalating layer bar */
+.nt-layer-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 24px;
+  padding: 20px 28px;
+  border-radius: 16px;
+  border: var(--sg-border-w) solid var(--sg-ink);
+  background-color: var(--sg-surface);
+  box-shadow: 4px 5px 0 0 var(--sg-ink);
+}
+
+.nt-layer-bar--l1 { background-color: var(--sg-tint-primary); }
+.nt-layer-bar--l2 { background-color: var(--sg-surface); }
+.nt-layer-bar--l3 { background-color: var(--sg-tint-accent); }
+.nt-layer-bar--l4 { background-color: var(--sg-tint-accent-strong); }
+.nt-layer-bar--accent { background-color: var(--sg-accent); }
+
+/* Diagrams & dashed zones */
+.nt-dashed-zone {
+  position: relative;
+  border: 2.5px dashed var(--sg-ink);
+  border-radius: 20px;
+  padding: 18px;
+  background-color: transparent;
+}
+
+.nt-dashed-zone--accent { border-color: var(--sg-accent); }
+.nt-dashed-zone--danger { border-color: var(--sg-danger); }
+
+.nt-node {
+  background-color: var(--sg-surface);
+  border: var(--sg-border-w) solid var(--sg-ink);
+  border-radius: 16px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 5px 5px 0 0 var(--sg-ink);
+}
+
+.nt-node--dark {
+  background-color: var(--sg-dark-ground);
+  color: var(--sg-dark-text);
+  box-shadow: 5px 5px 0 0 var(--sg-accent);
+}
+
+.nt-node--ok {
+  background-color: var(--sg-ok-bg);
+  border-color: var(--sg-ok);
+  box-shadow: 5px 5px 0 0 var(--sg-ok);
+}
+
+.nt-node--danger {
+  background-color: var(--sg-danger-bg);
+  border-color: var(--sg-danger);
+  box-shadow: 5px 5px 0 0 var(--sg-danger);
+}
+
+.nt-node--warn {
+  background-color: var(--sg-warn-bg);
+  border-color: var(--sg-warn);
+  box-shadow: 5px 5px 0 0 var(--sg-warn);
+}
+
+/* Annotated screenshot frame */
+.nt-shot-frame {
+  position: relative;
+  border: var(--sg-border-w) solid var(--sg-ink);
+  border-radius: 14px;
+  box-shadow: 6px 6px 0 0 var(--sg-ink);
+  background-color: var(--sg-dark-ground);
+}
+
+.nt-shot-box {
+  position: absolute;
+  border: 2.5px solid var(--sg-accent);
+  border-radius: 8px;
+}
+
+/* Cover & divider decorative motifs */
+.nt-cover-bar {
+  width: 280px;
+  height: 10px;
+  border-radius: var(--sg-radius-pill);
+  background-color: var(--sg-accent);
+}
+
+.nt-cover-meta {
+  display: inline-flex;
+  align-items: center;
+  padding: 14px 24px;
+  min-width: 440px;
+  border-radius: 14px;
+  border: 1.5px solid var(--sg-dark-text);
+  background-color: var(--sg-dark-surface);
+  color: var(--sg-dark-text);
+  font-family: var(--sg-font-heading);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.nt-cover-motif {
+  position: absolute;
+  right: 52px;
+  top: 86px;
+  width: 380px;
+  height: 520px;
+}
+
+.nt-dot-motif {
+  position: absolute;
+  left: 72px;
+  bottom: 78px;
+  width: 96px;
+  height: 96px;
+}
+
+/* Footer chrome: citation + segmented progress strip */
+.nt-citation {
+  position: absolute;
+  left: 64px;
+  bottom: 20px;
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 500;
+  color: var(--sg-text-muted);
+  max-width: 780px;
+}
+
+.nt-progress {
+  position: absolute;
+  right: 64px;
+  bottom: 18px;
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  align-items: center;
+}
+
+.nt-progress-pill {
+  min-width: 42px;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: var(--sg-radius-pill);
+  background-color: var(--sg-tint-primary);
+  color: var(--sg-text-muted);
+  font-family: var(--sg-font-heading);
+  font-size: 10px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.03em;
+  text-align: center;
+}
+
+.nt-progress-pill--dark {
+  background-color: var(--sg-dark-surface);
+  color: var(--sg-dark-text);
+}
+
+.nt-progress-pill--active {
+  background-color: var(--sg-accent);
+  color: var(--sg-dark-text);
+}
+
+/* Oversized metrics */
+.nt-stat-xl {
+  font-family: var(--sg-font-heading);
+  font-size: 72px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--sg-accent);
+}
+
+.nt-stat-lg {
+  font-family: var(--sg-font-heading);
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--sg-ink);
+}
+/* END GENERATED TEMPLATE CSS */
+
+/* Deck-specific layout adjustments & Vietnamese typography polish */
+.nt-brand {
+  line-height: 1.35;
+}
+
+.nt-title {
+  line-height: 1.22;
+  font-size: 36px;
+}
+
+.nt-eyebrow {
+  padding: 9px 22px;
+  min-width: 170px;
+}
+
+.nt-banner {
+  padding: 15px 28px;
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.nt-body {
+  gap: 16px;
+}
+
+/* Cover & Closing */
+.obs-cover { justify-content: center; padding: 64px 72px; }
+.obs-cover-stack { display: flex; flex-direction: column; gap: 22px; max-width: 750px; margin-bottom: 34px; }
+.obs-cover-title {
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 50px;
+  font-weight: 900;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  color: var(--sg-dark-text);
+}
+.obs-cover-sub {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--sg-dark-muted);
+  max-width: 680px;
+}
+.obs-cover-meta-wrap { position: absolute; left: 72px; bottom: 72px; }
+
+/* Section Divider */
+.obs-divider { justify-content: center; padding: 64px 92px; }
+.obs-divider-row { display: flex; flex-direction: row; align-items: center; gap: 46px; }
+.obs-divider-copy { display: flex; flex-direction: column; gap: 22px; flex: 1; }
+.obs-divider-title {
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 46px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--sg-dark-text);
+}
+
+/* Sub-section Divider with 3-tab horizontal stepper */
+.obs-stepper-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  flex-shrink: 0;
+}
+.obs-sub-row { flex: 1; display: flex; flex-direction: row; align-items: center; gap: 48px; padding-top: 6px; }
+.obs-sub-kicker {
+  font-family: var(--sg-font-heading);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sg-accent);
+}
+.obs-sub-title {
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 46px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--sg-ink);
+  max-width: 740px;
+}
+
+/* Slide 2: 5-col Agenda */
+.obs-agenda-card { padding: 20px 18px 18px 18px; gap: 14px; }
+.obs-agenda-title {
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--sg-ink);
+}
+.obs-agenda-sub {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--sg-text-muted);
+}
+.obs-agenda-prompt {
+  min-height: 92px;
+  padding: 14px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* Slide 4: Progression Curve */
+.obs-curve-stage { position: relative; flex: 1; width: 1146px; min-height: 0; }
+.obs-curve-card {
+  position: absolute;
+  padding: 14px 18px;
+  gap: 8px;
+}
+.obs-curve-head { display: flex; flex-direction: row; align-items: center; gap: 10px; }
+.obs-curve-bullet { font-size: 14px; font-weight: 500; line-height: 1.38; color: var(--sg-text-primary); }
+.obs-axis-label {
+  position: absolute;
+  font-family: var(--sg-font-heading);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--sg-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.obs-curve-node {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid var(--sg-ink);
+}
+
+/* Slide 8: 3-col Telemetry */
+.obs-pillar-card-body { justify-content: space-between; gap: 14px; }
+.obs-pillar-bullets { display: flex; flex-direction: column; gap: 18px; }
+.obs-pillar-item {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 16.5px;
+  font-weight: 500;
+  line-height: 1.42;
+  color: var(--sg-text-primary);
+}
+.obs-pillar-desc {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--sg-text-muted);
+  line-height: 1.35;
+}
+
+/* Slide 9: Stepped Layers */
+.obs-layer-row {
+  padding: 18px 22px;
+  gap: 16px;
+}
+.obs-layer-name {
+  width: 126px;
+  flex-shrink: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--sg-ink);
+}
+.obs-layer-desc {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.38;
+  color: var(--sg-text-primary);
+}
+.obs-key-pill {
+  padding: 10px 16px;
+  border-radius: 12px;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+/* Slide 10: Structured Comparison Table */
+.obs-tbl-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 14px 26px;
+  border-bottom: 1.5px solid var(--sg-border-subtle);
+  gap: 16px;
+}
+.obs-tbl-head-inner {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  font-size: 16px;
+}
+.obs-tbl-c1 { width: 250px; flex-shrink: 0; }
+.obs-tbl-c2 { width: 170px; flex-shrink: 0; }
+.obs-tbl-c3 { width: 155px; flex-shrink: 0; display: flex; justify-content: center; text-align: center; }
+.obs-tbl-c4 { width: 155px; flex-shrink: 0; display: flex; justify-content: center; text-align: center; }
+.obs-tbl-c5 { flex: 1; }
+.obs-tbl-strat {
+  font-family: var(--sg-font-heading);
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--sg-ink);
+  line-height: 1.25;
+}
+.obs-tbl-sub {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sg-text-muted);
+  margin-top: 2px;
+}
+.obs-tbl-text {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sg-text-primary);
+  line-height: 1.35;
+}
+.obs-tbl-row--highlight {
+  background-color: var(--sg-tint-accent);
+  border-bottom: none;
+  margin: 4px 10px 10px 10px;
+  padding: 10px 16px;
+  border-radius: 12px;
+}
+
+/* Slide 12: Architecture Diagram */
+.obs-diag-stage { position: relative; flex: 1; width: 1146px; min-height: 0; }
+.obs-zone-title {
+  font-family: var(--sg-font-heading);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--sg-text-muted);
+}
+.obs-diag-label {
+  position: absolute;
+  font-family: var(--sg-font-heading);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+}
+.obs-mini-pill {
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Slide 13: Decision Gate Flow */
+.obs-gate-stage { position: relative; flex: 1; display: flex; flex-direction: row; align-items: stretch; gap: 0; min-height: 0; }
+.obs-gate-col { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.obs-gate-arrow-col { display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.obs-outcome-card {
+  flex: 1;
+  padding: 16px 20px;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  justify-content: flex-start;
+}
+
+/* Slide 15: Data Bar Chart */
+.obs-chart-plot {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  position: relative;
+  padding: 0 12px 0 46px;
+}
+.obs-chart-gridline {
+  position: absolute;
+  left: 46px;
+  right: 12px;
+  height: 1px;
+  background-color: var(--sg-border-subtle);
+}
+.obs-chart-ylabel {
+  position: absolute;
+  left: 0;
+  width: 38px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sg-text-muted);
+}
+.obs-chart-groups {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+  align-items: flex-end;
+  height: 290px;
+  border-bottom: 1.5px solid var(--sg-ink);
+}
+.obs-bar-group { display: flex; flex-direction: row; align-items: flex-end; gap: 8px; }
+.obs-bar-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.obs-bar-top-val { font-size: 12px; font-weight: 800; color: var(--sg-ink); }
+.obs-bar {
+  width: 54px;
+  border-radius: 6px 6px 0 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--sg-dark-text);
+}
+.obs-bar--accent { background-color: var(--sg-accent); }
+.obs-bar--primary { background-color: var(--sg-primary); }
+.obs-chart-xlabels {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+  padding-left: 46px;
+  padding-right: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sg-text-primary);
+}
+.obs-chart-xlabel { width: 136px; text-align: center; line-height: 1.25; }
+
+/* Slide 16: Status Matrix + Dark Progress Sidebar */
+.obs-matrix-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--sg-border-subtle);
+}
+.obs-matrix-name {
+  flex: 1;
+  font-family: var(--sg-font-heading);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--sg-ink);
+}
+.obs-matrix-cell { width: 88px; display: flex; justify-content: center; }
+.obs-dark-bar-row { display: flex; flex-direction: row; align-items: center; gap: 14px; }
+.obs-dark-bar-key {
+  width: 36px;
+  font-family: var(--sg-font-heading);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--sg-dark-text);
+}
+.obs-dark-bar-val {
+  width: 56px;
+  font-family: var(--sg-font-heading);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--sg-dark-text);
+  text-align: right;
+}
+
+  </style>
+</head>
+<body>
+  <!-- SLIDE 1: Hero Cover (Dark) -->
+  <section class="slide-container nt-slide--dark obs-cover" data-slide-index="1">
+    <div class="nt-brand nt-brand--dark nt-brand--float"><div class="nt-brand-dot"></div><span>OBS·26</span></div>
+    <div class="obs-cover-stack">
+      <div class="nt-eyebrow nt-eyebrow--accent"><span>TECH SEMINAR · 12/2026</span></div>
+      <h1 class="obs-cover-title">OBSERVABILITY CHO<br />HỆ THỐNG MICROSERVICES</h1>
+      <div class="nt-cover-bar"></div>
+      <p class="obs-cover-sub">Từ giám sát rời rạc đến truy vết nguyên nhân gốc<br />theo thời gian thực</p>
+    </div>
+    <div class="obs-cover-meta-wrap">
+      <div class="nt-cover-meta"><span>Nguyễn Văn A · Trần Thị B · 12/2026</span></div>
+    </div>
+    <div class="nt-cover-motif">
+      <div style="position:absolute;left:50px;top:0;width:300px;height:300px;border-radius:50%;border:2.5px solid var(--sg-tint-accent);"></div>
+      <div style="position:absolute;left:180px;top:248px;width:152px;height:152px;border-radius:50%;background-color:var(--sg-accent);"></div>
+      <div style="position:absolute;left:0;top:308px;width:90px;height:90px;border-radius:50%;background-color:var(--sg-tint-accent);"></div>
+      <div style="position:absolute;left:104px;top:430px;width:54px;height:54px;border-radius:50%;background-color:var(--sg-dark-text);"></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: 5-Column Agenda -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="2">
+    <div class="nt-header">
+      <div class="nt-top-row">
+        <div class="nt-eyebrow"><span>NỘI DUNG SEMINAR</span></div>
+        <div class="nt-brand"><div class="nt-brand-dot"></div><span>OBS·26</span></div>
+      </div>
+      <h2 class="nt-title">Năm phần giải đáp câu hỏi gì?</h2>
+    </div>
+    <div class="nt-body">
+      <div class="nt-grid-5">
+        <div class="nt-card nt-card--shadow-accent obs-agenda-card">
+          <div class="nt-badge-square"><span>I</span></div>
+          <h3 class="obs-agenda-title">Bài toán &amp;<br />Giới hạn</h3>
+          <p class="obs-agenda-sub">Độ phức tạp và ranh giới Monitoring</p>
+          <div class="nt-prompt obs-agenda-prompt"><span>Vì sao Microservices khó gỡ lỗi hơn?</span></div>
+        </div>
+        <div class="nt-card nt-card--shadow-ink obs-agenda-card">
+          <div class="nt-badge-square nt-badge-square--tint"><span>II</span></div>
+          <h3 class="obs-agenda-title">Ba trụ cột &amp;<br />Chuẩn hóa</h3>
+          <p class="obs-agenda-sub">Metrics, Logs, Traces &amp; Sampling</p>
+          <div class="nt-prompt nt-prompt--tint obs-agenda-prompt"><span>Làm sao nhìn thấu từng request?</span></div>
+        </div>
+        <div class="nt-card nt-card--shadow-accent obs-agenda-card">
+          <div class="nt-badge-square"><span>III</span></div>
+          <h3 class="obs-agenda-title">Kiến trúc &amp;<br />Vận hành</h3>
+          <p class="obs-agenda-sub">OpenTelemetry pipeline &amp; SLO</p>
+          <div class="nt-prompt obs-agenda-prompt"><span>Thiết kế luồng thu thập ra sao?</span></div>
+        </div>
+        <div class="nt-card nt-card--shadow-ink obs-agenda-card">
+          <div class="nt-badge-square nt-badge-square--tint"><span>IV</span></div>
+          <h3 class="obs-agenda-title">Benchmark &amp;<br />Kiểm thử</h3>
+          <p class="obs-agenda-sub">Chi phí lưu trữ &amp; Chaos testing</p>
+          <div class="nt-prompt nt-prompt--tint obs-agenda-prompt"><span>Hiệu năng thực tế đạt mức nào?</span></div>
+        </div>
+        <div class="nt-card nt-card--shadow-accent obs-agenda-card">
+          <div class="nt-badge-square"><span>V</span></div>
+          <h3 class="obs-agenda-title">Tổng kết &amp;<br />Nguyên tắc</h3>
+          <p class="obs-agenda-sub">Bốn bài học áp dụng ngay</p>
+          <div class="nt-prompt obs-agenda-prompt"><span>Đội ngũ nên bắt đầu từ đâu?</span></div>
+        </div>
+      </div>
+      <div class="nt-banner">Mục tiêu: biến dữ liệu phân tán thành <span class="nt-accent">quyết định xử lý sự cố nhanh</span>.</div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill nt-progress-pill--active"><span>MỞ ĐẦU</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill"><span>II</span></div><div class="nt-progress-pill"><span>III</span></div><div class="nt-progress-pill"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 3: Major Section Divider (I) -->
+  <section class="slide-container nt-slide--dark obs-divider" data-slide-index="3">
+    <div class="nt-brand nt-brand--dark nt-brand--float"><div class="nt-brand-dot"></div><span>OBS·26</span></div>
+    <div class="obs-divider-row">
+      <div class="nt-divider-tile"><span>01</span></div>
+      <div class="obs-divider-copy">
+        <div class="nt-eyebrow nt-eyebrow--dark"><span>PHẦN I · BÀI TOÁN &amp; GIỚI HẠN</span></div>
+        <h2 class="obs-divider-title">Vì sao Microservices<br />khó gỡ lỗi hơn?</h2>
+      </div>
+    </div>
+    <div class="nt-dot-motif">
+      <div style="position:absolute;left:0;bottom:0;width:28px;height:28px;border-radius:50%;background-color:var(--sg-accent);"></div>
+      <div style="position:absolute;left:24px;bottom:28px;width:22px;height:22px;border-radius:50%;background-color:var(--sg-accent);"></div>
+      <div style="position:absolute;left:44px;bottom:52px;width:16px;height:16px;border-radius:50%;background-color:var(--sg-tint-accent);"></div>
+      <div style="position:absolute;left:60px;bottom:70px;width:11px;height:11px;border-radius:50%;background-color:var(--sg-tint-accent);"></div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill nt-progress-pill--dark"><span>MỞ ĐẦU</span></div><div class="nt-progress-pill nt-progress-pill--dark nt-progress-pill--active"><span>I</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>II</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>III</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>IV</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 4: Progression Curve -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="4">
+    <div class="nt-header">
+      <div class="nt-top-row">
+        <div class="nt-eyebrow"><span>1.1 · ĐỘ PHỨC TẠP PHÂN TÁN</span></div>
+        <div class="nt-brand"><div class="nt-brand-dot"></div><span>OBS·26</span></div>
+      </div>
+      <h2 class="nt-title">Điểm mù xuất hiện ở quy mô nào?</h2>
+    </div>
+    <div class="nt-body">
+      <div class="obs-curve-stage">
+        <!-- SVG axes, gridlines, curve, and connector lines (zero <text> tags) -->
+        <svg data-rasterize="true" width="1146" height="418" viewBox="0 0 1146 418" style="position:absolute;left:0;top:0;width:1146px;height:418px;">
+          <!-- Horizontal subtle guides -->
+          <line x1="118" y1="266" x2="1088" y2="266" stroke="#E2E0EE" stroke-width="1.5" stroke-dasharray="6 6" />
+          <line x1="118" y1="178" x2="1088" y2="178" stroke="#E2E0EE" stroke-width="1.5" stroke-dasharray="6 6" />
+          <line x1="118" y1="90" x2="1088" y2="90" stroke="#E2E0EE" stroke-width="1.5" stroke-dasharray="6 6" />
+
+          <!-- Vertical drop lines from nodes to X-axis -->
+          <line x1="275" y1="312" x2="275" y2="352" stroke="#2E9E44" stroke-width="2" stroke-dasharray="5 5" />
+          <line x1="600" y1="210" x2="600" y2="352" stroke="#EE7621" stroke-width="2" stroke-dasharray="5 5" />
+          <line x1="915" y1="80" x2="915" y2="352" stroke="#D63324" stroke-width="2" stroke-dasharray="5 5" />
+
+          <!-- Connector lines from callout cards to nodes -->
+          <line x1="275" y1="238" x2="275" y2="298" stroke="#1B144B" stroke-width="2" />
+          <line x1="560" y1="120" x2="594" y2="196" stroke="#1B144B" stroke-width="2" />
+          <line x1="915" y1="148" x2="915" y2="94" stroke="#1B144B" stroke-width="2" />
+
+          <!-- Y-axis & X-axis with arrowheads -->
+          <line x1="118" y1="352" x2="118" y2="24" stroke="#1B144B" stroke-width="3" />
+          <polygon points="109,32 118,14 127,32" fill="#1B144B" />
+          <line x1="118" y1="352" x2="1096" y2="352" stroke="#1B144B" stroke-width="3" />
+          <polygon points="1088,343 1106,352 1088,361" fill="#1B144B" />
+
+          <!-- Rising nonlinear curve -->
+          <path d="M 152 324 C 310 318, 468 272, 600 210 C 736 146, 826 94, 1020 56" fill="none" stroke="#EE7621" stroke-width="5.5" stroke-linecap="round" />
+        </svg>
+
+        <!-- Axis labels (horizontal HTML text) -->
+        <div class="obs-axis-label" style="left:0;top:14px;width:104px;text-align:right;">Độ phức tạp<br />chẩn đoán</div>
+        <div class="obs-axis-label" style="left:994px;top:318px;width:146px;text-align:right;color:var(--sg-text-muted);">Số lượng service</div>
+
+        <!-- 3 circular nodes on curve -->
+        <div class="obs-curve-node" style="left:261px;top:298px;background-color:var(--sg-ok);"></div>
+        <div class="obs-curve-node" style="left:586px;top:196px;background-color:var(--sg-accent);"></div>
+        <div class="obs-curve-node" style="left:901px;top:66px;background-color:var(--sg-danger);"></div>
+
+        <!-- Callout Card 1: Monolith -->
+        <div class="nt-card nt-card--shadow-ok obs-curve-card" style="left:138px;top:140px;width:274px;">
+          <div class="obs-curve-head">
+            <div class="nt-badge-circle nt-badge-circle--sm nt-badge-circle--ok"><span>1</span></div>
+            <div class="nt-card-title" style="font-size:17px;">Monolith</div>
+          </div>
+          <div class="obs-curve-bullet">• 1 tiến trình, 1 stack trace</div>
+          <div class="obs-curve-bullet">• Đọc trực tiếp 1 file log là đủ</div>
+        </div>
+
+        <!-- Callout Card 2: 10-30 Services -->
+        <div class="nt-card nt-card--shadow-accent nt-card--tint-a obs-curve-card" style="left:390px;top:12px;width:296px;">
+          <div class="obs-curve-head">
+            <div class="nt-badge-circle nt-badge-circle--sm"><span>2</span></div>
+            <div class="nt-card-title" style="font-size:17px;">10–30 Services</div>
+          </div>
+          <div class="obs-curve-bullet">• Chuỗi gọi HTTP / gRPC nhiều hop</div>
+          <div class="obs-curve-bullet">• Timeout lan truyền dây chuyền</div>
+        </div>
+
+        <!-- Callout Card 3: 100+ Services -->
+        <div class="nt-card nt-card--shadow-danger nt-card--tint-danger obs-curve-card" style="left:800px;top:148px;width:300px;">
+          <div class="obs-curve-head">
+            <div class="nt-badge-circle nt-badge-circle--sm nt-badge-circle--danger"><span>3</span></div>
+            <div class="nt-card-title" style="font-size:17px;">100+ Services</div>
+          </div>
+          <div class="obs-curve-bullet">• Async queue, retry storm, fan-out</div>
+          <div class="obs-curve-bullet">• Lỗi lạ chưa từng gặp trước đây</div>
+        </div>
+
+        <!-- 3 semantic pills under X-axis -->
+        <div class="nt-pill nt-pill--ok" style="position:absolute;left:185px;top:366px;width:180px;"><span>Biết trước lỗi</span></div>
+        <div class="nt-pill nt-pill--tint-a" style="position:absolute;left:505px;top:366px;width:190px;"><span>Lỗi dây chuyền</span></div>
+        <div class="nt-pill nt-pill--danger" style="position:absolute;left:807px;top:366px;width:216px;"><span>Unknown unknowns</span></div>
+      </div>
+      <div class="nt-banner">Càng tách nhỏ dịch vụ, <span class="nt-accent">lỗi càng nằm ở ranh giới kết nối</span>.</div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill"><span>MỞ ĐẦU</span></div><div class="nt-progress-pill nt-progress-pill--active"><span>I</span></div><div class="nt-progress-pill"><span>II</span></div><div class="nt-progress-pill"><span>III</span></div><div class="nt-progress-pill"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 5: Monitoring vs. Observability -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="5">
+    <div class="nt-header">
+      <div class="nt-top-row">
+        <div class="nt-eyebrow"><span>1.2 · MONITORING VS. OBSERVABILITY</span></div>
+        <div class="nt-brand"><div class="nt-brand-dot"></div><span>OBS·26</span></div>
+      </div>
+      <h2 class="nt-title">Monitoring khác gì với Observability?</h2>
+    </div>
+    <div class="nt-body">
+      <div class="nt-row">
+        <div class="nt-card nt-card--headered nt-card--shadow-ink" style="flex:1;">
+          <div class="nt-card-head">
+            <span>Monitoring truyền thống</span>
+            <span class="nt-kicker" style="color:var(--sg-primary);">KNOWN UNKNOWNS</span>
+          </div>
+          <div class="nt-card-body" style="justify-content:space-between;">
+            <div class="nt-pill-row">
+              <div class="nt-pill nt-pill--tint"><span>CPU</span></div>
+              <div class="nt-pill nt-pill--tint"><span>RAM</span></div>
+              <div class="nt-pill nt-pill--tint"><span>HTTP 5xx</span></div>
+              <div class="nt-pill nt-pill--tint"><span>Uptime</span></div>
+              <div class="nt-pill nt-pill--tint"><span>Disk I/O</span></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:18px;">
+              <div class="nt-list-item"><div class="nt-dot-bullet"></div><span>Chỉ trả lời câu hỏi đã định nghĩa sẵn</span></div>
+              <div class="nt-list-item"><div class="nt-dot-bullet"></div><span>Dựa vào ngưỡng tĩnh và dashboard cố định</span></div>
+              <div class="nt-list-item"><div class="nt-dot-bullet"></div><span>Không thấy ngữ cảnh của từng request cụ thể</span></div>
+            </div>
+            <p class="nt-card-text nt-muted" style="font-size:15px;">Phù hợp kiểm tra sức khỏe hạ tầng cơ bản.</p>
+          </div>
+        </div>
+        <div class="nt-card nt-card--headered nt-card--shadow-accent" style="flex:1;">
+          <div class="nt-card-head nt-card-head--accent">
+            <span>Observability hiện đại</span>
+            <span class="nt-kicker">UNKNOWN UNKNOWNS</span>
+          </div>
+          <div class="nt-card-body" style="justify-content:space-between;">
+            <div class="nt-terminal" style="font-size:14px;line-height:1.68;">{
+  "level": <span class="nt-accent">"error"</span>, "service": "payment",
+  "trace_id": <span class="nt-accent">"4bf92f3577b34da6"</span>,
+  "span_id": "00f067aa0ba902b7",
+  "tenant": "vip", "p99_ms": 1840,
+  "err": <span class="nt-accent">"db_pool_timeout"</span>
+}</div>
+            <p class="nt-card-text" style="font-size:16px;">Đặt câu hỏi mới bất kỳ lúc nào mà <span class="nt-accent" style="font-weight:800;">không cần deploy lại code để thêm log.</span></p>
+          </div>
+        </div>
+      </div>
+      <div class="nt-banner">Monitoring báo <span class="nt-accent">hệ thống đang lỗi</span>; Observability chỉ ra <span class="nt-accent">vì sao lỗi</span>.</div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill"><span>MỞ ĐẦU</span></div><div class="nt-progress-pill nt-progress-pill--active"><span>I</span></div><div class="nt-progress-pill"><span>II</span></div><div class="nt-progress-pill"><span>III</span></div><div class="nt-progress-pill"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 6: Major Section Divider (II) -->
+  <section class="slide-container nt-slide--dark obs-divider" data-slide-index="6">
+    <div class="nt-brand nt-brand--dark nt-brand--float"><div class="nt-brand-dot"></div><span>OBS·26</span></div>
+    <div class="obs-divider-row">
+      <div class="nt-divider-tile"><span>02</span></div>
+      <div class="obs-divider-copy">
+        <div class="nt-eyebrow nt-eyebrow--dark"><span>PHẦN II · BA TRỤ CỘT &amp; CHUẨN HÓA</span></div>
+        <h2 class="obs-divider-title">Làm sao nhìn thấu từng<br />request phân tán?</h2>
+      </div>
+    </div>
+    <div class="nt-dot-motif">
+      <div style="position:absolute;left:0;bottom:0;width:28px;height:28px;border-radius:50%;background-color:var(--sg-accent);"></div>
+      <div style="position:absolute;left:24px;bottom:28px;width:22px;height:22px;border-radius:50%;background-color:var(--sg-accent);"></div>
+      <div style="position:absolute;left:44px;bottom:52px;width:16px;height:16px;border-radius:50%;background-color:var(--sg-tint-accent);"></div>
+      <div style="position:absolute;left:60px;bottom:70px;width:11px;height:11px;border-radius:50%;background-color:var(--sg-tint-accent);"></div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill nt-progress-pill--dark"><span>MỞ ĐẦU</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>I</span></div><div class="nt-progress-pill nt-progress-pill--dark nt-progress-pill--active"><span>II</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>III</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>IV</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 7: Sub-Section Divider (Part II) -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="7">
+    <div class="nt-top-row">
+      <div class="nt-eyebrow"><span>PHẦN II · BA TRỤ CỘT &amp; CHUẨN HÓA</span></div>
+      <div class="nt-brand"><div class="nt-brand-dot"></div><span>OBS·26</span></div>
+    </div>
+    <div class="obs-stepper-3">
+      <div class="nt-step-tab nt-step-tab--active"><span>2.1 · Ba trụ cột tín hiệu</span></div>
+      <div class="nt-step-tab"><span>2.2 · Tương quan ngữ cảnh</span></div>
+      <div class="nt-step-tab"><span>2.3 · Sampling &amp; Chi phí</span></div>
+    </div>
+    <div class="obs-sub-row">
+      <div class="nt-divider-tile nt-divider-tile--ink-shadow"><span>2.1</span></div>
+      <div class="obs-divider-copy">
+        <div class="obs-sub-kicker">METRICS · LOGS · TRACES</div>
+        <h2 class="obs-sub-title">Mỗi tín hiệu trả lời<br />câu hỏi nào?</h2>
+      </div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill"><span>MỞ ĐẦU</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill nt-progress-pill--active"><span>II</span></div><div class="nt-progress-pill"><span>III</span></div><div class="nt-progress-pill"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 8: Three Pillars of Telemetry -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="8">
+    <div class="nt-header">
+      <div class="nt-top-row">
+        <div class="nt-eyebrow"><span>2.1 · BA TRỤ CỘT TELEMETRY</span></div>
+        <div class="nt-brand"><div class="nt-brand-dot"></div><span>OBS·26</span></div>
+      </div>
+      <h2 class="nt-title">Khi nào dùng Metrics, Logs hay Traces?</h2>
+    </div>
+    <div class="nt-body">
+      <div class="nt-grid-3">
+        <div class="nt-card nt-card--headered nt-card--shadow-ink">
+          <div class="nt-card-head">
+            <span>Metrics</span>
+            <span class="nt-kicker" style="color:var(--sg-primary);">XU HƯỚNG</span>
+          </div>
+          <div class="nt-card-body obs-pillar-card-body">
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <p class="obs-pillar-desc">Hệ thống đang chậm hay lỗi tăng?</p>
+              <div class="obs-pillar-bullets">
+                <div class="obs-pillar-item"><div class="nt-dot-bullet"></div><span>Chuỗi số tổng hợp theo thời gian</span></div>
+                <div class="obs-pillar-item"><div class="nt-dot-bullet"></div><span>Áp dụng RED &amp; USE Method</span></div>
+                <div class="obs-pillar-item"><div class="nt-dot-bullet"></div><span>Nhẹ, rẻ, lưu dài hạn để cảnh báo</span></div>
+              </div>
+            </div>
+            <div class="nt-pill-row">
+              <div class="nt-pill nt-pill--tint obs-mini-pill"><span>Prometheus</span></div>
+              <div class="nt-pill nt-pill--tint obs-mini-pill"><span>Latency P99</span></div>
+              <div class="nt-pill nt-pill--tint obs-mini-pill"><span>QPS</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="nt-card nt-card--headered nt-card--shadow-accent">
+          <div class="nt-card-head nt-card-head--accent">
+            <span>Logs</span>
+            <span class="nt-kicker">CHI TIẾT</span>
+          </div>
+          <div class="nt-card-body obs-pillar-card-body">
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <p class="obs-pillar-desc">Sự kiện nào vừa xảy ra lúc đó?</p>
+              <div class="obs-pillar-bullets">
+                <div class="obs-pillar-item"><div class="nt-dot-bullet nt-dot-bullet--accent"></div><span>Bản ghi JSON có cấu trúc rõ ràng</span></div>
+                <div class="obs-pillar-item"><div class="nt-dot-bullet nt-dot-bullet--accent"></div><span>Chứa thông điệp lỗi và tham số</span></div>
+                <div class="obs-pillar-item"><div class="nt-dot-bullet nt-dot-bullet--accent"></div><span>Tốn lưu trữ nếu log thiếu kiểm soát</span></div>
+              </div>
+            </div>
+            <div class="nt-pill-row">
+              <div class="nt-pill nt-pill--tint-a obs-mini-pill"><span>Loki</span></div>
+              <div class="nt-pill nt-pill--tint-a obs-mini-pill"><span>JSON</span></div>
+              <div class="nt-pill nt-pill--tint-a obs-mini-pill"><span>Error code</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="nt-card nt-card--headered nt-card--shadow-ink">
+          <div class="nt-card-head">
+            <span>Traces</span>
+            <span class="nt-kicker" style="color:var(--sg-primary);">HÀNH TRÌNH</span>
+          </div>
+          <div class="nt-card-body obs-pillar-card-body">
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <p class="obs-pillar-desc">Request đi qua đâu, tắc ở hop nào?</p>
+              <div class="obs-pillar-bullets">
+                <div class="obs-pillar-item"><div class="nt-dot-bullet"></div><span>Cây span liên kết từ đầu đến cuối</span></div>
+                <div class="obs-pillar-item"><div class="nt-dot-bullet"></div><span>Đo thời gian tại từng service và DB</span></div>
+                <div class="obs-pillar-item"><div class="nt-dot-bullet"></div><span>Cần Sampling để giữ chi phí hợp lý</span></div>
+              </div>
+            </div>
+            <div class="nt-pill-row">
+              <div class="nt-pill nt-pill--tint obs-mini-pill"><span>Tempo</span></div>
+              <div class="nt-pill nt-pill--tint obs-mini-pill"><span>Span tree</span></div>
+              <div class="nt-pill nt-pill--tint obs-mini-pill"><span>W3C</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="nt-banner">Ba tín hiệu bổ trợ nhau; <span class="nt-accent">thiếu một trụ cột sẽ mất góc nhìn</span>.</div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill"><span>MỞ ĐẦU</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill nt-progress-pill--active"><span>II</span></div><div class="nt-progress-pill"><span>III</span></div><div class="nt-progress-pill"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 9: Stepped Layers + Join Keys -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="9">
+    <div class="nt-header">
+      <div class="nt-top-row">
+        <div class="nt-eyebrow"><span>2.2 · TƯƠNG QUAN NGỮ CẢNH</span></div>
+        <div class="nt-brand"><div class="nt-brand-dot"></div><span>OBS·26</span></div>
+      </div>
+      <h2 class="nt-title">Các tín hiệu liên kết bằng khóa nào?</h2>
+    </div>
+    <div class="nt-body">
+      <div class="nt-row" style="align-items:stretch;">
+        <div class="nt-col" style="flex:1.92;justify-content:space-between;padding:2px 0;">
+          <div class="nt-layer-bar nt-layer-bar--l1 obs-layer-row" style="margin-left:0;">
+            <div class="nt-badge-circle nt-badge-circle--sm nt-badge-circle--ink"><span>1</span></div>
+            <div class="obs-layer-name">Metrics</div>
+            <div class="obs-layer-desc">Phát hiện P99 hoặc tỷ lệ lỗi 5xx tăng vọt</div>
+          </div>
+          <div class="nt-layer-bar nt-layer-bar--l2 obs-layer-row" style="margin-left:26px;">
+            <div class="nt-badge-circle nt-badge-circle--sm nt-badge-circle--ink"><span>2</span></div>
+            <div class="obs-layer-name">Exemplars</div>
+            <div class="obs-layer-desc">Nhảy thẳng từ điểm spike sang trace mẫu</div>
+          </div>
+          <div class="nt-layer-bar nt-layer-bar--l3 obs-layer-row" style="margin-left:52px;">
+            <div class="nt-badge-circle nt-badge-circle--sm"><span>3</span></div>
+            <div class="obs-layer-name">Traces</div>
+            <div class="obs-layer-desc">Mở cây span, tìm đúng service và query chậm</div>
+          </div>
+          <div class="nt-layer-bar nt-layer-bar--l4 obs-layer-row" style="margin-left:78px;">
+            <div class="nt-badge-circle nt-badge-circle--sm"><span>4</span></div>
+            <div class="obs-layer-name">Logs</div>
+            <div class="obs-layer-desc">Lọc structured log cùng trace_id để đọc lỗi</div>
+          </div>
+        </div>
+        <div class="nt-card nt-card--dark" style="flex:0.88;padding:22px 24px;justify-content:space-between;">
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <div class="nt-kicker">KHÓA LIÊN KẾT CHUNG</div>
+            <div class="nt-card-title nt-card-title--dark" style="font-size:19px;">W3C &amp; OTel Semantics</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="nt-pill nt-pill--dark obs-key-pill"><span class="nt-mono nt-accent">trace_id</span><span style="font-size:12px;color:var(--sg-dark-muted);">toàn request</span></div>
+            <div class="nt-pill nt-pill--dark obs-key-pill"><span class="nt-mono nt-accent">span_id</span><span style="font-size:12px;color:var(--sg-dark-muted);">từng bước</span></div>
+            <div class="nt-pill nt-pill--dark obs-key-pill"><span class="nt-mono">service.name</span><span style="font-size:12px;color:var(--sg-dark-muted);">dịch vụ</span></div>
+            <div class="nt-pill nt-pill--dark obs-key-pill"><span class="nt-mono">http.route</span><span style="font-size:12px;color:var(--sg-dark-muted);">endpoint</span></div>
+            <div class="nt-pill nt-pill--dark obs-key-pill"><span class="nt-mono">deployment.env</span><span style="font-size:12px;color:var(--sg-dark-muted);">môi trường</span></div>
+          </div>
+          <div class="nt-dark-muted" style="font-size:12px;font-style:italic;">Lan truyền tự động qua header <span class="nt-mono">traceparent</span></div>
+        </div>
+      </div>
+      <div class="nt-banner">Không có Context Propagation, ba trụ cột <span class="nt-accent">chỉ là ba ốc đảo dữ liệu</span>.</div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill"><span>MỞ ĐẦU</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill nt-progress-pill--active"><span>II</span></div><div class="nt-progress-pill"><span>III</span></div><div class="nt-progress-pill"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 10: Sampling Strategies Table -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="10">
+    <div class="nt-header">
+      <div class="nt-top-row">
+        <div class="nt-eyebrow"><span>2.3 · SAMPLING &amp; CHI PHÍ</span></div>
+        <div class="nt-brand"><div class="nt-brand-dot"></div><span>OBS·26</span></div>
+      </div>
+      <h2 class="nt-title">Chọn chiến lược Sampling nào cho tối ưu?</h2>
+    </div>
+    <div class="nt-body">
+      <div class="nt-card nt-card--headered nt-card--shadow-ink" style="flex:1;">
+        <div class="nt-card-head" style="padding:14px 26px;">
+          <div class="obs-tbl-head-inner">
+            <div class="obs-tbl-c1"><span>Chiến lược</span></div>
+            <div class="obs-tbl-c2"><span>Thời điểm chọn</span></div>
+            <div class="obs-tbl-c3"><span>Chi phí lưu trữ</span></div>
+            <div class="obs-tbl-c4"><span>Bắt lỗi hiếm</span></div>
+            <div class="obs-tbl-c5"><span>Phù hợp nhất</span></div>
+          </div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+          <div class="obs-tbl-row" style="flex:1;">
+            <div class="obs-tbl-c1">
+              <div class="obs-tbl-strat">Full Sampling (100%)</div>
+              <div class="obs-tbl-sub">Lưu toàn bộ mọi trace</div>
+            </div>
+            <div class="obs-tbl-c2 obs-tbl-text">Không lọc</div>
+            <div class="obs-tbl-c3"><div class="nt-status nt-status--danger" style="min-width:116px;"><span>Rất cao</span></div></div>
+            <div class="obs-tbl-c4"><div class="nt-status nt-status--ok" style="min-width:116px;"><span>100%</span></div></div>
+            <div class="obs-tbl-c5 obs-tbl-text">Môi trường dev, staging, traffic nhỏ</div>
+          </div>
+          <div class="obs-tbl-row" style="flex:1;">
+            <div class="obs-tbl-c1">
+              <div class="obs-tbl-strat">Head-based (1–5%)</div>
+              <div class="obs-tbl-sub">Chọn ngẫu nhiên ở ingress</div>
+            </div>
+            <div class="obs-tbl-c2 obs-tbl-text">Đầu request</div>
+            <div class="obs-tbl-c3"><div class="nt-status nt-status--ok" style="min-width:116px;"><span>Rất thấp</span></div></div>
+            <div class="obs-tbl-c4"><div class="nt-status nt-status--danger" style="min-width:116px;"><span>Thấp (~5%)</span></div></div>
+            <div class="obs-tbl-c5 obs-tbl-text">Traffic cực lớn, ưu tiên tối giản giá</div>
+          </div>
+          <div class="obs-tbl-row" style="flex:1;border-bottom:none;">
+            <div class="obs-tbl-c1">
+              <div class="obs-tbl-strat">Tail-based (Adaptive)</div>
+              <div class="obs-tbl-sub">Đợi đủ span rồi mới giữ/bỏ</div>
+            </div>
+            <div class="obs-tbl-c2 obs-tbl-text">Cuối trace</div>
+            <div class="obs-tbl-c3"><div class="nt-status nt-status--warn" style="min-width:116px;"><span>Trung bình</span></div></div>
+            <div class="obs-tbl-c4"><div class="nt-status nt-status--ok" style="min-width:116px;"><span>Rất cao</span></div></div>
+            <div class="obs-tbl-c5 obs-tbl-text">Production Microservices cốt lõi</div>
+          </div>
+          <div class="obs-tbl-row obs-tbl-row--highlight" style="flex:1;">
+            <div class="obs-tbl-c1">
+              <div class="obs-tbl-strat" style="color:var(--sg-accent);">Tail + Filter Health</div>
+              <div class="obs-tbl-sub">Loại /healthz trước khi sample</div>
+            </div>
+            <div class="obs-tbl-c2 obs-tbl-text">Đầu + cuối</div>
+            <div class="obs-tbl-c3"><div class="nt-status nt-status--ok" style="min-width:116px;"><span>Thấp</span></div></div>
+            <div class="obs-tbl-c4"><div class="nt-status nt-status--ok" style="min-width:116px;"><span>Rất cao</span></div></div>
+            <div class="obs-tbl-c5 obs-tbl-text"><strong>Khuyến nghị</strong> · quy mô lớn, lọc noise sớm</div>
+          </div>
+        </div>
+      </div>
+      <div class="nt-banner">Lấy mẫu theo kết quả xử lý <span class="nt-accent">giữ lại lỗi hiếm mà không phình chi phí</span>.</div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill"><span>MỞ ĐẦU</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill nt-progress-pill--active"><span>II</span></div><div class="nt-progress-pill"><span>III</span></div><div class="nt-progress-pill"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 11: Major Section Divider (III) -->
+  <section class="slide-container nt-slide--dark obs-divider" data-slide-index="11">
+    <div class="nt-brand nt-brand--dark nt-brand--float"><div class="nt-brand-dot"></div><span>OBS·26</span></div>
+    <div class="obs-divider-row">
+      <div class="nt-divider-tile"><span>03</span></div>
+      <div class="obs-divider-copy">
+        <div class="nt-eyebrow nt-eyebrow--dark"><span>PHẦN III · KIẾN TRÚC &amp; VẬN HÀNH</span></div>
+        <h2 class="obs-divider-title">Thiết kế pipeline thu thập<br />ra sao?</h2>
+      </div>
+    </div>
+    <div class="nt-dot-motif">
+      <div style="position:absolute;left:0;bottom:0;width:28px;height:28px;border-radius:50%;background-color:var(--sg-accent);"></div>
+      <div style="position:absolute;left:24px;bottom:28px;width:22px;height:22px;border-radius:50%;background-color:var(--sg-accent);"></div>
+      <div style="position:absolute;left:44px;bottom:52px;width:16px;height:16px;border-radius:50%;background-color:var(--sg-tint-accent);"></div>
+      <div style="position:absolute;left:60px;bottom:70px;width:11px;height:11px;border-radius:50%;background-color:var(--sg-tint-accent);"></div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill nt-progress-pill--dark"><span>MỞ ĐẦU</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>I</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>II</span></div><div class="nt-progress-pill nt-progress-pill--dark nt-progress-pill--active"><span>III</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>IV</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 12: OpenTelemetry Architecture Diagram -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="12">
+    <div class="nt-header">
+      <div class="nt-top-row">
+        <div class="nt-eyebrow"><span>3.1 · KIẾN TRÚC OPENTELEMETRY</span></div>
+        <div class="nt-brand"><div class="nt-brand-dot"></div><span>OBS·26</span></div>
+      </div>
+      <h2 class="nt-title">Tách ứng dụng khỏi backend bằng cách nào?</h2>
+    </div>
+    <div class="nt-body">
+      <div class="obs-diag-stage">
+        <!-- Dashed boundary zones (transparent fills, rendered beneath SVG arrows & solid nodes) -->
+        <div class="nt-dashed-zone" style="position:absolute;left:0;top:6px;width:206px;height:400px;">
+          <div class="obs-zone-title">APP TIER · K8S PODS</div>
+          <div class="nt-pill nt-pill--tint obs-mini-pill" style="position:absolute;left:18px;bottom:14px;width:166px;"><span class="nt-mono" style="font-size:11px;">W3C traceparent</span></div>
+        </div>
+
+        <div class="nt-dashed-zone nt-dashed-zone--accent" style="position:absolute;left:294px;top:6px;width:248px;height:400px;">
+          <div class="obs-zone-title" style="color:var(--sg-accent);">NODE · DAEMONSET</div>
+        </div>
+
+        <div class="nt-dashed-zone" style="position:absolute;left:640px;top:6px;width:236px;height:400px;">
+          <div class="obs-zone-title">GATEWAY · TRUST ZONE</div>
+        </div>
+
+        <!-- SVG arrows only (strictly zero <text> tags) -->
+        <svg data-rasterize="true" width="1146" height="412" viewBox="0 0 1146 412" style="position:absolute;left:0;top:0;width:1146px;height:412px;">
+          <!-- App pods -> Node Agent -->
+          <line x1="184" y1="88" x2="310" y2="144" stroke="#554F73" stroke-width="2.5" />
+          <polygon points="301,148 318,148 307,134" fill="#554F73" />
+          <line x1="184" y1="186" x2="310" y2="170" stroke="#554F73" stroke-width="2.5" />
+          <polygon points="304,179 318,169 302,163" fill="#554F73" />
+          <line x1="184" y1="284" x2="310" y2="196" stroke="#554F73" stroke-width="2.5" />
+          <polygon points="307,207 318,191 299,195" fill="#554F73" />
+
+          <!-- Node Agent -> Collector Gateway -->
+          <line x1="520" y1="170" x2="656" y2="170" stroke="#EE7621" stroke-width="3.5" />
+          <polygon points="648,160 666,170 648,180" fill="#EE7621" />
+
+          <!-- Collector Gateway -> 3 Backends -->
+          <line x1="854" y1="138" x2="948" y2="82" stroke="#2E9E44" stroke-width="2.5" />
+          <polygon points="940,78 956,77 947,91" fill="#2E9E44" />
+          <line x1="854" y1="172" x2="948" y2="190" stroke="#383070" stroke-width="2.5" />
+          <polygon points="941,197 956,192 944,182" fill="#383070" />
+          <line x1="854" y1="204" x2="948" y2="296" stroke="#EE7621" stroke-width="2.5" />
+          <polygon points="939,297 956,303 949,286" fill="#EE7621" />
+        </svg>
+
+        <!-- Tier 1: App Nodes -->
+        <div class="nt-node" style="position:absolute;left:14px;top:52px;width:174px;height:72px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:10px 14px;">
+          <div class="nt-card-title" style="font-size:15px;">Order Service</div>
+          <div class="nt-muted" style="font-size:12px;">HTTP · gRPC · SDK</div>
+        </div>
+        <div class="nt-node" style="position:absolute;left:14px;top:150px;width:174px;height:72px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:10px 14px;">
+          <div class="nt-card-title" style="font-size:15px;">Payment Service</div>
+          <div class="nt-muted" style="font-size:12px;">gRPC · Kafka · SDK</div>
+        </div>
+        <div class="nt-node" style="position:absolute;left:14px;top:248px;width:174px;height:72px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:10px 14px;">
+          <div class="nt-card-title" style="font-size:14.5px;">Inventory Service</div>
+          <div class="nt-muted" style="font-size:12px;">Auto-instr · eBPF</div>
+        </div>
+
+        <!-- Tier 2: Node Agent -->
+        <div class="nt-node nt-node--dark" style="position:absolute;left:316px;top:106px;width:204px;height:126px;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:14px 18px;">
+          <div class="nt-card-title nt-card-title--dark" style="font-size:17px;">OTel Collector<br />Agent</div>
+          <div class="nt-dark-muted" style="font-size:12px;line-height:1.35;">Chạy cục bộ mỗi node · gom batch &amp; lọc sớm</div>
+        </div>
+        <div class="nt-pill nt-pill--tint obs-mini-pill" style="position:absolute;left:326px;top:260px;width:184px;"><span class="nt-mono" style="font-size:12px;">memory_limiter</span></div>
+        <div class="nt-pill nt-pill--tint obs-mini-pill" style="position:absolute;left:326px;top:304px;width:184px;"><span class="nt-mono" style="font-size:12px;">batch · retry</span></div>
+        <div class="nt-pill nt-pill--tint-a obs-mini-pill" style="position:absolute;left:326px;top:348px;width:184px;"><span class="nt-mono" style="font-size:12px;">PII scrubbing</span></div>
+
+        <!-- Tier 3: Collector Gateway -->
+        <div class="nt-node nt-node--warn" style="position:absolute;left:664px;top:106px;width:190px;height:126px;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:14px 18px;">
+          <div class="nt-card-title" style="font-size:17px;">Collector<br />Gateway</div>
+          <div class="nt-muted" style="font-size:12px;line-height:1.35;">Stateful cluster · định tuyến &amp; tail sampling</div>
+        </div>
+        <div class="nt-pill nt-pill--ok obs-mini-pill" style="position:absolute;left:672px;top:260px;width:174px;"><span>100% lỗi &amp; P99</span></div>
+        <div class="nt-pill nt-pill--tint obs-mini-pill" style="position:absolute;left:672px;top:304px;width:174px;"><span>5% traffic OK</span></div>
+        <div class="nt-pill nt-pill--tint obs-mini-pill" style="position:absolute;left:672px;top:348px;width:174px;"><span>Lọc /healthz</span></div>
+
+        <!-- Tier 4: Backends -->
+        <div class="nt-node nt-node--ok" style="position:absolute;left:954px;top:38px;width:184px;height:82px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:12px 16px;">
+          <div class="nt-card-title" style="font-size:16px;">Prometheus</div>
+          <div class="nt-muted" style="font-size:12px;">Metrics · Mimir</div>
+        </div>
+        <div class="nt-node" style="position:absolute;left:954px;top:150px;width:184px;height:82px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:12px 16px;">
+          <div class="nt-card-title" style="font-size:16px;">Grafana Loki</div>
+          <div class="nt-muted" style="font-size:12px;">Structured Logs</div>
+        </div>
+        <div class="nt-node nt-node--ok" style="position:absolute;left:954px;top:262px;width:184px;height:82px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:12px 16px;">
+          <div class="nt-card-title" style="font-size:16px;">Tempo / Jaeger</div>
+          <div class="nt-muted" style="font-size:12px;">Distributed Traces</div>
+        </div>
+        <div class="nt-pill nt-pill--tint-a obs-mini-pill" style="position:absolute;left:954px;top:368px;width:184px;"><span>→ Grafana UI chung</span></div>
+
+        <!-- Editable HTML labels along connectors -->
+        <div class="obs-diag-label nt-muted" style="left:208px;top:64px;width:82px;">OTLP<br />gRPC</div>
+        <div class="obs-diag-label nt-accent" style="left:542px;top:128px;width:98px;">load-balance<br />theo trace_id</div>
+        <div class="obs-diag-label nt-muted" style="left:542px;top:182px;width:98px;font-weight:700;">OTLP / TLS</div>
+        <div class="obs-diag-label nt-ok" style="left:878px;top:64px;width:72px;">Metrics</div>
+        <div class="obs-diag-label nt-ink" style="left:878px;top:154px;width:72px;">Logs</div>
+        <div class="obs-diag-label nt-accent" style="left:874px;top:284px;width:74px;">Traces</div>
+      </div>
+      <div class="nt-banner nt-banner--dark">OTel Collector tạo lớp đệm: <span class="nt-accent">đổi backend không cần sửa code dịch vụ</span>.</div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill"><span>MỞ ĐẦU</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill"><span>II</span></div><div class="nt-progress-pill nt-progress-pill--active"><span>III</span></div><div class="nt-progress-pill"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 13: SLO Alert Decision Gate -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="13">
+    <div class="nt-header">
+      <div class="nt-top-row">
+        <div class="nt-eyebrow"><span>3.2 · CẢNH BÁO THEO SLO</span></div>
+        <div class="nt-brand"><div class="nt-brand-dot"></div><span>OBS·26</span></div>
+      </div>
+      <h2 class="nt-title">Làm sao giảm Alert Fatigue khi sự cố?</h2>
+    </div>
+    <div class="nt-body">
+      <div class="obs-gate-stage">
+        <!-- Left: Signals -->
+        <div class="nt-card nt-card--headered nt-card--shadow-ink" style="width:278px;flex-shrink:0;">
+          <div class="nt-card-head nt-card-head--center"><span>Tín hiệu đầu vào</span></div>
+          <div class="nt-card-body" style="justify-content:space-evenly;gap:12px;">
+            <div class="nt-pill nt-pill--tint" style="width:100%;padding:12px 14px;justify-content:flex-start;"><span>SLI Latency (P99)</span></div>
+            <div class="nt-pill nt-pill--tint" style="width:100%;padding:12px 14px;justify-content:flex-start;"><span>HTTP / gRPC Error Rate</span></div>
+            <div class="nt-pill nt-pill--tint-a" style="width:100%;padding:12px 14px;justify-content:flex-start;"><span>SLO Burn Rate</span></div>
+            <div class="nt-pill nt-pill--tint" style="width:100%;padding:12px 14px;justify-content:flex-start;"><span>Queue Consumer Lag</span></div>
+          </div>
+        </div>
+
+        <!-- Arrow 1 -->
+        <div class="obs-gate-arrow-col" style="width:54px;">
+          <svg data-rasterize="true" width="54" height="40" viewBox="0 0 54 40" style="width:54px;height:40px;">
+            <line x1="11" y1="20" x2="38" y2="20" stroke="#EE7621" stroke-width="3.5" />
+            <polygon points="32,11 48,20 32,29" fill="#EE7621" />
+          </svg>
+        </div>
+
+        <!-- Center: Dark Policy Gate -->
+        <div class="nt-card nt-card--dark" style="width:392px;flex-shrink:0;padding:24px;justify-content:space-between;">
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <div class="nt-kicker">CỔNG LỌC CẢNH BÁO</div>
+            <div class="nt-card-title nt-card-title--dark" style="font-size:21px;">SLO Policy Gate</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="nt-pill nt-pill--dark" style="justify-content:flex-start;padding:11px 14px;gap:12px;text-align:left;">
+              <div class="nt-badge-circle nt-badge-circle--sm nt-badge-circle--light-border"><span>1</span></div>
+              <span style="font-size:14px;line-height:1.3;">Error Budget có đang cạn nhanh?</span>
+            </div>
+            <div class="nt-pill nt-pill--dark" style="justify-content:flex-start;padding:11px 14px;gap:12px;text-align:left;">
+              <div class="nt-badge-circle nt-badge-circle--sm nt-badge-circle--light-border"><span>2</span></div>
+              <span style="font-size:14px;line-height:1.3;">Cả cửa sổ ngắn &amp; dài cùng vượt?</span>
+            </div>
+            <div class="nt-pill nt-pill--dark" style="justify-content:flex-start;padding:11px 14px;gap:12px;text-align:left;">
+              <div class="nt-badge-circle nt-badge-circle--sm nt-badge-circle--light-border"><span>3</span></div>
+              <span style="font-size:14px;line-height:1.3;">Có ảnh hưởng người dùng thật?</span>
+            </div>
+            <div class="nt-pill nt-pill--dark" style="justify-content:flex-start;padding:11px 14px;gap:12px;text-align:left;">
+              <div class="nt-badge-circle nt-badge-circle--sm nt-badge-circle--light-border"><span>4</span></div>
+              <span style="font-size:14px;line-height:1.3;">Đã đính kèm Runbook &amp; trace mẫu?</span>
+            </div>
+          </div>
+          <div class="nt-dark-muted" style="font-size:12px;font-style:italic;">Theo mô hình Multi-window Burn Rate (SRE)</div>
+        </div>
+
+        <!-- Arrow 2 (3-way branch) -->
+        <div class="obs-gate-arrow-col" style="width:60px;">
+          <svg data-rasterize="true" width="60" height="340" viewBox="0 0 60 340" style="width:60px;height:340px;">
+            <line x1="11" y1="150" x2="46" y2="54" stroke="#D63324" stroke-width="3" />
+            <polygon points="36,56 52,44 51,64" fill="#D63324" />
+            <line x1="11" y1="170" x2="46" y2="170" stroke="#EE7621" stroke-width="3" />
+            <polygon points="40,161 54,170 40,179" fill="#EE7621" />
+            <line x1="11" y1="190" x2="46" y2="286" stroke="#2E9E44" stroke-width="3" />
+            <polygon points="51,276 52,296 36,284" fill="#2E9E44" />
+          </svg>
+        </div>
+
+        <!-- Right: 3 Traffic-Light Outcomes -->
+        <div class="obs-gate-col" style="flex:1;">
+          <div class="nt-card nt-card--tint-danger nt-card--shadow-danger obs-outcome-card">
+            <div class="nt-badge-circle nt-badge-circle--danger"><span>P1</span></div>
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <div class="nt-card-title" style="font-size:18px;color:var(--sg-danger);">Page On-Call ngay</div>
+              <div class="nt-card-text" style="font-size:14px;">Burn rate &gt; 14.4× (5m/1h) · khẩn cấp</div>
+            </div>
+          </div>
+          <div class="nt-card nt-card--tint-a nt-card--shadow-accent obs-outcome-card" style="border-color:var(--sg-accent);">
+            <div class="nt-badge-circle"><span>P2</span></div>
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <div class="nt-card-title" style="font-size:18px;color:var(--sg-accent);">Tạo Ticket xử lý</div>
+              <div class="nt-card-text" style="font-size:14px;">Burn rate 2–6× (6h/3d) · giờ làm</div>
+            </div>
+          </div>
+          <div class="nt-card nt-card--tint-ok nt-card--shadow-ok obs-outcome-card">
+            <div class="nt-badge-circle nt-badge-circle--ok"><span>P3</span></div>
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <div class="nt-card-title" style="font-size:18px;color:var(--sg-ok);">Chỉ ghi nhận</div>
+              <div class="nt-card-text" style="font-size:14px;">Nhiễu cục bộ · tự hồi phục</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="nt-banner">Cảnh báo theo <span class="nt-accent">tốc độ đốt Error Budget</span>, không theo CPU nhất thời.</div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill"><span>MỞ ĐẦU</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill"><span>II</span></div><div class="nt-progress-pill nt-progress-pill--active"><span>III</span></div><div class="nt-progress-pill"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 14: Major Section Divider (IV) -->
+  <section class="slide-container nt-slide--dark obs-divider" data-slide-index="14">
+    <div class="nt-brand nt-brand--dark nt-brand--float"><div class="nt-brand-dot"></div><span>OBS·26</span></div>
+    <div class="obs-divider-row">
+      <div class="nt-divider-tile"><span>04</span></div>
+      <div class="obs-divider-copy">
+        <div class="nt-eyebrow nt-eyebrow--dark"><span>PHẦN IV · BENCHMARK &amp; KIỂM THỬ</span></div>
+        <h2 class="obs-divider-title">Hiệu năng và độ phủ<br />thực tế ra sao?</h2>
+      </div>
+    </div>
+    <div class="nt-dot-motif">
+      <div style="position:absolute;left:0;bottom:0;width:28px;height:28px;border-radius:50%;background-color:var(--sg-accent);"></div>
+      <div style="position:absolute;left:24px;bottom:28px;width:22px;height:22px;border-radius:50%;background-color:var(--sg-accent);"></div>
+      <div style="position:absolute;left:44px;bottom:52px;width:16px;height:16px;border-radius:50%;background-color:var(--sg-tint-accent);"></div>
+      <div style="position:absolute;left:60px;bottom:70px;width:11px;height:11px;border-radius:50%;background-color:var(--sg-tint-accent);"></div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill nt-progress-pill--dark"><span>MỞ ĐẦU</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>I</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>II</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>III</span></div><div class="nt-progress-pill nt-progress-pill--dark nt-progress-pill--active"><span>IV</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 15: Benchmark Data Bar Chart -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="15">
+    <div class="nt-header">
+      <div class="nt-top-row">
+        <div class="nt-eyebrow"><span>4.1 · BENCHMARK CHI PHÍ &amp; ĐỘ PHỦ</span></div>
+        <div class="nt-brand"><div class="nt-brand-dot"></div><span>OBS·26</span></div>
+      </div>
+      <h2 class="nt-title">Sampling nào cân bằng chi phí và bắt lỗi?</h2>
+    </div>
+    <div class="nt-body">
+      <div class="nt-row">
+        <div class="nt-card nt-card--shadow-ink" style="flex:1.68;padding:18px 22px 16px 22px;">
+          <div class="nt-chart" style="gap:10px;">
+            <div class="nt-chart-legend">
+              <div class="nt-legend-item"><div class="nt-legend-dot" style="background-color:var(--sg-accent);"></div><span>Tỷ lệ bắt trace lỗi (%)</span></div>
+              <div class="nt-legend-item"><div class="nt-legend-dot" style="background-color:var(--sg-primary);"></div><span>Chi phí lưu trữ tương đối (%)</span></div>
+            </div>
+            <div class="obs-chart-plot">
+              <div class="obs-chart-gridline" style="bottom:290px;"></div>
+              <div class="obs-chart-ylabel" style="bottom:282px;">100%</div>
+              <div class="obs-chart-gridline" style="bottom:218px;"></div>
+              <div class="obs-chart-ylabel" style="bottom:210px;">75%</div>
+              <div class="obs-chart-gridline" style="bottom:145px;"></div>
+              <div class="obs-chart-ylabel" style="bottom:137px;">50%</div>
+              <div class="obs-chart-gridline" style="bottom:73px;"></div>
+              <div class="obs-chart-ylabel" style="bottom:65px;">25%</div>
+              <div class="obs-chart-ylabel" style="bottom:-6px;">0%</div>
+              <div class="obs-chart-groups">
+                <div class="obs-bar-group">
+                  <div class="obs-bar obs-bar--accent" style="height:290px;"><span>100%</span></div>
+                  <div class="obs-bar obs-bar--primary" style="height:290px;"><span>100%</span></div>
+                </div>
+                <div class="obs-bar-group">
+                  <div class="obs-bar-wrap">
+                    <span class="obs-bar-top-val">5%</span>
+                    <div class="obs-bar obs-bar--accent" style="height:15px;padding-top:0;"></div>
+                  </div>
+                  <div class="obs-bar-wrap">
+                    <span class="obs-bar-top-val">6%</span>
+                    <div class="obs-bar obs-bar--primary" style="height:17px;padding-top:0;"></div>
+                  </div>
+                </div>
+                <div class="obs-bar-group">
+                  <div class="obs-bar obs-bar--accent" style="height:281px;"><span>97%</span></div>
+                  <div class="obs-bar obs-bar--primary" style="height:70px;"><span>24%</span></div>
+                </div>
+                <div class="obs-bar-group">
+                  <div class="obs-bar obs-bar--accent" style="height:278px;"><span>96%</span></div>
+                  <div class="obs-bar obs-bar--primary" style="height:52px;"><span>18%</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="obs-chart-xlabels">
+              <div class="obs-chart-xlabel">Full 100%</div>
+              <div class="obs-chart-xlabel">Head 5%</div>
+              <div class="obs-chart-xlabel">Tail (Lỗi + 5%)</div>
+              <div class="obs-chart-xlabel" style="color:var(--sg-accent);">Tail + Filter</div>
+            </div>
+          </div>
+        </div>
+        <div class="nt-col" style="flex:0.92;gap:18px;">
+          <div class="nt-card nt-card--tint-a nt-card--shadow-accent" style="flex:1;justify-content:center;padding:24px 26px;gap:8px;">
+            <div class="nt-kicker" style="font-size:13px;">TAIL + FILTER HEALTH</div>
+            <div class="nt-stat-lg" style="font-size:46px;color:var(--sg-accent);">−82%</div>
+            <p class="nt-card-text" style="font-size:15px;">chi phí ingest và lưu trữ so với Full 100%</p>
+          </div>
+          <div class="nt-card nt-card--shadow-ink" style="flex:1;justify-content:center;padding:24px 26px;gap:8px;">
+            <div class="nt-kicker" style="font-size:13px;color:var(--sg-primary);">ĐỘ PHỦ TRACE LỖI</div>
+            <div class="nt-stat-lg" style="font-size:40px;">5% → 96%</div>
+            <p class="nt-card-text" style="font-size:15px;">bước nhảy so với Head-based sampling 5%</p>
+          </div>
+        </div>
+      </div>
+      <div class="nt-banner">Tail + Filter giảm <span class="nt-accent">82% chi phí lưu trữ</span> mà vẫn giữ <span class="nt-accent">96% trace lỗi</span>.</div>
+    </div>
+    <div class="nt-citation">Kịch bản benchmark phòng lab (mô phỏng) · 5.000 req/s · 24 microservices · OTel Collector</div>
+    <div class="nt-progress"><div class="nt-progress-pill"><span>MỞ ĐẦU</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill"><span>II</span></div><div class="nt-progress-pill"><span>III</span></div><div class="nt-progress-pill nt-progress-pill--active"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 16: Chaos Test Status Matrix -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="16">
+    <div class="nt-header">
+      <div class="nt-top-row">
+        <div class="nt-eyebrow"><span>4.2 · KẾT QUẢ THỬ NGHIỆM CHAOS</span></div>
+        <div class="nt-brand"><div class="nt-brand-dot"></div><span>OBS·26</span></div>
+      </div>
+      <h2 class="nt-title">Dữ liệu có truy ra gốc lỗi không?</h2>
+    </div>
+    <div class="nt-body">
+      <div class="nt-row">
+        <div class="nt-card nt-card--headered nt-card--shadow-ink" style="flex:1.48;">
+          <div class="nt-card-head" style="padding:14px 24px;">
+            <span style="font-size:16px;">Tiêu chí · 10 lượt chạy mỗi cấu hình</span>
+            <div style="display:flex;flex-direction:row;">
+              <div style="width:88px;text-align:center;font-size:17px;">C0</div>
+              <div style="width:88px;text-align:center;font-size:17px;">C1</div>
+              <div style="width:88px;text-align:center;font-size:17px;color:var(--sg-accent);">C2</div>
+            </div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:space-evenly;">
+            <div class="obs-matrix-row">
+              <div class="obs-matrix-name">Tìm đúng service gốc ≤ 5 phút</div>
+              <div class="obs-matrix-cell"><div class="nt-status nt-status--danger"><span>2/10</span></div></div>
+              <div class="obs-matrix-cell"><div class="nt-status nt-status--warn"><span>6/10</span></div></div>
+              <div class="obs-matrix-cell"><div class="nt-status nt-status--ok"><span>10/10</span></div></div>
+            </div>
+            <div class="obs-matrix-row">
+              <div class="obs-matrix-name">Khoanh vùng đúng nút cổ chai P99</div>
+              <div class="obs-matrix-cell"><div class="nt-status nt-status--danger"><span>0/10</span></div></div>
+              <div class="obs-matrix-cell"><div class="nt-status nt-status--warn"><span>3/10</span></div></div>
+              <div class="obs-matrix-cell"><div class="nt-status nt-status--ok"><span>10/10</span></div></div>
+            </div>
+            <div class="obs-matrix-row">
+              <div class="obs-matrix-name">Cảnh báo chính xác, không nhiễu</div>
+              <div class="obs-matrix-cell"><div class="nt-status nt-status--danger"><span>2/10</span></div></div>
+              <div class="obs-matrix-cell"><div class="nt-status nt-status--warn"><span>6/10</span></div></div>
+              <div class="obs-matrix-cell"><div class="nt-status nt-status--ok"><span>9/10</span></div></div>
+            </div>
+            <div class="obs-matrix-row" style="border-bottom:none;">
+              <div class="obs-matrix-name">MTTR đạt mục tiêu ≤ 10 phút</div>
+              <div class="obs-matrix-cell"><div class="nt-status nt-status--danger"><span>3/10</span></div></div>
+              <div class="obs-matrix-cell"><div class="nt-status nt-status--warn"><span>7/10</span></div></div>
+              <div class="obs-matrix-cell"><div class="nt-status nt-status--ok"><span>10/10</span></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="nt-card nt-card--dark" style="flex:0.92;padding:24px 26px;justify-content:space-between;">
+          <div style="display:flex;flex-direction:column;gap:5px;">
+            <div class="nt-kicker">TỔNG HỢP ĐỘ PHỦ</div>
+            <div style="font-family:var(--sg-font-heading);font-size:19px;font-weight:800;">40 kịch bản tiêm lỗi</div>
+            <div class="nt-dark-muted" style="font-size:13px;">số lượt đạt / 40 fault injection probes</div>
+          </div>
+          <div class="nt-col" style="gap:24px;">
+            <div class="obs-dark-bar-row">
+              <div class="obs-dark-bar-key">C0</div>
+              <div class="nt-track nt-track--dark" style="flex:1;"><div class="nt-track-fill nt-track-fill--light" style="width:17.5%;"></div></div>
+              <div class="obs-dark-bar-val">7/40</div>
+            </div>
+            <div class="obs-dark-bar-row">
+              <div class="obs-dark-bar-key">C1</div>
+              <div class="nt-track nt-track--dark" style="flex:1;"><div class="nt-track-fill nt-track-fill--light" style="width:55%;"></div></div>
+              <div class="obs-dark-bar-val">22/40</div>
+            </div>
+            <div class="obs-dark-bar-row">
+              <div class="obs-dark-bar-key nt-accent">C2</div>
+              <div class="nt-track nt-track--dark" style="flex:1;"><div class="nt-track-fill nt-track-fill--accent-flat" style="width:97.5%;"></div></div>
+              <div class="obs-dark-bar-val">39/40</div>
+            </div>
+          </div>
+          <div class="nt-dark-muted" style="font-size:12px;font-style:italic;line-height:1.4;">C0: Log rời · C1: +Metrics RED · C2: Full OTel + SLO</div>
+        </div>
+      </div>
+      <div class="nt-banner">Cùng 40 sự cố lặp lại; <span class="nt-accent">dữ liệu liên kết mới giúp rút ngắn MTTR</span>.</div>
+    </div>
+    <div class="nt-citation">Thử nghiệm Chaos mô phỏng · 10 lượt/cấu hình · 40 fault injection probes</div>
+    <div class="nt-progress"><div class="nt-progress-pill"><span>MỞ ĐẦU</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill"><span>II</span></div><div class="nt-progress-pill"><span>III</span></div><div class="nt-progress-pill nt-progress-pill--active"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 17: Dark 2x2 Key Takeaways -->
+  <section class="slide-container nt-slide--dark nt-slide--content" data-slide-index="17">
+    <div class="nt-header">
+      <div class="nt-top-row">
+        <div class="nt-eyebrow nt-eyebrow--dark"><span>PHẦN V · TỔNG KẾT &amp; BÀI HỌC</span></div>
+        <div class="nt-brand nt-brand--dark"><div class="nt-brand-dot"></div><span>OBS·26</span></div>
+      </div>
+      <h2 class="nt-title nt-title--dark">Bốn nguyên tắc nào cần nhớ ngay?</h2>
+    </div>
+    <div class="nt-body" style="padding-top:6px;">
+      <div class="nt-grid-2" style="gap:20px 24px;">
+        <div class="nt-card nt-card--dark-elevated" style="padding:26px 28px;gap:14px;justify-content:center;">
+          <div style="display:flex;flex-direction:row;align-items:center;gap:16px;">
+            <div class="nt-badge-circle nt-badge-circle--light-border"><span>1</span></div>
+            <h3 class="nt-card-title nt-card-title--dark" style="font-size:20px;">Chuẩn hóa bằng OpenTelemetry</h3>
+          </div>
+          <p class="nt-dark-muted" style="margin:0;font-size:16px;line-height:1.45;">Dùng OTLP và Semantic Conventions để tách ứng dụng khỏi vendor backend.</p>
+        </div>
+        <div class="nt-card nt-card--dark-elevated" style="padding:26px 28px;gap:14px;justify-content:center;">
+          <div style="display:flex;flex-direction:row;align-items:center;gap:16px;">
+            <div class="nt-badge-circle nt-badge-circle--light-border"><span>2</span></div>
+            <h3 class="nt-card-title nt-card-title--dark" style="font-size:20px;">Liên kết bằng ngữ cảnh chung</h3>
+          </div>
+          <p class="nt-dark-muted" style="margin:0;font-size:16px;line-height:1.45;">Truyền trace_id và span_id xuyên suốt HTTP, gRPC lẫn hàng đợi bất đồng bộ.</p>
+        </div>
+        <div class="nt-card nt-card--dark-elevated" style="padding:26px 28px;gap:14px;justify-content:center;">
+          <div style="display:flex;flex-direction:row;align-items:center;gap:16px;">
+            <div class="nt-badge-circle nt-badge-circle--light-border"><span>3</span></div>
+            <h3 class="nt-card-title nt-card-title--dark" style="font-size:20px;">Lấy mẫu thông minh ở tầng biên</h3>
+          </div>
+          <p class="nt-dark-muted" style="margin:0;font-size:16px;line-height:1.45;">Giữ 100% trace lỗi và P99, loại bỏ endpoint nhiễu nhờ Tail Sampling tại Gateway.</p>
+        </div>
+        <div class="nt-card nt-card--dark-elevated" style="padding:26px 28px;gap:14px;justify-content:center;">
+          <div style="display:flex;flex-direction:row;align-items:center;gap:16px;">
+            <div class="nt-badge-circle nt-badge-circle--light-border"><span>4</span></div>
+            <h3 class="nt-card-title nt-card-title--dark" style="font-size:20px;">Cảnh báo SLO, test bằng Chaos</h3>
+          </div>
+          <p class="nt-dark-muted" style="margin:0;font-size:16px;line-height:1.45;">Báo động theo Burn Rate của Error Budget và kiểm chứng định kỳ bằng tiêm lỗi.</p>
+        </div>
+      </div>
+      <div class="nt-banner">Đừng thu thập mọi thứ mù quáng — <span class="nt-accent">hãy thu thập đúng ngữ cảnh để tìm gốc lỗi</span>.</div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill nt-progress-pill--dark"><span>MỞ ĐẦU</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>I</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>II</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>III</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>IV</span></div><div class="nt-progress-pill nt-progress-pill--dark nt-progress-pill--active"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 18: Closing / Q&A -->
+  <section class="slide-container nt-slide--dark obs-cover" data-slide-index="18">
+    <div class="nt-brand nt-brand--dark nt-brand--float"><div class="nt-brand-dot"></div><span>OBS·26</span></div>
+    <div class="obs-cover-stack">
+      <div class="nt-eyebrow nt-eyebrow--accent"><span>HỎI &amp; ĐÁP · Q&amp;A</span></div>
+      <h1 class="obs-cover-title" style="font-size:58px;">Cảm ơn đã<br />lắng nghe!</h1>
+      <div class="nt-cover-bar" style="width:180px;"></div>
+      <p class="obs-cover-sub" style="font-size:28px;font-weight:800;color:var(--sg-tint-accent);">Bạn có câu hỏi nào không?</p>
+    </div>
+    <div class="obs-cover-meta-wrap">
+      <div class="nt-cover-meta"><span>Nguyễn Văn A · Trần Thị B · 12/2026</span></div>
+    </div>
+    <div class="nt-cover-motif">
+      <div style="position:absolute;left:50px;top:0;width:300px;height:300px;border-radius:50%;border:2.5px solid var(--sg-tint-accent);"></div>
+      <div style="position:absolute;left:180px;top:248px;width:152px;height:152px;border-radius:50%;background-color:var(--sg-accent);"></div>
+      <div style="position:absolute;left:0;top:308px;width:90px;height:90px;border-radius:50%;background-color:var(--sg-tint-accent);"></div>
+      <div style="position:absolute;left:104px;top:430px;width:54px;height:54px;border-radius:50%;background-color:var(--sg-dark-text);"></div>
+    </div>
+  </section>
+</body>
+</html>

@@ -1,0 +1,271 @@
+{
+  "meta": {
+    "title": "Observability cho hệ thống Microservices",
+    "language": "vi",
+    "total_slides": 18
+  },
+  "design_system": {
+    "template": "neo-tactile",
+    "palette_preset": "indigo-orange",
+    "fonts": {
+      "heading": "Be Vietnam Pro",
+      "body": "Be Vietnam Pro",
+      "mono": "JetBrains Mono"
+    },
+    "chrome": {
+      "brand_label": "OBS·26",
+      "sections": ["MỞ ĐẦU", "I", "II", "III", "IV", "V"],
+      "show_progress": true
+    }
+  },
+  "slides": [
+    {
+      "index": 1,
+      "role": "cover",
+      "layout_type": "hero_cover",
+      "eyebrow": "TECH SEMINAR · 12/2026",
+      "title": "OBSERVABILITY CHO HỆ THỐNG MICROSERVICES",
+      "subtitle": "Từ giám sát rời rạc đến truy vết nguyên nhân gốc theo thời gian thực",
+      "key_points": [],
+      "speaker_notes": "Chào mừng người tham dự. Giới thiệu hai diễn giả Nguyễn Văn A và Trần Thị B, bối cảnh seminar 12/2026 về Observability cho hệ thống Microservices."
+    },
+    {
+      "index": 2,
+      "role": "content",
+      "layout_type": "multi_col_cards",
+      "section": "MỞ ĐẦU",
+      "eyebrow": "NỘI DUNG SEMINAR",
+      "title": "Năm phần giải đáp câu hỏi gì?",
+      "takeaway": "Mục tiêu: biến dữ liệu phân tán thành quyết định xử lý sự cố nhanh.",
+      "key_points": [
+        "I · Bài toán & Giới hạn",
+        "II · Ba trụ cột & Chuẩn hóa",
+        "III · Kiến trúc & Vận hành",
+        "IV · Benchmark & Kiểm thử",
+        "V · Tổng kết & Nguyên tắc"
+      ],
+      "speaker_notes": "Điểm qua 5 phần của buổi seminar, mỗi phần xoay quanh một câu hỏi thực tế khi vận hành Microservices ở production."
+    },
+    {
+      "index": 3,
+      "role": "divider",
+      "layout_type": "section_divider",
+      "section": "I",
+      "eyebrow": "PHẦN I · BÀI TOÁN & GIỚI HẠN",
+      "title": "Vì sao Microservices khó gỡ lỗi hơn?",
+      "key_points": [],
+      "speaker_notes": "Mở đầu Phần I: phân tích nguyên nhân gốc khiến việc chẩn đoán sự cố trong kiến trúc phân tán phức tạp hơn Monolith."
+    },
+    {
+      "index": 4,
+      "role": "content",
+      "layout_type": "progression_curve",
+      "section": "I",
+      "eyebrow": "1.1 · ĐỘ PHỨC TẠP PHÂN TÁN",
+      "title": "Điểm mù xuất hiện ở quy mô nào?",
+      "takeaway": "Càng tách nhỏ dịch vụ, lỗi càng nằm ở ranh giới kết nối.",
+      "key_points": [
+        "Monolith: 1 tiến trình, đọc 1 file log",
+        "10–30 Services: chuỗi RPC, timeout dây chuyền",
+        "100+ Services: retry storm, unknown unknowns"
+      ],
+      "speaker_notes": "Minh họa đường cong độ phức tạp tăng phi tuyến theo số lượng service. Ở 100+ services, sự cố thường là unknown unknowns không thể dự đoán trước."
+    },
+    {
+      "index": 5,
+      "role": "content",
+      "layout_type": "two_col_comparison",
+      "section": "I",
+      "eyebrow": "1.2 · MONITORING VS. OBSERVABILITY",
+      "title": "Monitoring khác gì với Observability?",
+      "takeaway": "Monitoring báo hệ thống đang lỗi; Observability chỉ ra vì sao lỗi.",
+      "key_points": [
+        "Monitoring: ngưỡng tĩnh, trả lời lỗi đã biết",
+        "Observability: truy vấn đa chiều theo trace_id và ngữ cảnh"
+      ],
+      "speaker_notes": "So sánh Monitoring truyền thống (CPU, RAM, HTTP 5xx, Uptime) với Observability (structured log gắn trace_id, span_id, tenant, độ trễ P99)."
+    },
+    {
+      "index": 6,
+      "role": "divider",
+      "layout_type": "section_divider",
+      "section": "II",
+      "eyebrow": "PHẦN II · BA TRỤ CỘT & CHUẨN HÓA",
+      "title": "Làm sao nhìn thấu từng request phân tán?",
+      "key_points": [],
+      "speaker_notes": "Chuyển sang Phần II: ba tín hiệu Telemetry, cách liên kết bằng ngữ cảnh chung và chiến lược Sampling kiểm soát chi phí."
+    },
+    {
+      "index": 7,
+      "role": "sub_divider",
+      "layout_type": "sub_section_divider",
+      "section": "II",
+      "eyebrow": "PHẦN II · BA TRỤ CỘT & CHUẨN HÓA",
+      "title": "Mỗi tín hiệu trả lời câu hỏi nào?",
+      "key_points": [
+        "2.1 Ba trụ cột tín hiệu",
+        "2.2 Tương quan ngữ cảnh",
+        "2.3 Sampling & Chi phí"
+      ],
+      "speaker_notes": "Giới thiệu lộ trình 3 mục nhỏ của Phần II thông qua thanh tab ngang, bắt đầu từ 2.1 Ba trụ cột tín hiệu."
+    },
+    {
+      "index": 8,
+      "role": "content",
+      "layout_type": "multi_col_cards",
+      "section": "II",
+      "eyebrow": "2.1 · BA TRỤ CỘT TELEMETRY",
+      "title": "Khi nào dùng Metrics, Logs hay Traces?",
+      "takeaway": "Ba tín hiệu bổ trợ nhau; thiếu một trụ cột sẽ mất góc nhìn.",
+      "key_points": [
+        "Metrics: đo xu hướng RED/USE, lưu trữ nhẹ",
+        "Logs: structured JSON, ghi chi tiết sự kiện",
+        "Traces: cây span, theo dõi hành trình end-to-end"
+      ],
+      "speaker_notes": "Trình bày vai trò riêng biệt của Metrics, Logs và Traces. Nhấn mạnh tránh nhồi quá nhiều high-cardinality label vào Metrics."
+    },
+    {
+      "index": 9,
+      "role": "content",
+      "layout_type": "stepped_layers_sidebar",
+      "section": "II",
+      "eyebrow": "2.2 · TƯƠNG QUAN NGỮ CẢNH",
+      "title": "Các tín hiệu liên kết bằng khóa nào?",
+      "takeaway": "Không có Context Propagation, ba trụ cột chỉ là ba ốc đảo dữ liệu.",
+      "key_points": [
+        "Metrics (RED/USE)",
+        "Exemplars",
+        "Distributed Traces",
+        "Structured Logs",
+        "Khóa nối: trace_id, span_id, service.name, http.route, env"
+      ],
+      "speaker_notes": "Giải thích luồng điều tra từ trên xuống: thấy spike trên Metrics -> nhảy qua Exemplars -> mở Distributed Trace -> lọc đúng Structured Logs cùng trace_id."
+    },
+    {
+      "index": 10,
+      "role": "content",
+      "layout_type": "structured_table",
+      "section": "II",
+      "eyebrow": "2.3 · SAMPLING & CHI PHÍ",
+      "title": "Chọn chiến lược Sampling nào cho tối ưu?",
+      "takeaway": "Lấy mẫu theo kết quả xử lý giữ lại lỗi hiếm mà không phình chi phí.",
+      "key_points": [
+        "Full 100%: chi phí rất cao, giữ đủ mọi trace",
+        "Head-based 5%: rất rẻ, bỏ sót lỗi hiếm",
+        "Tail-based: cân bằng tốt, giữ 100% lỗi và P99",
+        "Tail + Filter Health: lọc noise sớm, tối ưu lưu trữ"
+      ],
+      "speaker_notes": "So sánh 4 chiến lược Sampling dựa trên thời điểm quyết định, chi phí lưu trữ, khả năng bắt lỗi hiếm và độ phức tạp RAM buffer."
+    },
+    {
+      "index": 11,
+      "role": "divider",
+      "layout_type": "section_divider",
+      "section": "III",
+      "eyebrow": "PHẦN III · KIẾN TRÚC & VẬN HÀNH",
+      "title": "Thiết kế pipeline thu thập ra sao?",
+      "key_points": [],
+      "speaker_notes": "Mở đầu Phần III: kiến trúc OpenTelemetry trong thực tế và cơ chế cảnh báo dựa trên SLO / Error Budget."
+    },
+    {
+      "index": 12,
+      "role": "content",
+      "layout_type": "architecture_diagram",
+      "section": "III",
+      "eyebrow": "3.1 · KIẾN TRÚC OPENTELEMETRY",
+      "title": "Tách ứng dụng khỏi backend bằng cách nào?",
+      "takeaway": "OTel Collector tạo lớp đệm: đổi backend không cần sửa code dịch vụ.",
+      "key_points": [
+        "Application Tier: Order, Payment, Inventory + OTel SDK",
+        "Node Agent (DaemonSet): batch, memory_limiter, PII scrub",
+        "Gateway Tier: tail_sampling, routing theo trace_id",
+        "Storage & UI: Prometheus, Loki, Tempo"
+      ],
+      "speaker_notes": "Giải thích ranh giới nét đứt giữa tầng ứng dụng, Node Agent (DaemonSet) và Collector Gateway. Nhấn mạnh vai trò load-balancing exporter theo trace_id cho tail sampling."
+    },
+    {
+      "index": 13,
+      "role": "content",
+      "layout_type": "decision_gate_flow",
+      "section": "III",
+      "eyebrow": "3.2 · CẢNH BÁO THEO SLO",
+      "title": "Làm sao giảm Alert Fatigue khi sự cố?",
+      "takeaway": "Cảnh báo theo tốc độ đốt Error Budget, không theo CPU nhất thời.",
+      "key_points": [
+        "Đầu vào: SLI Latency, Error Rate, Burn Rate, Queue Depth",
+        "SLO Policy Gate: 4 tiêu chí lọc nhiễu",
+        "Đầu ra: Page On-Call, Tạo Ticket, Chỉ ghi nhận"
+      ],
+      "speaker_notes": "Trình bày cổng quyết định cảnh báo dựa trên multi-window burn rate (mô hình Google SRE). Chỉ đánh thức on-call khi lỗi thực sự đe dọa Error Budget của người dùng."
+    },
+    {
+      "index": 14,
+      "role": "divider",
+      "layout_type": "section_divider",
+      "section": "IV",
+      "eyebrow": "PHẦN IV · BENCHMARK & KIỂM THỬ",
+      "title": "Hiệu năng và độ phủ thực tế ra sao?",
+      "key_points": [],
+      "speaker_notes": "Mở đầu Phần IV: trình bày số liệu benchmark phòng lab về Sampling và kết quả thử nghiệm Chaos Testing lặp lại."
+    },
+    {
+      "index": 15,
+      "role": "content",
+      "layout_type": "data_bar_chart",
+      "section": "IV",
+      "eyebrow": "4.1 · BENCHMARK CHI PHÍ & ĐỘ PHỦ",
+      "title": "Sampling nào cân bằng chi phí và bắt lỗi?",
+      "takeaway": "Tail + Filter giảm 82% chi phí lưu trữ mà vẫn giữ 96% trace lỗi.",
+      "citation": "Kịch bản benchmark phòng lab (mô phỏng) · 5.000 req/s · 24 microservices · OTel Collector",
+      "key_points": [
+        "Full 100%: 100% bắt lỗi, 100% chi phí",
+        "Head 5%: 5% bắt lỗi, 6% chi phí",
+        "Tail (Lỗi + 5%): 97% bắt lỗi, 24% chi phí",
+        "Tail + Filter: 96% bắt lỗi, 18% chi phí"
+      ],
+      "speaker_notes": "Lưu ý đây là kịch bản benchmark mô phỏng trong phòng lab với 5.000 req/s. Tail + Filter Health loại bỏ endpoint /healthz trước khi ingest, giữ 96% trace lỗi với chỉ 18% chi phí."
+    },
+    {
+      "index": 16,
+      "role": "content",
+      "layout_type": "status_matrix_bars",
+      "section": "IV",
+      "eyebrow": "4.2 · KẾT QUẢ THỬ NGHIỆM CHAOS",
+      "title": "Dữ liệu có truy ra gốc lỗi không?",
+      "takeaway": "Cùng 40 sự cố lặp lại; dữ liệu liên kết mới giúp rút ngắn MTTR.",
+      "citation": "Thử nghiệm Chaos mô phỏng · 10 lượt/cấu hình · 40 fault injection probes",
+      "key_points": [
+        "C0 (Log rời): 7/40 đạt",
+        "C1 (+Metrics RED): 22/40 đạt",
+        "C2 (Full OTel + SLO): 39/40 đạt"
+      ],
+      "speaker_notes": "So sánh 3 mức độ Observability trên 40 kịch bản tiêm lỗi (latency injection, packet drop, DB lock, retry storm). Nhấn mạnh bước nhảy vọt từ C1 (22/40) lên C2 (39/40)."
+    },
+    {
+      "index": 17,
+      "role": "content",
+      "layout_type": "dark_takeaways_grid",
+      "section": "V",
+      "eyebrow": "PHẦN V · TỔNG KẾT & BÀI HỌC",
+      "title": "Bốn nguyên tắc nào cần nhớ ngay?",
+      "takeaway": "Đừng thu thập mọi thứ mù quáng — hãy thu thập đúng ngữ cảnh.",
+      "key_points": [
+        "Chuẩn hóa bằng OpenTelemetry",
+        "Liên kết bằng ngữ cảnh chung",
+        "Lấy mẫu thông minh ở tầng biên",
+        "Cảnh báo theo SLO, kiểm chứng bằng Chaos"
+      ],
+      "speaker_notes": "Đúc kết 4 bài học trọng tâm để đội ngũ áp dụng từng bước: chuẩn hóa OTel, gắn trace_id đồng nhất, áp dụng Tail Sampling và diễn tập Chaos theo SLO."
+    },
+    {
+      "index": 18,
+      "role": "closing",
+      "layout_type": "hero_cover",
+      "eyebrow": "HỎI & ĐÁP · Q&A",
+      "title": "Cảm ơn đã lắng nghe!",
+      "subtitle": "Bạn có câu hỏi nào không?",
+      "key_points": [],
+      "speaker_notes": "Cảm ơn người tham dự và mời đặt câu hỏi cho hai diễn giả Nguyễn Văn A và Trần Thị B."
+    }
+  ]
+}
