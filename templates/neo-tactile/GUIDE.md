@@ -1,6 +1,6 @@
 # Template Guide: `neo-tactile` (Neo-Tactile Blueprint)
 
-A soft neo-brutalist seminar and technical deck template distilled from a 51-slide engineering seminar deck. It differs structurally from `clean-minimal` across canvas texture, card elevation, chrome, dark-slide cadence, and layout library, while letting you swap palettes independently (`indigo-orange`, `forest-amber`, `charcoal-coral`, or any 7-role palette).
+A soft neo-brutalist seminar and technical deck template distilled from a 51-slide engineering seminar deck. It differs structurally from `clean-minimal` across canvas texture, card elevation, chrome, dark-slide cadence, and layout library, while letting you swap palettes independently (`indigo-orange`, any sibling template preset, or any 7-role palette).
 
 ## 1. Visual Grammar & Chrome Rules
 
@@ -66,8 +66,8 @@ A soft neo-brutalist seminar and technical deck template distilled from a 51-sli
 npx tsx scripts/templates.ts css --plan ./workspace/<slug>/plan.json
 
 # Same neo-tactile layout with a different palette preset (even from another template)
-npx tsx scripts/templates.ts css --template neo-tactile --palette forest-amber
-npx tsx scripts/templates.ts css --template neo-tactile --palette charcoal-coral
+npx tsx scripts/templates.ts css --template neo-tactile --palette strategic-indigo
+npx tsx scripts/templates.ts css --template neo-tactile --palette broadside
 ```
 
 ## 5. Key Markup Snippets

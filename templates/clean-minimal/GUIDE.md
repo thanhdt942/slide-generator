@@ -1,6 +1,6 @@
 # Template Guide: `clean-minimal`
 
-The default flat, high-clarity corporate presentation template. Pair it with any of its 15 built-in curated palette presets (listed in `references/design-system.md`), a sibling template's preset, or any custom 7-role palette.
+The default flat, high-clarity corporate presentation template. Pair it with any of its 5 built-in curated palette presets (listed in `references/design-system.md`), a sibling template's preset, or any custom 7-role palette.
 
 ## 1. Visual & Structural Grammar
 

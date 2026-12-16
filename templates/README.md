@@ -23,7 +23,7 @@ Each directory under `templates/<id>/` defines a complete, self-contained **stru
 npx tsx scripts/templates.ts list
 npx tsx scripts/templates.ts inspect --template neo-tactile
 npx tsx scripts/templates.ts css --plan ./workspace/<slug>/plan.json
-npx tsx scripts/templates.ts css --template neo-tactile --palette forest-amber
+npx tsx scripts/templates.ts css --template neo-tactile --palette strategic-indigo
 npx tsx scripts/templates.ts validate --plan ./workspace/<slug>/plan.json
 ```
 

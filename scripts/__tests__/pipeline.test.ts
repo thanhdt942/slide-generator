@@ -915,9 +915,15 @@ test("templates registry decouples layout style from palette, derives extended r
   const clean = loadTemplate("clean-minimal");
   const tactile = loadTemplate("neo-tactile");
   assert.equal(clean.manifest.layouts.length, 10);
-  assert.equal(clean.manifest.palettes.length, 15);
+  assert.deepEqual(
+    clean.manifest.palettes.map((p) => p.id),
+    ["modern-tech-blue", "strategic-indigo", "cartesian", "broadside", "swiss-modern"]
+  );
   assert.equal(tactile.manifest.layouts.length, 27);
-  assert.equal(tactile.manifest.palettes.length, 3);
+  assert.deepEqual(
+    tactile.manifest.palettes.map((p) => p.id),
+    ["indigo-orange"]
+  );
   assert.notEqual(clean.manifest.grammar.card_style, tactile.manifest.grammar.card_style);
   assert.notEqual(clean.manifest.grammar.canvas_pattern, tactile.manifest.grammar.canvas_pattern);
   assert.notEqual(clean.manifest.chrome.footer_style, tactile.manifest.chrome.footer_style);
@@ -940,10 +946,10 @@ test("templates registry decouples layout style from palette, derives extended r
   // Cross-template palette preset works without errors
   const crossCss = renderTemplateCss({
     templateId: "neo-tactile",
-    palettePresetId: "executive-teal-slate",
+    palettePresetId: "strategic-indigo",
   });
-  assert.ok(crossCss.includes("--sg-primary: #0F766E;"));
-  assert.ok(crossCss.includes("--sg-accent: #F59E0B;"));
+  assert.ok(crossCss.includes("--sg-primary: #4F46E5;"));
+  assert.ok(crossCss.includes("--sg-accent: #10B981;"));
   assert.ok(crossCss.includes(".nt-card"));
 
   // Existing sample_plan.json defaults to clean-minimal and validates cleanly
@@ -1003,14 +1009,20 @@ test("templates registry decouples layout style from palette, derives extended r
     JSON.parse(fs.readFileSync(path.resolve("fixtures/neo_tactile_plan.json"), "utf-8"))
   );
   assert.equal(ntPlan.design_system.palette, undefined);
-  const forestPlanCss = renderCssForPlan({
+  const indigoPlanCss = renderCssForPlan({
     ...ntPlan,
-    design_system: { ...ntPlan.design_system, palette_preset: "forest-amber" },
+    design_system: { ...ntPlan.design_system, palette_preset: "indigo-orange" },
   });
-  assert.ok(forestPlanCss.includes("--sg-dark-ground: #102D22;"));
-  assert.ok(forestPlanCss.includes("--sg-dark-surface: #1F513E;"));
-  assert.ok(forestPlanCss.includes("--sg-accent: #E59017;"));
-  assert.ok(forestPlanCss.includes("--sg-tint-accent: #FDF0D5;"));
+  assert.ok(indigoPlanCss.includes("--sg-dark-ground: #1B144B;"));
+  assert.ok(indigoPlanCss.includes("--sg-dark-surface: #383070;"));
+  assert.ok(indigoPlanCss.includes("--sg-accent: #EE7621;"));
+  assert.ok(indigoPlanCss.includes("--sg-tint-accent: #FDE9D7;"));
+  const broadsidePlanCss = renderCssForPlan({
+    ...ntPlan,
+    design_system: { ...ntPlan.design_system, palette_preset: "broadside" },
+  });
+  assert.ok(broadsidePlanCss.includes("--sg-dark-ground: #111111;"));
+  assert.ok(broadsidePlanCss.includes("--sg-primary: #E85D26;"));
 
   // Partial core override over a preset clears and re-derives dependent extended tints
   const partialOverrideCss = renderCssForPlan({
@@ -1049,14 +1061,14 @@ test("templates registry decouples layout style from palette, derives extended r
     ...samplePlan,
     design_system: {
       ...samplePlan.design_system,
-      palette_preset: "executive-teal-slate",
+      palette_preset: "strategic-indigo",
     },
   });
   assert.ok(allCoreWarnRes.warnings.some((w) => w.code === "PALETTE_OVERRIDES_ALL_CORE_ROLES"));
 
   // CLI helper rejects mutually exclusive --plan with --palette or --template
   assert.throws(
-    () => buildTemplateCssFile({ planPath: "fixtures/neo_tactile_plan.json", palettePresetId: "forest-amber" }),
+    () => buildTemplateCssFile({ planPath: "fixtures/neo_tactile_plan.json", palettePresetId: "strategic-indigo" }),
     CliUsageError
   );
   assert.throws(
@@ -1114,7 +1126,7 @@ test("templates registry decouples layout style from palette, derives extended r
     assert.ok(fs.existsSync(path.join(installTarget, "templates", "clean-minimal", "style.css")));
     assert.ok(fs.existsSync(path.join(installTarget, "templates", "README.md")));
     assert.equal(
-      fs.existsSync(path.join(installTarget, "templates", "signal.html")),
+      fs.existsSync(path.join(installTarget, "templates", "cartesian.html")),
       false,
       "Standalone gallery preview HTML files must not be copied into installed skill bundle"
     );

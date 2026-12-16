@@ -31,62 +31,6 @@
         "semantic_danger": "#D63324",
         "semantic_danger_bg": "#FDE2DF"
       }
-    },
-    {
-      "id": "forest-amber",
-      "name": "Deep Forest & Warm Amber",
-      "palette": {
-        "ground": "#F9FBF9",
-        "surface": "#FFFFFF",
-        "dark_ground": "#102D22",
-        "primary": "#1F513E",
-        "accent": "#E59017",
-        "text_primary": "#102D22",
-        "text_muted": "#4B6358",
-        "ink": "#102D22",
-        "dark_surface": "#1F513E",
-        "dark_text": "#FFFFFF",
-        "dark_muted": "#CDE0D7",
-        "tint_primary": "#E7F1EC",
-        "tint_accent": "#FDF0D5",
-        "tint_accent_strong": "#F7D494",
-        "grid_dot": "#CEDBD4",
-        "border_subtle": "#D9E4DE",
-        "semantic_ok": "#238A42",
-        "semantic_ok_bg": "#D9F2E0",
-        "semantic_warn": "#E59017",
-        "semantic_warn_bg": "#FDF0D5",
-        "semantic_danger": "#C93B2B",
-        "semantic_danger_bg": "#FCE1DE"
-      }
-    },
-    {
-      "id": "charcoal-coral",
-      "name": "Ink Charcoal & Signal Coral",
-      "palette": {
-        "ground": "#FAFAFA",
-        "surface": "#FFFFFF",
-        "dark_ground": "#18181B",
-        "primary": "#3F3F46",
-        "accent": "#F04E45",
-        "text_primary": "#18181B",
-        "text_muted": "#52525B",
-        "ink": "#18181B",
-        "dark_surface": "#2E2E34",
-        "dark_text": "#FFFFFF",
-        "dark_muted": "#D4D4D8",
-        "tint_primary": "#F0F0F3",
-        "tint_accent": "#FDE6E4",
-        "tint_accent_strong": "#F9BCB8",
-        "grid_dot": "#D4D4D8",
-        "border_subtle": "#E4E4E7",
-        "semantic_ok": "#258F4B",
-        "semantic_ok_bg": "#DBF2E3",
-        "semantic_warn": "#D97706",
-        "semantic_warn_bg": "#FEF0D5",
-        "semantic_danger": "#DC2626",
-        "semantic_danger_bg": "#FDE2E2"
-      }
     }
   ],
   "default_fonts": {
