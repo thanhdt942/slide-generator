@@ -25,7 +25,7 @@ A card-free, high-whitespace editorial handbook template built for user research
    - In `ruled_key_value`, use **straight** bold labels (`.fn-kv-label`) without tilt or highlight so the accent never loses emphasis.
 4. **Alternating photo edges:** Never repeat the same full-bleed photo position back-to-back. Cycle across cover full-bleed -> left 45% -> right 45% -> top 42% strip, separated by photo-free typographic slides.
 5. **One dark pause:** Insert one `dark_statement` slide near the midpoint to hold the room on a single core question; avoid consecutive dark slides.
-6. **Clean fallback without photos:** If Stage 2 image fetching fails for a slot, switch `photo_hero_cover` to `.fn-slide--cover-paper`, `split_photo_left` to `ruled_key_value`, `split_photo_right` to `tagged_ruled_list`, and omit `.fn-banner-media` on `banner_photo_closing` (using `.fn-slide--cover-paper` with `.fn-closing-row`).
+6. **Clean fallback without photos:** If Stage 2 image fetching fails for a slot, switch `photo_hero_cover` to `.fn-slide--cover-paper`, `split_photo_left` to `ruled_key_value`, `split_photo_right` to `tagged_ruled_list`, and replace `banner_photo_closing`'s `.fn-slide--bleed` + `.fn-banner-media` + `.fn-banner-body` wrapper with `.fn-slide--cover-paper` containing `.fn-title--closing`, `.fn-closing-row`, and `.fn-credit` (avoiding double padding).
 
 ## 3. Complete Layout Catalog (13 Layouts)
 
@@ -40,8 +40,8 @@ A card-free, high-whitespace editorial handbook template built for user research
 | Statement | `dark_statement` | `interstitial`, `divider`, `content` | `.fn-slide--dark`: top-left `.fn-tag--dark`, giant 2-line `.fn-title--lg.fn-title--dark`, quiet bottom-left `.fn-body-text--dark`. |
 | Comparison | `ruled_key_value` | `content` | Highlighted title + tilted plain subtitle; 3–5 `.fn-row--kv` open-bottom rows: left straight bold `.fn-kv-label`, right `.fn-body-text`. |
 | Opener | `banner_photo_closing` | `closing` | Top `304px` `.fn-banner-media` B&W photo strip; bottom `.fn-banner-body` with highlighted `.fn-title--closing`, left prompt + right `.fn-stamp`, optional `.fn-credit`. |
-| Navigation | `section_divider` | `divider` | `.fn-slide--divider` (light paper or add `.fn-slide--dark`), `.fn-tag` (or `.fn-tag--dark`), `.fn-title--lg`, `.fn-rule-strong--short`, one-line `.fn-lead`. |
-| Grid | `three_col_ruled` | `content` | Bare or highlighted title; 3 open `.fn-col-ruled` columns topped by `1px` rules with tilted tags (highlight only the featured column), `.fn-subhead--sm`, `.fn-body-text`. |
+| Navigation | `section_divider` | `divider` | `.fn-slide--divider` (light paper, or add `.fn-slide--dark` which stays vertically centered and adapts text/rule polarity), `.fn-tag` (or `.fn-tag--dark`), `.fn-title--lg` (`.fn-title--dark`), `.fn-rule-strong--short` (`.fn-rule-strong--dark`), one-line `.fn-lead` (`.fn-lead--dark`). |
+| Grid | `three_col_ruled` | `content` | Bare or highlighted title; `.fn-cols-3` row container holding 3 open `.fn-col-ruled` columns topped by `1px` rules with tilted tags (highlight only the featured column), `.fn-subhead--sm`, `.fn-body-text`. |
 | Data | `big_stat_editorial` | `content` | Highlighted title + optional tilted plain subtitle; 2–3 `.fn-stat-col` columns with `.fn-stat-value`, `.fn-rule-strong`, `.fn-subhead--sm`, `.fn-body-text`. |
 | Data | `ruled_bar_chart` | `content` | Bare title + tilted plain subtitle; 3–6 `.fn-row--bar` rows pairing `.fn-bar-label`, sharp `0px` `.fn-bar-fill` (or `--accent` for the focal bar), and `.fn-bar-value`. |
 

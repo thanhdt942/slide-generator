@@ -19,7 +19,9 @@
         "dark_surface": "#282E26",
         "dark_text": "#F6F6F2",
         "dark_muted": "#C2C6BC",
-        "border_subtle": "#9E9D95"
+        "border_subtle": "#9E9D95",
+        "semantic_warn": "#7C6500",
+        "semantic_warn_bg": "#FEF9C3"
       }
     }
   ],

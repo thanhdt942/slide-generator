@@ -139,7 +139,7 @@ function round2(n: number): number {
 
 function normalizeNodeRotation(rawDeg: number | undefined): number | undefined {
   if (rawDeg === undefined || !Number.isFinite(rawDeg)) return undefined;
-  const normalized = round2(normalizeRotationDeg(rawDeg));
+  const normalized = normalizeRotationDeg(round2(rawDeg));
   return Math.abs(normalized) > ROTATION_EPSILON_DEG ? normalized : undefined;
 }
 
@@ -381,7 +381,7 @@ const BROWSER_MARK_RASTERS_SCRIPT = `(() => {
         const imgStyle = window.getComputedStyle(el);
         if (!imgStyle.filter || imgStyle.filter === "none") continue;
         if (!(el.currentSrc || el.src)) continue;
-        if (el.complete && el.naturalWidth === 0) continue;
+        if (!el.complete || el.naturalWidth === 0) continue;
       }
       let ancestor = el.parentElement;
       let insideAnotherTarget = false;
@@ -596,30 +596,49 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
     return true;
   }
 
-  function getLocalTransformInfo(el, style) {
+  const IDENTITY_MAT = { a: 1, b: 0, c: 0, d: 1, valid: true };
+  const INVALID_MAT = { a: 1, b: 0, c: 0, d: 1, valid: false };
+
+  function composeTransformMatrix(parentMat, el, style) {
+    if (!parentMat.valid) return parentMat;
     if (style.display === "inline" && el.tagName !== "IMG" && el.tagName !== "SVG") {
-      return { angleRad: 0, sx: 1, sy: 1 };
+      return parentMat;
     }
     const raw = style.transform;
-    if (!raw || raw === "none") return { angleRad: 0, sx: 1, sy: 1 };
+    if (!raw || raw === "none") return parentMat;
     try {
       const m = new DOMMatrix(raw);
       if (
+        !m.is2D ||
         !Number.isFinite(m.a) ||
         !Number.isFinite(m.b) ||
         !Number.isFinite(m.c) ||
         !Number.isFinite(m.d)
       ) {
-        return { angleRad: 0, sx: 1, sy: 1 };
+        return INVALID_MAT;
       }
-      const sx = Math.hypot(m.a, m.b) || 1;
-      const sy = Math.hypot(m.c, m.d) || 1;
-      const dot = (m.a * m.c + m.b * m.d) / (sx * sy);
-      if (Math.abs(dot) > 0.05) return { angleRad: 0, sx: 1, sy: 1 };
-      return { angleRad: Math.atan2(m.b, m.a), sx, sy };
+      return {
+        a: parentMat.a * m.a + parentMat.c * m.b,
+        b: parentMat.b * m.a + parentMat.d * m.b,
+        c: parentMat.a * m.c + parentMat.c * m.d,
+        d: parentMat.b * m.c + parentMat.d * m.d,
+        valid: true,
+      };
     } catch {
-      return { angleRad: 0, sx: 1, sy: 1 };
+      return INVALID_MAT;
     }
+  }
+
+  function extractPureRotationRad(mat) {
+    if (!mat.valid) return null;
+    const det = mat.a * mat.d - mat.b * mat.c;
+    if (det <= 0) return null;
+    const sx = Math.hypot(mat.a, mat.b);
+    const sy = Math.hypot(mat.c, mat.d);
+    if (Math.abs(sx - 1) > 0.01 || Math.abs(sy - 1) > 0.01) return null;
+    const dot = (mat.a * mat.c + mat.b * mat.d) / (sx * sy);
+    if (Math.abs(dot) > 0.05) return null;
+    return Math.atan2(mat.b, mat.a);
   }
 
   function normalizeDegSigned(deg) {
@@ -798,18 +817,18 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
     const backgroundImage = slideEl.getAttribute("data-extract-bg-src") || undefined;
     const elements = [];
 
-    function pushTextFromElement(el, style, boxX, boxY, boxW, boxH, angleRad, rotField, sx, sy) {
+    function pushTextFromElement(el, style, boxX, boxY, boxW, boxH, angleRad, rotField) {
       const text = el.innerText.trim();
       if (!text) return;
 
-      const pl = (Number.parseFloat(style.paddingLeft) || 0) * sx;
-      const pr = (Number.parseFloat(style.paddingRight) || 0) * sx;
-      const pt = (Number.parseFloat(style.paddingTop) || 0) * sy;
-      const pb = (Number.parseFloat(style.paddingBottom) || 0) * sy;
-      const bl = (Number.parseFloat(style.borderLeftWidth) || 0) * sx;
-      const br = (Number.parseFloat(style.borderRightWidth) || 0) * sx;
-      const bt = (Number.parseFloat(style.borderTopWidth) || 0) * sy;
-      const bb = (Number.parseFloat(style.borderBottomWidth) || 0) * sy;
+      const pl = Number.parseFloat(style.paddingLeft) || 0;
+      const pr = Number.parseFloat(style.paddingRight) || 0;
+      const pt = Number.parseFloat(style.paddingTop) || 0;
+      const pb = Number.parseFloat(style.paddingBottom) || 0;
+      const bl = Number.parseFloat(style.borderLeftWidth) || 0;
+      const br = Number.parseFloat(style.borderRightWidth) || 0;
+      const bt = Number.parseFloat(style.borderTopWidth) || 0;
+      const bb = Number.parseFloat(style.borderBottomWidth) || 0;
       const fontSizePx = Number.parseFloat(style.fontSize) || 16;
       const italic = style.fontStyle === "italic" || style.fontStyle === "oblique";
       const runs = collectInlineRuns(el, style);
@@ -869,7 +888,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
       }
     }
 
-    function walk(el, parentAngleRad, parentSx, parentSy) {
+    function walk(el, parentMat) {
       if (SKIP_TAGS.has(el.tagName)) return;
 
       const style = window.getComputedStyle(el);
@@ -888,12 +907,11 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
       const rawW = rect.width;
       const rawH = rect.height;
 
-      const localTf = getLocalTransformInfo(el, style);
-      const totalAngleRad = parentAngleRad + localTf.angleRad;
-      const totalSx = parentSx * localTf.sx;
-      const totalSy = parentSy * localTf.sy;
-      const totalAngleDeg = normalizeDegSigned((totalAngleRad * 180) / Math.PI);
-      const isRotated = Math.abs(totalAngleDeg) > 0.05;
+      const totalMat = composeTransformMatrix(parentMat, el, style);
+      const pureAngleRad = extractPureRotationRad(totalMat);
+      const totalAngleDeg =
+        pureAngleRad !== null ? normalizeDegSigned((pureAngleRad * 180) / Math.PI) : 0;
+      const isRotated = Math.abs(totalAngleDeg) > ${ROTATION_EPSILON_DEG};
       const effectiveAngleRad = isRotated ? (totalAngleDeg * Math.PI) / 180 : 0;
       const rotField = isRotated ? { rotation_deg: totalAngleDeg } : {};
 
@@ -905,8 +923,8 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
         const cx = rawX + rawW / 2;
         const cy = rawY + rawH / 2;
         if (el instanceof HTMLElement && el.offsetWidth > 0 && el.offsetHeight > 0) {
-          w = el.offsetWidth * totalSx;
-          h = el.offsetHeight * totalSy;
+          w = el.offsetWidth;
+          h = el.offsetHeight;
         } else {
           const unrot = unrotateAabb(rawW, rawH, effectiveAngleRad);
           w = unrot.w;
@@ -1101,7 +1119,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
       // Priority 5: Text leaf or recurse into children
       if (el instanceof HTMLElement && canCollapseAsTextLeaf(el)) {
         if (!isHiddenSelf) {
-          pushTextFromElement(el, style, x, y, w, h, effectiveAngleRad, rotField, totalSx, totalSy);
+          pushTextFromElement(el, style, x, y, w, h, effectiveAngleRad, rotField);
         }
         return;
       }
@@ -1154,12 +1172,12 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
       }
 
       for (const child of sortPaintOrder(Array.from(el.children))) {
-        walk(child, totalAngleRad, totalSx, totalSy);
+        walk(child, totalMat);
       }
     }
 
     for (const child of sortPaintOrder(Array.from(slideEl.children))) {
-      walk(child, 0, 1, 1);
+      walk(child, IDENTITY_MAT);
     }
 
     slidesOut.push({
@@ -1247,8 +1265,8 @@ export async function extractDom(options: ExtractDomOptions): Promise<LayoutIR> 
       }, sigToPath);
     }
 
-    // Step 1: Identify and rasterize top-level <svg> and [data-rasterize="true"] nodes in isolation
-    // so overlapping HTML labels are never baked into raster PNGs.
+    // Step 1: Identify and rasterize top-level <svg>, CSS-filtered loaded <img>, and
+    // [data-rasterize="true"] nodes in isolation so overlapping HTML labels are never baked in.
     const rasterTargets = (await page.evaluate(BROWSER_MARK_RASTERS_SCRIPT)) as Array<{
       key: string;
       fileName: string;

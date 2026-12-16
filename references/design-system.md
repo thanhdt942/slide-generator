@@ -62,7 +62,7 @@ Any preset ID can be used on **any** template via `design_system.palette_preset`
 
 | Preset | `id` | `ground` | `surface` | `dark_ground` | `primary` | `accent` | `text_primary` | `text_muted` | Best For |
 |---|---|---|---|---|---|---|---|---|---|
-| **Paper & Acid Lime** | `acid-lime` | `#F5F4EE` | `#FFFFFF` | `#1A1E19` | `#2D332B` | `#D8FF3E` | `#141714` | `#52564F` | UX research readouts, field guides, discovery playbooks, editorial talks |
+| **Paper & Acid Lime** | `acid-lime` | `#F5F4EE` | `#FFFFFF` | `#1A1E19` | `#2D332B` | `#D8FF3E` | `#141714` | `#52564F` | UX research readouts, field guides, discovery playbooks, editorial talks (neon `accent` is designed as a background highlighter fill or on-dark ink, not light-ground text) |
 
 #### Tactile Seminar (`neo-tactile`)
 

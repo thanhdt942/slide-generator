@@ -240,7 +240,7 @@ slide-generator/
 ├── references/               # Progressive-disclosure guides (design system, HTML/CSS rules, schemas)
 ├── schemas/                  # Draft 2020-12 JSON Schemas for all 5 pipeline contracts
 ├── scripts/                  # MCP-ready TypeScript CLI scripts & shared libraries (incl. templates.ts)
-│   ├── lib/                  # Zod schemas, template loader, color math, CLI flags, Playwright helper
+│   ├── lib/                  # Zod schemas, template loader, color & geometry math, CLI flags, Playwright helper
 │   └── __tests__/            # Automated unit & end-to-end OOXML pipeline test suite
 ├── fixtures/                 # Sample clean-minimal, 11-slide field-notes, and 14-slide neo-tactile fixtures + overflow deck
 └── docs/paddlr/              # Persistent specifications and implementation plans

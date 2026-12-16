@@ -88,7 +88,7 @@ function normalizeHex(value: string): string {
 }
 
 /**
- * Fill all 22 semantic palette tokens from any 7-role (or partial extended) palette.
+ * Fill all 24 semantic palette tokens from any 7-role (or partial extended) palette.
  * Omitted extended roles are derived deterministically via sRGB mixing so any 7-role
  * palette can drive any template cleanly.
  */
