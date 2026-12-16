@@ -8,6 +8,14 @@ import { cleanHex, cssColorToHex, hexToRgbFloat, mixHex, parseCssColor } from ".
 import { CliUsageError, getFlag, requireFlag } from "../lib/cli.js";
 import { DeckPlanSchema, LayoutIRSchema, type LayoutIR } from "../lib/schemas.js";
 import { fetchAssets, fetchAssetsForPlan } from "../fetch-assets.js";
+import {
+  listTemplates,
+  loadTemplate,
+  renderTemplateCss,
+  resolvePalette,
+  validatePlanAgainstTemplate,
+} from "../lib/templates.js";
+import { buildTemplateCssFile, getTemplatesList, inspectTemplate, validatePlanFile } from "../templates.js";
 import { runQaScreenshot } from "../qa-screenshot.js";
 import { extractDom } from "../extract-dom.js";
 import { PX_TO_IN, PX_TO_PT, compilePptx, compilePptxFromIR } from "../compile-pptx.js";
@@ -393,13 +401,17 @@ test("compileGslides cleans up partial Drive uploads on mid-loop failure and sup
   }
 });
 
-test("all 5 CLI scripts export pure/reusable async functions for MCP integration", () => {
+test("all 6 CLI scripts export pure/reusable functions for MCP integration", () => {
   assert.equal(typeof fetchAssets, "function");
   assert.equal(typeof runQaScreenshot, "function");
   assert.equal(typeof extractDom, "function");
   assert.equal(typeof compilePptx, "function");
   assert.equal(typeof compilePptxFromIR, "function");
   assert.equal(typeof compileGslides, "function");
+  assert.equal(typeof getTemplatesList, "function");
+  assert.equal(typeof inspectTemplate, "function");
+  assert.equal(typeof buildTemplateCssFile, "function");
+  assert.equal(typeof validatePlanFile, "function");
 });
 
 test("schemas/ directory contains valid JSON Schema files and DeckPlanSchema rejects empty plans", () => {
@@ -434,7 +446,7 @@ test("skill suite is authored in English, SKILL.md links resolve, and schema lan
   // Every concrete reference, schema, and script path cited in SKILL.md must exist
   const refPaths = new Set(
     Array.from(
-      skillMd.matchAll(/\b((?:references|schemas|scripts)\/[a-zA-Z0-9._/-]+\.(?:md|json|ts))\b/g)
+      skillMd.matchAll(/\b((?:references|schemas|scripts|templates)\/[a-zA-Z0-9._/-]+\.(?:md|json|ts|css))\b/g)
     ).map((m) => m[1])
   );
   assert.ok(refPaths.size >= 8, `Expected at least 8 skill paths in SKILL.md, found ${refPaths.size}`);
@@ -469,12 +481,26 @@ test("skill suite is authored in English, SKILL.md links resolve, and schema lan
       .filter((entry) => entry.isFile() && (!suffix || entry.name.endsWith(suffix)))
       .map((entry) => path.join(dir, entry.name));
 
+  const listFilesRecursive = (dir: string, suffix?: string): string[] => {
+    const out: string[] = [];
+    for (const entry of fs.readdirSync(path.resolve(dir), { withFileTypes: true })) {
+      const rel = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        out.push(...listFilesRecursive(rel, suffix));
+      } else if (entry.isFile() && (!suffix || entry.name.endsWith(suffix))) {
+        out.push(rel);
+      }
+    }
+    return out;
+  };
+
   const filesToAudit = [
     "SKILL.md",
     "README.md",
     "package.json",
     ...listFiles("references"),
     ...listFiles("schemas"),
+    ...listFilesRecursive("templates"),
     ...listFiles("fixtures"),
     ...listFiles("scripts", ".ts"),
     ...listFiles("scripts/lib", ".ts"),
@@ -779,6 +805,126 @@ test("tactile primitives: cached background, hard box-shadow, dashed border, SVG
     assert.ok(flatReqs.includes('"DASH"'));
     assert.ok(flatReqs.includes('"FIXED_RANGE"'));
     assert.ok(flatReqs.includes('"startIndex":8') && flatReqs.includes('"endIndex":15'));
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("templates registry decouples layout style from palette, derives extended roles, and enforces reveal_group", () => {
+  const summaries = listTemplates();
+  const ids = summaries.map((t) => t.id);
+  assert.deepEqual(ids, ["clean-minimal", "neo-tactile"]);
+
+  const clean = loadTemplate("clean-minimal");
+  const tactile = loadTemplate("neo-tactile");
+  assert.equal(clean.manifest.layouts.length, 10);
+  assert.equal(tactile.manifest.layouts.length, 27);
+  assert.notEqual(clean.manifest.grammar.card_style, tactile.manifest.grammar.card_style);
+  assert.notEqual(clean.manifest.grammar.canvas_pattern, tactile.manifest.grammar.canvas_pattern);
+  assert.notEqual(clean.manifest.chrome.footer_style, tactile.manifest.chrome.footer_style);
+
+  // Any 7-role palette resolves deterministically to all 22 tokens
+  const resolved = resolvePalette({
+    ground: "#FFFFFF",
+    surface: "#FFFFFF",
+    dark_ground: "#0F766E",
+    primary: "#0F766E",
+    accent: "#F59E0B",
+    text_primary: "#111827",
+    text_muted: "#4B5563",
+  });
+  assert.equal(resolved.ink, "#0F766E");
+  assert.match(resolved.grid_dot, /^#[0-9A-F]{6}$/);
+  assert.match(resolved.tint_accent, /^#[0-9A-F]{6}$/);
+  assert.match(resolved.dark_surface, /^#[0-9A-F]{6}$/);
+
+  // Cross-template palette preset works without errors
+  const crossCss = renderTemplateCss({
+    templateId: "neo-tactile",
+    palettePresetId: "executive-teal-slate",
+  });
+  assert.ok(crossCss.includes("--sg-primary: #0F766E;"));
+  assert.ok(crossCss.includes("--sg-accent: #F59E0B;"));
+  assert.ok(crossCss.includes(".nt-card"));
+
+  // Existing sample_plan.json defaults to clean-minimal and validates cleanly
+  const samplePlan = DeckPlanSchema.parse(
+    JSON.parse(fs.readFileSync(path.resolve("fixtures/sample_plan.json"), "utf-8"))
+  );
+  assert.equal(samplePlan.design_system.template, "clean-minimal");
+  assert.equal(validatePlanAgainstTemplate(samplePlan).valid, true);
+
+  // Unknown template, consecutive duplicates, and reveal_group exception
+  assert.equal(
+    validatePlanAgainstTemplate({
+      ...samplePlan,
+      design_system: { ...samplePlan.design_system, template: "does-not-exist" },
+    }).errors[0]?.code,
+    "UNKNOWN_TEMPLATE"
+  );
+
+  const dupPlan = {
+    ...samplePlan,
+    design_system: { ...samplePlan.design_system, template: "neo-tactile" },
+    slides: [
+      { ...samplePlan.slides[0], layout_type: "hero_cover" },
+      { ...samplePlan.slides[1], layout_type: "annotated_diagram_split", reveal_group: "rg1" },
+      { ...samplePlan.slides[2], layout_type: "annotated_diagram_split", reveal_group: "rg1" },
+    ],
+  };
+  assert.equal(validatePlanAgainstTemplate(dupPlan).valid, true);
+
+  const ungroupedDup = {
+    ...dupPlan,
+    slides: dupPlan.slides.map((s) => ({ ...s, reveal_group: undefined })),
+  };
+  assert.ok(
+    validatePlanAgainstTemplate(ungroupedDup).errors.some(
+      (e) => e.code === "CONSECUTIVE_DUPLICATE_LAYOUT"
+    )
+  );
+});
+
+test("neo-tactile 14-slide showcase passes validation, QA, cached-bg extraction, and multi-run newline PPTX compilation", async () => {
+  const planPath = path.resolve("fixtures/neo_tactile_plan.json");
+  const htmlPath = path.resolve("fixtures/neo_tactile_showcase.html");
+  const validation = validatePlanFile(planPath);
+  assert.equal(validation.valid, true, JSON.stringify(validation.errors));
+  assert.equal(validation.template_id, "neo-tactile");
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-nt-showcase-"));
+  try {
+    const qaDir = path.join(tmpRoot, "qa");
+    const rasterDir = path.join(tmpRoot, "raster");
+    const irPath = path.join(tmpRoot, "layout_ir.json");
+    const pptxPath = path.join(tmpRoot, "showcase.pptx");
+
+    const qa = await runQaScreenshot({ htmlPath, outDir: qaDir });
+    assert.equal(qa.total_slides, 14);
+    assert.deepEqual(qa.overflow_slides, []);
+
+    const ir = await extractDom({ htmlPath, outPath: irPath, rasterDir });
+    assert.equal(ir.slides.length, 14);
+    // 10 light dot-grid slides share one cached background_image; 4 dark slides (1,4,12,14) omit it
+    const bgSet = new Set(ir.slides.map((s) => s.background_image).filter(Boolean));
+    assert.equal(bgSet.size, 1);
+    for (const darkIdx of [1, 4, 12, 14]) {
+      assert.equal(ir.slides[darkIdx - 1].background_image, undefined);
+    }
+
+    await compilePptx({ irPath, outPath: pptxPath });
+    const zipEntries = readZipEntries(fs.readFileSync(pptxPath));
+    // Slide 2 regression: trailing text after \n ("from stalling the ") must stay in the same <a:p> as "whole platform"
+    const slide2Xml = zipEntries.get("ppt/slides/slide2.xml")!.toString("utf-8");
+    const between = slide2Xml.match(/from stalling the [\s\S]*?whole platform/);
+    assert.ok(between, "Slide 2 must contain inline highlighted phrase");
+    assert.equal(between[0].includes("</a:p>"), false, "Inline run must not be split across paragraphs");
+
+    // Slide 6 regression: "parse error: " and "null amount" must stay in the same <a:p>
+    const slide6Xml = zipEntries.get("ppt/slides/slide6.xml")!.toString("utf-8");
+    const termBetween = slide6Xml.match(/parse error:[\s\S]*?null amount/);
+    assert.ok(termBetween);
+    assert.equal(termBetween[0].includes("</a:p>"), false);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

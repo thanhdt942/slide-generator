@@ -9,8 +9,9 @@ const USAGE =
 const DEFAULT_TARGET = path.join(".agents", "skills", "slide-generator");
 
 const RUNTIME_FILES = ["SKILL.md", "package.json", "tsconfig.json", ".env.example"] as const;
-const RUNTIME_DIRS = ["references", "schemas"] as const;
+const RUNTIME_DIRS = ["references", "schemas", "templates"] as const;
 const RUNTIME_SCRIPTS = [
+  "templates.ts",
   "fetch-assets.ts",
   "qa-screenshot.ts",
   "extract-dom.ts",

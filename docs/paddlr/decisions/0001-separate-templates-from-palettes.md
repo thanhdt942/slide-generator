@@ -6,7 +6,7 @@
 
 ## Context
 
-Previously `slide-generator` coupled all visual and structural assumptions (flat `1px` borders, solid canvas, no footer navigation, dark ground limited exclusively to cover/closing, and 10 hardcoded layouts) into `references/design-system.md`. Supporting a radically different deck style like the 51-slide AIIC reference deck (dot-grid canvas, zero-blur offset shadows, pill chrome, segmented progress pills, alternating card fills/shadows, dark section dividers and takeaway grids, 26 layout patterns) while keeping color themes independently swappable requires separating structural style from color tokens.
+Previously `slide-generator` coupled all visual and structural assumptions (flat `1px` borders, solid canvas, no footer navigation, dark ground limited exclusively to cover/closing, and 10 hardcoded layouts) into `references/design-system.md`. Supporting a radically different deck style like the 51-slide AIIC reference deck (dot-grid canvas, zero-blur offset shadows, pill chrome, segmented progress pills, alternating card fills/shadows, dark section dividers and takeaway grids, 27 layout patterns) while keeping color themes independently swappable requires separating structural style from color tokens.
 
 ## Decision
 

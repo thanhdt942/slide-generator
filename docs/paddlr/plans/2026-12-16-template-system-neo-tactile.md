@@ -21,7 +21,7 @@ updated_at: "2026-12-16T21:42:00+07:00"
 
 ## 1. Objective & Scope
 
-Analyze the 51-slide reference deck and implement a decoupled, extensible slide template system (`templates/<id>/`) in `slide-generator` where visual grammar, chrome, component stylesheets, and layout catalogs vary independently of color palettes. Ship `clean-minimal` (default) and `neo-tactile` (26 layouts, 3 palettes), a `scripts/templates.ts` CLI/library, and minimal backward-compatible extraction and compiler upgrades so tactile HTML/CSS renders cleanly to editable PowerPoint and Google Slides.
+Analyze the 51-slide reference deck and implement a decoupled, extensible slide template system (`templates/<id>/`) in `slide-generator` where visual grammar, chrome, component stylesheets, and layout catalogs vary independently of color palettes. Ship `clean-minimal` (default) and `neo-tactile` (27 layouts, 3 palettes), a `scripts/templates.ts` CLI/library, and minimal backward-compatible extraction and compiler upgrades so tactile HTML/CSS renders cleanly to editable PowerPoint and Google Slides.
 
 ---
 
@@ -64,7 +64,7 @@ Analyze the 51-slide reference deck and implement a decoupled, extensible slide 
 - **Consumes:** Task 2, Task 3
 - **Produces:** `templates/README.md`, `templates/clean-minimal/{template.json,style.css,GUIDE.md}`, `templates/neo-tactile/{template.json,style.css,GUIDE.md}`
 - [ ] Step 4.1: Author `templates/clean-minimal/` preserving all 3 palettes, 10 layouts, and flat hairline styling.
-- [ ] Step 4.2: Author `templates/neo-tactile/` with 3 palettes (`indigo-orange`, `forest-amber`, `charcoal-coral`), token-driven `style.css` covering the full component kit, and `GUIDE.md` covering all 26 layouts and presentation pacing rules.
+- [ ] Step 4.2: Author `templates/neo-tactile/` with 3 palettes (`indigo-orange`, `forest-amber`, `charcoal-coral`), token-driven `style.css` covering the full component kit, and `GUIDE.md` covering all 27 layouts and presentation pacing rules.
 - [ ] Step 4.3: Author `templates/README.md`, add template registry/CSS/validation tests + recursive `templates/**` English audit, run `npm run typecheck && npm test`, and commit Slice 3+4.
 
 ### Task 5: Update Skill Docs, Installer & Showcase Fixtures
@@ -72,7 +72,7 @@ Analyze the 51-slide reference deck and implement a decoupled, extensible slide 
 - **Produces:** Updated `scripts/install-skill.ts`, `SKILL.md`, `references/{design-system,html-css-rules,schemas}.md`, `README.md`, `fixtures/neo_tactile_plan.json`, `fixtures/neo_tactile_showcase.html`
 - [ ] Step 5.1: Update `scripts/install-skill.ts` to include `templates` dir and `templates.ts` script.
 - [ ] Step 5.2: Update `SKILL.md`, `references/design-system.md`, `references/html-css-rules.md`, `references/schemas.md`, and `README.md`.
-- [ ] Step 5.3: Author `fixtures/neo_tactile_plan.json` and 12-slide `fixtures/neo_tactile_showcase.html` (generated using `scripts/templates.ts css`), extend `pipeline.test.ts` to verify full showcase pipeline, and commit Slice 5.
+- [ ] Step 5.3: Author `fixtures/neo_tactile_plan.json` and 14-slide `fixtures/neo_tactile_showcase.html` (generated using `scripts/templates.ts css`), extend `pipeline.test.ts` to verify full showcase pipeline, and commit Slice 5.
 
 ### Task 6: Real-Surface Verification & Visual Inspection
 - **Consumes:** Task 5

@@ -1,18 +1,18 @@
 # HTML & CSS Rules for Editable Slides
 
-Read this document in **Stage 3** before authoring `deck.html`. Every slide must strictly follow these rules so Playwright extracts exact geometry into `LayoutIR` and compiles cleanly to PowerPoint and Google Slides.
+Read this document in **Stage 3** before authoring `deck.html`. Every slide must follow these rules so Playwright extracts exact geometry into `LayoutIR` and compiles cleanly to PowerPoint and Google Slides.
 
-## 1. Mandatory Slide Frame (`1280x720px`)
+## 1. Mandatory Slide Frame (`1280x720px`) & Template CSS
+
+Generate the active template's resolved `:root` tokens and component classes first, then embed them inside `<style>` in `deck.html`:
+
+```bash
+npx tsx scripts/templates.ts css --plan ./workspace/<slug>/plan.json --out ./workspace/<slug>/template.css
+```
 
 Stack slides vertically inside `<body>`, each wrapped in `<section class="slide-container" data-slide-index="N">`:
 
 ```css
-body {
-  margin: 0;
-  padding: 0;
-  background: #1e293b;
-}
-
 .slide-container {
   width: 1280px;
   height: 720px;
@@ -21,43 +21,56 @@ body {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  padding: 48px 64px;
 }
 ```
 
 - Never alter the `1280px x 720px` dimensions of `.slide-container`.
 - Always set `data-slide-index="1"`, `data-slide-index="2"`, ... matching the order in `plan.json`.
-- Declare an explicit `background-color` directly on each `.slide-container` (or role-specific slide class).
+- Declare an explicit `background-color` directly on each `.slide-container` (or role-specific template class).
 
-## 2. Forbidden CSS Properties & Valid Alternatives
+## 2. Supported Tactile Primitives
+
+The DOM extractor (`scripts/extract-dom.ts`) and both compilers natively preserve:
+
+| CSS Feature | How It Compiles |
+|---|---|
+| **Zero-blur offset `box-shadow`** (e.g. `6px 6px 0 0 #EE7621`) | Emitted as a crisp, flat, editable `shape` node immediately behind the host element in paint order. |
+| **Slide `background-image` patterns** (e.g. dot grid `radial-gradient`, ruled grid) | Rasterized once per unique style signature with descendants hidden and written to `SlideIR.background_image` (locked slide background in PPTX and Google Slides). |
+| **Exact `border-radius` (circles & pills)** | Equal-sided fully rounded boxes emit `ellipse` / `ELLIPSE`; rectangles with `border-radius >= 2px` emit exact clamped `rectRadius` in PowerPoint (including full capsules). |
+| **`dashed` and `dotted` 4-sided borders** | Preserved via `ShapeNode.border_style` (`dashType` in PPTX, `outline.dashStyle` in Google Slides). |
+| **Inline styled `<span>` & `font-style: italic`** | Inline spans differing in `color`, `font-weight`, `font-style`, or `font-family` emit `TextNode.runs` (multi-run PPTX `addText` and Google Slides `FIXED_RANGE` `updateTextStyle`). |
+
+## 3. Forbidden CSS Properties & Valid Alternatives
 
 The properties below **cannot map** to natively editable PowerPoint or Google Slides primitives and are prohibited:
 
 | Forbidden | Reason | Valid Alternative |
 |---|---|---|
-| `backdrop-filter` | No native slide background blur | Solid `surface` fill + `1px solid #E2E8F0` border |
-| `clip-path` | Shape compiler supports rectangles and rounded rectangles | Use `border-radius` or rasterize via `<svg data-rasterize="true">` |
+| Blurred or `inset` `box-shadow` (`blur > 0`) | Soft blur shadows are skipped during extraction | Zero-blur offset `box-shadow: 6px 6px 0 0 var(--sg-ink)` or hairline border |
+| `backdrop-filter` | No native slide background blur | Solid `surface` or tinted fill + border |
+| `clip-path` | Shape compiler supports rectangles, rounded rectangles, and ellipses | Use `border-radius` or rasterize via `<svg data-rasterize="true">` |
 | `transform: rotate(...)`, `skew(...)` | `getBoundingClientRect()` returns the rotated bounding box, breaking coordinates | Keep elements axis-aligned or group into `<svg data-rasterize="true">` |
 | `linear-gradient` on text (`background-clip: text`) | Native text runs only support solid fill colors | Use solid `primary` or `accent` text color |
 | `position: fixed`, `position: sticky` | Breaks slide-relative coordinates | Use Flexbox, CSS Grid, or `position: absolute` scoped inside `.slide-container` |
-| `animation`, `transition`, `@keyframes` | Produces non-deterministic DOM snapshots | Keep layouts completely static |
+| `animation`, `transition`, `@keyframes` | Produces non-deterministic DOM snapshots | Keep layouts static (use `reveal_group` across consecutive slides for step builds) |
 | `<script>` / JavaScript | Dynamic layout scripts do not belong in slide HTML | Author pure static HTML/CSS |
 
-## 3. SVG & Chart Rules
+## 4. SVG & Chart Rules
 
 1. **Column and bar charts (`data_bar_chart`):**
    - Build bars using Flexbox `<div>` elements with explicit `background-color` so each bar compiles into an editable native **Shape**.
-2. **Icons, diagrams, and illustrations using `<svg>`:**
+2. **Icons, curves, Venn diagrams, chevrons, and arrows using `<svg>`:**
    - Add `data-rasterize="true"` to the `<svg>` element (or wrapper to rasterize).
    - **NEVER place `<text>` inside `<svg>`** because text baked into a rasterized PNG is uneditable. Always render text labels with HTML elements (`<span>`, `<p>`, `<div>`) outside the `<svg>`.
+   - `extract-dom.ts` isolates each `<svg>` before taking its transparent screenshot, so HTML labels positioned over an SVG stay editable without being baked into the PNG.
    - Declare explicit `width` and `height` attributes on `<svg>` to lock bounding-box dimensions.
 
-## 4. Typography, Whitespace & DOM Hygiene
+## 5. Typography, Whitespace & DOM Hygiene
 
-- **Minimum font sizes:** `body` >= `18px`, smallest caption/footnote >= `14px`, slide titles `36px–48px`.
-- **Whitespace:** Keep at least **30% open space** per slide; use `gap: 20px–28px` between layout blocks.
+- **Font sizes:** Keep main body copy legible (`16px–20px` typical, `18px+` for `clean-minimal`), slide titles `36px–48px`, and small chrome elements (citations, compact progress pills in `neo-tactile`) within their template stylesheet definitions.
+- **Whitespace:** Follow the active template's `density.min_whitespace_pct` (28%–30%+); leave breathing room (`6px` right/bottom padding inside card rows) for hard offset shadows so shadows stay inside `.slide-container`.
 - **DOM hygiene for `extract-dom.ts`:**
-  - Only apply `background-color` or `border` to elements that should render as shapes (cards, badges, bars, dividers). Avoid redundant backgrounds on invisible layout wrappers.
-  - Use semantic `<table>`, `<thead>`, `<tbody>`, `<tr>`, `<th>`, and `<td>` markup for `structured_table` slides rather than simulating tables with `<div>` grids.
+  - Only apply `background-color`, `border`, or `box-shadow` to elements that should render as shapes. Avoid redundant backgrounds on invisible layout wrappers.
+  - Use semantic `<table>`, `<thead>`, `<tbody>`, `<tr>`, `<th>`, and `<td>` markup for standard grid tables (in `neo-tactile`, card-based bridge tables or pill matrices may also use flex rows when custom circular badges sit between cells).
   - Give every `<img>` explicit `width` and `height` plus `object-fit: cover` or `object-fit: contain`.
   - Never inject visible text or meaningful bullets via CSS pseudo-elements (`::before`, `::after`) because the DOM walker reads real DOM nodes; use real text characters or `<div>` elements instead.

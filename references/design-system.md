@@ -1,32 +1,57 @@
-# Design System & Layout Guide
+# Design System, Templates & Typography Guide
 
 Read this document in **Stage 1** before writing `plan.json`.
 
-## 1. Role-Based Color Palette
+## 1. Templates vs. Color Palettes
 
-Every deck uses **one unified palette** with 7 required semantic roles:
+`slide-generator` separates **structural template** from **color palette** so you can change a deck's entire visual and layout grammar independently of its colors:
 
-| Role (`palette.*`) | Usage Rule | Recommended Values |
-|---|---|---|
-| `ground` | Primary light background for **all content and divider slides** (`content`, `divider`) | `#F8FAFC` or `#FFFFFF` |
-| `surface` | Card fill, elevated panels, and light table containers on `ground` | `#FFFFFF` or `#F1F5F9` |
-| `dark_ground` | Dark background **reserved exclusively for Cover (`cover`) and Closing (`closing`) slides** | `#0F172A` or `#111827` |
-| `primary` | Single primary brand accent (eyebrows, badges, accent bars, table headers) | `#2563EB` / `#0F766E` / `#4F46E5` |
-| `accent` | Secondary highlight for KPIs, metrics, and key emphasis | `#0D9488` / `#F59E0B` / `#E11D48` |
-| `text_primary` | Primary copy on light `ground` (contrast ratio >= 7:1) | `#0F172A` or `#1E293B` |
-| `text_muted` | Supporting text, captions, and data source notes | `#475569` or `#64748B` |
+- **Template (`design_system.template`):** Lives in `templates/<id>/` (`template.json`, `style.css`, `GUIDE.md`). Controls canvas pattern (`solid`, `dot_grid`, `ruled_grid`), card style (`flat_hairline`, `hard_offset`, `borderless_rule`), border/radius/shadow geometry, header/footer chrome, which slide roles use `dark_ground`, density caps, and the available `layout_type` catalog.
+- **Palette (`design_system.palette_preset` + `design_system.palette`):** Controls semantic colors only. Any 7-role palette can drive any template; omitted extended roles are derived automatically via sRGB mixing when `scripts/templates.ts css` runs.
 
-### 3 Curated Palette Presets
+### Shipped Templates
 
-| Preset | `ground` | `surface` | `dark_ground` | `primary` | `accent` | `text_primary` | `text_muted` |
-|---|---|---|---|---|---|---|---|
-| **Modern Tech Blue** | `#F8FAFC` | `#FFFFFF` | `#0F172A` | `#2563EB` | `#0EA5E9` | `#0F172A` | `#475569` |
-| **Executive Teal Slate** | `#FFFFFF` | `#F1F5F9` | `#111827` | `#0F766E` | `#F59E0B` | `#111827` | `#4B5563` |
-| **Strategic Indigo** | `#F8FAFC` | `#FFFFFF` | `#0F172A` | `#4F46E5` | `#10B981` | `#0F172A` | `#475569` |
+| Template (`id`) | Best For | Structural Character | Dark Roles | Layouts | Guide |
+|---|---|---|---|---|---|
+| `clean-minimal` *(default)* | Executive updates, corporate reports, concise pitches | Solid canvas, flat `1px` hairline cards, inline uppercase eyebrow, no footer, action-statement titles | `cover`, `closing` | 10 | `templates/clean-minimal/GUIDE.md` |
+| `neo-tactile` | Technical seminars, workshops, architecture & research decks | `24px` dot-grid canvas, `2.5px` ink borders, `6px` hard offset shadows, alternating fill/shadow rhythm, pill eyebrows, segmented progress strip, takeaway banners, question-led titles | `cover`, `divider`, `interstitial`, `closing` (+ `dark_takeaways_grid`) | 27 | `templates/neo-tactile/GUIDE.md` |
 
-> On `cover` and `closing` slides using `dark_ground`, switch primary text to `#F8FAFC` and muted text to `#CBD5E1` or `#94A3B8`.
+Inspect all installed templates (including custom ones added under `templates/`) with:
 
-## 2. Curated Google Fonts (English & Multilingual Support)
+```bash
+npx tsx scripts/templates.ts list
+```
+
+## 2. Role-Based Color Palette
+
+Every deck specifies **7 required core roles** in `design_system.palette` (preserving compatibility across all templates):
+
+| Role (`palette.*`) | Usage Rule |
+|---|---|
+| `ground` | Primary light background for light content slides (and `divider` / `sub_divider` when not in `chrome.dark_roles`) |
+| `surface` | Card fill, elevated panels, and light table containers on `ground` |
+| `dark_ground` | Dark background used for slide roles listed in the active template's `chrome.dark_roles` |
+| `primary` | Primary structural brand accent (eyebrows, headers, bars, secondary dark surface base) |
+| `accent` | Secondary vivid highlight (KPIs, active progress pill, emphasis spans, alternating shadows) |
+| `text_primary` | Primary copy on light `ground` (contrast ratio >= 7:1) |
+| `text_muted` | Supporting text, captions, and data source notes |
+
+Templates such as `neo-tactile` also accept optional extended roles (`ink`, `dark_surface`, `dark_text`, `dark_muted`, `tint_primary`, `tint_accent`, `tint_accent_strong`, `grid_dot`, `border_subtle`, `semantic_ok`, `semantic_ok_bg`, `semantic_warn`, `semantic_warn_bg`, `semantic_danger`, `semantic_danger_bg`). When omitted, `resolvePalette()` derives them deterministically from the 7 core roles.
+
+### Curated Palette Presets (Cross-Template)
+
+Any preset ID can be used on **any** template via `design_system.palette_preset` or `--palette <id>`:
+
+| Preset (`id`) | Default Template | `ground` | `dark_ground` | `primary` | `accent` |
+|---|---|---|---|---|---|
+| `modern-tech-blue` | `clean-minimal` | `#F8FAFC` | `#0F172A` | `#2563EB` | `#0EA5E9` |
+| `executive-teal-slate` | `clean-minimal` | `#FFFFFF` | `#111827` | `#0F766E` | `#F59E0B` |
+| `strategic-indigo` | `clean-minimal` | `#F8FAFC` | `#0F172A` | `#4F46E5` | `#10B981` |
+| `indigo-orange` | `neo-tactile` | `#FAF9FC` | `#1B144B` | `#383070` | `#EE7621` |
+| `forest-amber` | `neo-tactile` | `#F9FBF9` | `#102D22` | `#1F513E` | `#E59017` |
+| `charcoal-coral` | `neo-tactile` | `#FAFAFA` | `#18181B` | `#3F3F46` | `#F04E45` |
+
+## 3. Curated Google Fonts (English & Multilingual Support)
 
 Select from the verified Google Fonts below (maximum **2 primary font families** per deck, optionally paired with `JetBrains Mono` for metrics or code):
 
@@ -34,42 +59,26 @@ Select from the verified Google Fonts below (maximum **2 primary font families**
 |---|---|---|---|
 | `Inter` | Neo-Grotesque Sans | Latin + Vietnamese | English decks, data tables, UI copy, crisp minimalist body text |
 | `Be Vietnam Pro` | Geometric Sans | Latin + Vietnamese | Vietnamese and bilingual (Vietnamese-English) headings and body text |
-| `Montserrat` | Geometric Sans | Latin + Vietnamese | Bold, authoritative headings for executive and pitch decks |
+| `Montserrat` | Geometric Sans | Latin + Vietnamese | Bold, authoritative geometric headings and seminar decks (`neo-tactile` default) |
 | `Manrope` | Modern Sans | Latin + Vietnamese | Refined, contemporary product and design presentations |
 | `Plus Jakarta Sans` | Humanist Sans | Latin + Vietnamese | Startup, SaaS, and product launch slide titles |
 | `Roboto` | Grotesque Sans | Latin + Vietnamese | Dense technical reports and structured operational updates |
 | `Merriweather` | Serif | Latin + Vietnamese | Pull quotes (`quote_callout`), editorial, and strategy narratives |
 | `Poppins` | Geometric Sans | Latin (no Vietnamese) | Friendly, modern Latin/English display headings (avoid for Vietnamese body text) |
-| `JetBrains Mono` | Monospace | Latin + Vietnamese | Code snippets, technical specs, and tabular metrics |
+| `JetBrains Mono` | Monospace | Latin + Vietnamese | Code snippets, terminal blocks, technical specs, and tabular metrics |
 
 ### Recommended Font Pairings
 
-- **Minimalist / International (Default for English):** Heading `Inter` (Bold) + Body `Inter` (Regular) + Mono `JetBrains Mono`
+- **Minimalist / International (`clean-minimal` default):** Heading `Inter` (Bold) + Body `Inter` (Regular) + Mono `JetBrains Mono`
+- **Tactile Seminar / Bilingual (`neo-tactile` default):** Heading `Montserrat` (ExtraBold/Bold) + Body `Montserrat` (Medium/Regular) + Mono `JetBrains Mono`
 - **Modern / Bilingual (Vietnamese-English):** Heading `Be Vietnam Pro` (Bold) + Body `Be Vietnam Pro` (Regular) or `Inter` + Mono `JetBrains Mono`
-- **Executive / Pitch:** Heading `Montserrat` (SemiBold/Bold) + Body `Inter` (Regular) + Mono `JetBrains Mono`
 - **Refined / Product:** Heading `Manrope` or `Plus Jakarta Sans` + Body `Inter` (or `Be Vietnam Pro` for Vietnamese) + Mono `JetBrains Mono`
 - **Friendly Display (English Headings):** Heading `Poppins` (SemiBold) + Body `Inter` (or `Be Vietnam Pro` for Vietnamese body)
 - **Editorial / Strategy Report:** Heading `Merriweather` + Body `Roboto` + Mono `JetBrains Mono`
 
-## 3. 10 Standard Layouts (`layout_type`)
+## 4. Layouts & Content Density
 
-**Required rule:** Never repeat the same `layout_type` on two consecutive slides.
+Layouts are owned by each template rather than shared globally. Read `templates/<id>/GUIDE.md` (or run `npx tsx scripts/templates.ts inspect --template <id>`) after choosing your template:
 
-| `layout_type` | Role (`role`) | Structure & Purpose |
-|---|---|---|
-| `hero_cover` | `cover`, `closing` | `dark_ground` canvas, topic badge, `44–48px` title, subtitle, and presenter/date footer metadata. |
-| `section_divider` | `divider` | Oversized section number, `primary` accent rule, clear section title, and at most one short lead-in line. |
-| `split_image_text` | `content` | Two-column split (50/50 or 55/45): verified image or `data-rasterize="true"` SVG on one side, 3–4 key points on the other. |
-| `three_card_grid` | `content` | Three equal `surface` cards in a row with subtle `#E2E8F0` borders; each holds a stat/label, short heading, and 1–2 lines of copy. |
-| `two_col_comparison` | `content` | Two side-by-side comparison columns (Before/After, Option A/B, Pros/Cons) distinguished by top accent bars. |
-| `big_stat_highlight` | `content` | 1–3 oversized KPI metrics (`48–64px` in `accent`/`primary`) paired with crisp labels and impact commentary. |
-| `horizontal_timeline` | `content` | 3–5 chronological milestones connected by a horizontal `div` track, each with a date/phase badge and brief deliverable. |
-| `data_bar_chart` | `content` | Horizontal or vertical bar chart built with styled Flexbox `<div>` bars so every bar compiles to an editable native shape. |
-| `structured_table` | `content` | Semantic `<table>` (max 5 columns x 6 rows), `primary` header row with white text, alternating `#FFFFFF` / `#F8FAFC` body rows. |
-| `quote_callout` | `content` | Highlighted quote block with a left accent rule (`border-left: 6px solid primary`), `Merriweather` `26–32px` text, and clear attribution. |
-
-## 4. Content Density Rules
-
-- Write every slide title as an **Action Title** (state the key takeaway), **10 words max**.
-- Keep each `content` slide to **40–50 words max** (excluding axis labels or compact numeric table cells).
-- Preserve at least **30% open whitespace** across the `1280x720px` canvas.
+- `clean-minimal` keeps content slides to 40–50 words, 10-word action titles, 30%+ whitespace, and strictly forbids consecutive identical `layout_type`.
+- `neo-tactile` favors question-led titles (5–12 words), phrase-level bullets (2–6 words), bottom takeaway banners, and allows consecutive identical `layout_type` **only** for progressive-reveal diagrams sharing `reveal_group`.

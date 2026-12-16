@@ -13,7 +13,7 @@
 This change:
 1. Captures the complete visual style, component catalog, and presentation grammar of the 51-slide reference deck (*Securing Autonomous AI Agents*, AIIC, 12/2026).
 2. Introduces a first-class, directory-based template system (`templates/<id>/`) where **template** (visual grammar, chrome, layout catalog, component stylesheet, and narrative pacing) is decoupled from **palette** (color theme).
-3. Ships two templates: `clean-minimal` (preserving the existing default style and 10 layouts) and `neo-tactile` (derived from the 51-slide reference deck, with 26 layouts and 3 swappable palette presets).
+3. Ships two templates: `clean-minimal` (preserving the existing default style and 10 layouts) and `neo-tactile` (derived from the 51-slide reference deck, with 27 layouts and 3 swappable palette presets).
 4. Extends the extraction and compilation pipeline minimally so tactile primitives (zero-blur hard offset shadows, cached canvas dot-grid/ruled patterns, exact pill/ellipse corner radii, dashed/dotted borders, italic text, inline styled text runs, and overlap-safe SVG rasterization) export cleanly to editable PowerPoint (`.pptx`) and Google Slides.
 
 ## 2. Reference Deck Analysis (51 Slides — *Securing Autonomous AI Agents*)
@@ -102,10 +102,10 @@ Because `pauseOnAmbiguity` is `false` (default):
 - `scripts/extract-dom.ts`: Cached slide `background-image` pattern rasterization (with children hidden), zero-blur hard offset `box-shadow` materialization as native `shape` nodes, `dashed`/`dotted` border style extraction, `italic` and inline `runs` extraction, and overlap-safe `<svg>` / `[data-rasterize="true"]` isolation so overlaid HTML labels are never baked into raster PNGs.
 - `scripts/compile-pptx.ts`: `slide.background` image support, exact `rectRadius` in inches (`min(r, min(w,h)/2) * PX_TO_IN`), `ellipse` detection for circles, `dashType` mapping, `italic` and multi-run `addText` rendering.
 - `scripts/compile-gslides.ts`: `background_image` upload/cleanup and `stretchedPictureFill`, `ELLIPSE` shape detection, `outline.dashStyle`, `italic`, and `FIXED_RANGE` inline run styling.
-- `templates/README.md`, `templates/clean-minimal/{template.json,style.css,GUIDE.md}`, `templates/neo-tactile/{template.json,style.css,GUIDE.md}` (3 palette presets: `indigo-orange`, `forest-amber`, `charcoal-coral`; 26 distinct layouts covering all 51 reference slides).
+- `templates/README.md`, `templates/clean-minimal/{template.json,style.css,GUIDE.md}`, `templates/neo-tactile/{template.json,style.css,GUIDE.md}` (3 palette presets: `indigo-orange`, `forest-amber`, `charcoal-coral`; 27 distinct layouts covering all 51 reference slides).
 - `scripts/install-skill.ts` & `package.json`: Bundle `templates/` and `templates.ts` into installed skill target; add `"templates"` npm script.
 - `SKILL.md`, `references/{design-system,html-css-rules,schemas}.md`, `README.md`: Document template-vs-palette workflow, updated CSS/IR capabilities, and CLI usage.
-- `fixtures/neo_tactile_plan.json` & `fixtures/neo_tactile_showcase.html`: Reusable 12-slide showcase deck (generic engineering topic) exercising `neo-tactile` layouts, components, and all new compiler features.
+- `fixtures/neo_tactile_plan.json` & `fixtures/neo_tactile_showcase.html`: Reusable 14-slide showcase deck (generic engineering topic) exercising `neo-tactile` layouts, components, and all new compiler features.
 - `scripts/__tests__/pipeline.test.ts`: Unit and end-to-end tests for template loading/validation, palette resolution/mixing, `box-shadow` extraction, cached background rasterization, overlap-safe SVG isolation, dashed borders, pill/ellipse PPTX geometry, `italic` + inline `runs` (PPTX & Google Slides), `neo_tactile_showcase.html` full pipeline, and recursive zero-Vietnamese audit including `templates/`.
 
 ### Out of Scope
