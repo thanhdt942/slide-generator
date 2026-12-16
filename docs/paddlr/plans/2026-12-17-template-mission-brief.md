@@ -55,8 +55,8 @@ Analyze the 9-slide *Go-to-Market Plan* reference deck and ship `templates/missi
 ### Task 3: Author `mission-brief` Template Package
 - **Consumes:** Task 2
 - **Produces:** `templates/mission-brief/{template.json,style.css,GUIDE.md}` (1 palette `midnight-signal`, 15 components, 13 layouts)
-- [ ] Step 3.1: Write `templates/mission-brief/template.json`, token-driven `style.css` (`mb-*` classes, zero hardcoded hex colors inside `.slide-container`), and `GUIDE.md` (grammar, cadence, 13-layout catalog, copy-ready HTML and token-colored SVG recipes).
-- [ ] Step 3.2: Extend `pipeline.test.ts` with `mission-brief` registry, 4-template distinct `card_style`/`header_style`, 8-preset WCAG contrast, `semantic_warn` contrast, no-hardcoded-hex, and cross-palette CSS checks; run `npm run typecheck && npm test` and `scripts/templates.ts` CLI checks; commit Slice 3.
+- [x] Step 3.1: Write `templates/mission-brief/template.json`, token-driven `style.css` (`mb-*` classes, zero hardcoded hex colors inside `.slide-container`), and `GUIDE.md` (grammar, cadence, 13-layout catalog, copy-ready HTML and token-colored SVG recipes).
+- [x] Step 3.2: Extend `pipeline.test.ts` with `mission-brief` registry, 4-template distinct `card_style`/`header_style`, 8-preset WCAG contrast, `semantic_warn` contrast, no-hardcoded-hex, and cross-palette CSS checks; run `npm run typecheck && npm test` and `scripts/templates.ts` CLI checks; commit Slice 3.
 
 ### Task 4: Showcase Fixture, Previews & Documentation
 - **Consumes:** Task 3

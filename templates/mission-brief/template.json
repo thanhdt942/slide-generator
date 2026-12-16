@@ -1,0 +1,224 @@
+{
+  "id": "mission-brief",
+  "name": "Mission Brief",
+  "description": "Photo-free Swiss-technical operational brief template pairing flat borderless 0px tonal blocks, a full-width dark top rail, hairline-ruled metadata footers, surgical rectangular signal bars, dark bookends, and token-colored radial-gauge SVG instrumentation.",
+  "default_palette_id": "midnight-signal",
+  "palettes": [
+    {
+      "id": "midnight-signal",
+      "name": "Midnight & Signal Orange",
+      "palette": {
+        "ground": "#F4F6FA",
+        "surface": "#FFFFFF",
+        "dark_ground": "#0E1626",
+        "primary": "#1E3A63",
+        "accent": "#E84B1C",
+        "text_primary": "#0E1626",
+        "text_muted": "#4A586E",
+        "ink": "#0E1626",
+        "dark_surface": "#1B263B",
+        "dark_text": "#F8FAFC",
+        "dark_muted": "#C5D0E0",
+        "tint_primary": "#DFE8F6",
+        "border_subtle": "#D6DFEC",
+        "semantic_warn": "#B4340E",
+        "semantic_warn_bg": "#FDE7DF"
+      }
+    }
+  ],
+  "default_fonts": {
+    "heading": "Be Vietnam Pro",
+    "body": "Be Vietnam Pro",
+    "mono": "JetBrains Mono"
+  },
+  "grammar": {
+    "canvas_pattern": "solid",
+    "card_style": "tonal_block",
+    "border_width_px": 0,
+    "shadow_offset_px": { "x": 0, "y": 0 },
+    "alternating_rhythm": "none",
+    "radius": {
+      "card_px": 0,
+      "badge_px": 0,
+      "pill_px": 0
+    }
+  },
+  "chrome": {
+    "header_style": "editorial_bar",
+    "title_style": "action_statement",
+    "footer_style": "minimal_counter",
+    "brand_slot": "bottom_left",
+    "dark_roles": ["cover", "closing"],
+    "decorative_motif": "radial_gauge",
+    "sub_section_nav": "none",
+    "takeaway_banner": "none"
+  },
+  "density": {
+    "title_max_words": 9,
+    "content_max_words": 55,
+    "min_whitespace_pct": 35,
+    "allow_consecutive_layout_for_reveal": false
+  },
+  "components": [
+    { "id": "top_rail", "name": "Top Rail", "role": "Full-width 14px solid dark_ground stripe pinned to the top edge of light content slides", "css_class": "mb-top-rail" },
+    { "id": "slide_title", "name": "Slide Title", "role": "Bold tight-tracked bare headline positioned directly beneath the top rail", "css_class": "mb-title" },
+    { "id": "section_kicker", "name": "Section Kicker", "role": "Small uppercase bold muted label for chart subtitles, matrix axes, and dark-slide metadata", "css_class": "mb-kicker" },
+    { "id": "footer_bar", "name": "Footer Bar", "role": "Top-hairline footer combining uppercase slash-separated metadata on the left and a bold slide counter on the right", "css_class": "mb-footer" },
+    { "id": "signal_bar_h", "name": "Horizontal Signal Bar", "role": "Sharp 0px horizontal accent bar anchoring the cover brand slot, dividers, or featured matrix cells", "css_class": "mb-signal-h" },
+    { "id": "signal_bar_v", "name": "Vertical Signal Bar", "role": "Tall sharp 0px vertical accent bar marking decision gates and two-column signal headers", "css_class": "mb-signal-v" },
+    { "id": "anchor_block", "name": "Dark Anchor Block", "role": "Solid borderless dark_ground 0px-radius panel for thesis statements, objectives, or focal columns", "css_class": "mb-anchor" },
+    { "id": "tonal_panel", "name": "Tonal Panel", "role": "Solid borderless tint_primary 0px-radius panel for KPI spotlights, tiles, and grid columns", "css_class": "mb-panel" },
+    { "id": "kpi_callout", "name": "KPI Callout", "role": "Unboxed oversized numeral (ink or accent) paired with a concise label", "css_class": "mb-kpi" },
+    { "id": "criteria_block", "name": "Criteria Block", "role": "Stacked unboxed bold subheading and concise body copy without bullets or borders", "css_class": "mb-criteria" },
+    { "id": "zebra_table", "name": "Zebra Table", "role": "Borderless semantic HTML table with dark header, bold first column, custom column widths, and alternating tinted rows", "css_class": "mb-table" },
+    { "id": "matrix_cell", "name": "Matrix Cell", "role": "Flat 0px-radius 2x2 positioning quadrant (pale tonal default or dark featured cell topped by a horizontal signal bar)", "css_class": "mb-matrix-cell" },
+    { "id": "dial_gauge", "name": "Radial Dial Gauge", "role": "Token-colored inline SVG instrument (orbital arc, radar sweep, quarter-pie milestone, or bracketed checkmark seal) with zero SVG text", "css_class": "mb-dial" },
+    { "id": "grouped_bar_chart", "name": "Grouped Bar Chart", "role": "Flush-paired sharp 0px native Flexbox vertical columns over horizontal gridlines with square-swatch legend and value labels", "css_class": "mb-chart" },
+    { "id": "decision_gate", "name": "Decision Gate Row", "role": "Horizontal closing row pairing a vertical signal bar, fixed-width uppercase status label (HOLD/GO), and criteria copy", "css_class": "mb-gate" }
+  ],
+  "layouts": [
+    {
+      "id": "orbital_cover",
+      "name": "Orbital Dial Cover",
+      "roles": ["cover"],
+      "category": "opener",
+      "composition": "Solid dark_ground canvas; left horizontal signal bar + uppercase brand, giant 2-4 line stacked title, muted bottom subtitle; right edge-bleed inline SVG orbital dial strictly bounded within the 1280x720 frame",
+      "summary": "High-contrast operational opener pairing bold stacked typography with a geometric trajectory dial.",
+      "components": ["signal_bar_h", "slide_title", "dial_gauge"],
+      "supports_dark": true,
+      "progressive_reveal": false
+    },
+    {
+      "id": "anchor_kpi_stack",
+      "name": "Dark Anchor & KPI Stack",
+      "roles": ["content"],
+      "category": "data",
+      "composition": "Top rail + bare title + footer; 45/55 split: left tall solid dark anchor block (bold thesis + supporting copy); right 3 stacked unboxed KPI callouts with the bottom-line metric highlighted in accent",
+      "summary": "Pairs one crisp strategic thesis with three headline numbers without surrounding cards.",
+      "components": ["top_rail", "slide_title", "anchor_block", "kpi_callout", "footer_bar"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "criteria_dial_split",
+      "name": "Criteria List & Radar Dial",
+      "roles": ["content"],
+      "category": "diagram",
+      "composition": "Top rail + bare title + footer; 54/46 split: left 3 stacked unboxed criteria blocks (bold subhead + 2-line copy, zero bullets); right centered radial radar-sweep target dial SVG",
+      "summary": "Defines qualification rules, targeting criteria, or scope beside a radial target motif.",
+      "components": ["top_rail", "slide_title", "criteria_block", "dial_gauge", "footer_bar"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "zebra_table",
+      "name": "Borderless Zebra Table",
+      "roles": ["content"],
+      "category": "reference",
+      "composition": "Top rail + bare title + footer; full-width borderless semantic HTML table with dark header row, bold first column, colgroup column widths, and alternating ground and tint_primary bands",
+      "summary": "Presents audience messaging matrices, checklists, or ownership tables as native borderless editable tables.",
+      "components": ["top_rail", "slide_title", "zebra_table", "footer_bar"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "positioning_matrix_2x2",
+      "name": "2x2 Tonal Positioning Matrix",
+      "roles": ["content"],
+      "category": "comparison",
+      "composition": "Top rail + bare title + footer; 2x2 grid with uppercase column axis labels, bold row axis labels, 3 pale tonal quadrants, and 1 featured dark quadrant topped by a full-width horizontal signal bar",
+      "summary": "Highlights one winning position across two operational dimensions without border clutter.",
+      "components": ["top_rail", "slide_title", "section_kicker", "signal_bar_h", "matrix_cell", "footer_bar"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "dial_timeline",
+      "name": "Progressive Dial Timeline",
+      "roles": ["content"],
+      "category": "process",
+      "composition": "Top rail + bare title + 1-line intro + footer; 4 horizontal progressive quarter-pie radial dials (25/50/75/100%) joined by a dark connector bar, over left-aligned milestone headings, muted bold dates, and descriptions",
+      "summary": "Maps a 4-stage countdown or launch schedule using radial completion gauges.",
+      "components": ["top_rail", "slide_title", "dial_gauge", "footer_bar"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "grouped_bar_spotlight",
+      "name": "Grouped Bar Chart & Spotlight",
+      "roles": ["content"],
+      "category": "data",
+      "composition": "Top rail + bare title + footer; 62/38 split: left uppercase kicker, centered square-swatch legend, flush-paired vertical Flexbox column chart over horizontal gridlines; right tall pale tonal KPI spotlight panel",
+      "summary": "Connects period-over-period conversion bars to one headline summary metric and formula.",
+      "components": ["top_rail", "slide_title", "section_kicker", "grouped_bar_chart", "tonal_panel", "kpi_callout", "footer_bar"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "decision_gate_closing",
+      "name": "Decision Gate Closing",
+      "roles": ["closing"],
+      "category": "opener",
+      "composition": "Solid dark_ground canvas; 56/44 split: left uppercase slash-separated kicker, giant 2-line title, 2 stacked HOLD/GO decision-gate rows with tall vertical signal bars, optional quiet credit; right tick-ringed bracketed checkmark seal SVG",
+      "summary": "Closes on concrete go/no-go review criteria rather than a generic thank-you slide.",
+      "components": ["section_kicker", "slide_title", "signal_bar_v", "decision_gate", "dial_gauge"],
+      "supports_dark": true,
+      "progressive_reveal": false
+    },
+    {
+      "id": "section_divider",
+      "name": "Signal Section Divider",
+      "roles": ["divider"],
+      "category": "navigation",
+      "composition": "Light ground with top rail (or add .mb-slide--dark for a dark anchor divider), horizontal signal bar + section index, large bold stacked title, and single-line focus prompt",
+      "summary": "Clean typographic pause separating major phases in longer operational decks.",
+      "components": ["top_rail", "signal_bar_h", "slide_title", "footer_bar"],
+      "supports_dark": true,
+      "progressive_reveal": false
+    },
+    {
+      "id": "agenda_rail",
+      "name": "Anchor & Numbered Agenda",
+      "roles": ["content"],
+      "category": "navigation",
+      "composition": "Top rail + bare title + footer; left dark anchor block with signal bar and deck objective; right 4-5 alternating sharp ground/tint rows pairing tabular indices (01-05), section titles, and timing or owners",
+      "summary": "Orients the room with one objective panel beside a zebra-banded outline.",
+      "components": ["top_rail", "slide_title", "anchor_block", "signal_bar_h", "tonal_panel", "footer_bar"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "three_col_tonal",
+      "name": "Three-Column Tonal Grid",
+      "roles": ["content"],
+      "category": "grid",
+      "composition": "Top rail + bare title + footer; three equal borderless 0px-radius columns (two pale tonal panels and one optional focal dark anchor column topped by a full-width horizontal signal bar)",
+      "summary": "Displays three parallel pillars, workstreams, or priorities while spotlighting one focal column.",
+      "components": ["top_rail", "slide_title", "section_kicker", "signal_bar_h", "tonal_panel", "anchor_block", "footer_bar"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "two_col_signal",
+      "name": "Two-Column Signal Split",
+      "roles": ["content"],
+      "category": "comparison",
+      "composition": "Top rail + bare title + footer; two equal columns contrasting two tracks (e.g., baseline vs. target or risk vs. control), each led by a vertical signal bar header and stacked unboxed criteria blocks",
+      "summary": "Compares two operational tracks cleanly without boxes or pill badges.",
+      "components": ["top_rail", "slide_title", "signal_bar_v", "criteria_block", "footer_bar"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "kpi_band_summary",
+      "name": "KPI Band & Anchor Strip",
+      "roles": ["content"],
+      "category": "data",
+      "composition": "Top rail + bare title + footer; top row of 3-4 flat tonal KPI tiles (optional dark focal tile with top accent stripe) above a full-width horizontal dark anchor takeaway strip",
+      "summary": "Summarizes a balanced scorecard of 3-4 metrics paired with one bottom-line operational call.",
+      "components": ["top_rail", "slide_title", "signal_bar_h", "tonal_panel", "anchor_block", "kpi_callout", "footer_bar"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    }
+  ]
+}
