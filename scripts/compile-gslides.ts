@@ -436,14 +436,68 @@ function buildElementRequests(
       });
 
       if (el.col_widths_px && el.col_widths_px.length === el.cols) {
-        el.col_widths_px.forEach((cw, colIdx) => {
+        // Scale proportionally to el.w and iteratively rebalance unlocked columns after applying
+        // the 32 pt minimum so narrow columns do not widen the table past el.w when budget allows.
+        const totalEmu = Math.max(0, pxToEmu(el.w));
+        const rawSum = el.col_widths_px.reduce((acc, v) => acc + v, 0);
+        const colWidthsEmu = new Array<number>(el.cols).fill(MIN_GSLIDES_COL_WIDTH_EMU);
+        if (rawSum > 0 && totalEmu > el.cols * MIN_GSLIDES_COL_WIDTH_EMU) {
+          const locked = new Array<boolean>(el.cols).fill(false);
+          let remainingEmu = totalEmu;
+          let unlockedRawSum = rawSum;
+          let changed = true;
+          while (changed && unlockedRawSum > 0) {
+            changed = false;
+            for (let i = 0; i < el.cols; i++) {
+              if (locked[i]) continue;
+              const share = (el.col_widths_px[i] / unlockedRawSum) * remainingEmu;
+              if (share <= MIN_GSLIDES_COL_WIDTH_EMU) {
+                locked[i] = true;
+                colWidthsEmu[i] = MIN_GSLIDES_COL_WIDTH_EMU;
+                remainingEmu -= MIN_GSLIDES_COL_WIDTH_EMU;
+                unlockedRawSum -= el.col_widths_px[i];
+                changed = true;
+              }
+            }
+          }
+          const unlockedIndices: number[] = [];
+          for (let i = 0; i < el.cols; i++) {
+            if (!locked[i]) unlockedIndices.push(i);
+          }
+          if (unlockedIndices.length > 0 && unlockedRawSum > 0) {
+            let assigned = 0;
+            for (let u = 0; u < unlockedIndices.length; u++) {
+              const idx = unlockedIndices[u];
+              const width =
+                u === unlockedIndices.length - 1
+                  ? Math.max(MIN_GSLIDES_COL_WIDTH_EMU, remainingEmu - assigned)
+                  : Math.max(
+                      MIN_GSLIDES_COL_WIDTH_EMU,
+                      Math.min(
+                        remainingEmu -
+                          assigned -
+                          (unlockedIndices.length - 1 - u) * MIN_GSLIDES_COL_WIDTH_EMU,
+                        Math.round((el.col_widths_px[idx] / unlockedRawSum) * remainingEmu)
+                      )
+                    );
+              colWidthsEmu[idx] = width;
+              assigned += width;
+            }
+          }
+        } else if (rawSum <= 0 || totalEmu <= 0) {
+          el.col_widths_px.forEach((cw, i) => {
+            colWidthsEmu[i] = Math.max(MIN_GSLIDES_COL_WIDTH_EMU, pxToEmu(cw));
+          });
+        }
+
+        colWidthsEmu.forEach((widthEmu, colIdx) => {
           requests.push({
             updateTableColumnProperties: {
               objectId,
               columnIndices: [colIdx],
               tableColumnProperties: {
                 columnWidth: {
-                  magnitude: Math.max(MIN_GSLIDES_COL_WIDTH_EMU, pxToEmu(cw)),
+                  magnitude: widthEmu,
                   unit: "EMU",
                 },
               },
@@ -487,30 +541,40 @@ function buildElementRequests(
             fields: "tableBorderFill.solidFill.color,tableBorderFill.solidFill.alpha",
           },
         });
-      } else if (el.border_color && el.border_width_px && el.border_width_px > 0) {
-        requests.push({
-          updateTableBorderProperties: {
-            objectId,
-            borderPosition: "ALL",
-            tableBorderProperties: {
-              tableBorderFill: {
-                solidFill: {
-                  color: { rgbColor: hexToRgbFloat(el.border_color) },
-                },
-              },
-              weight: {
-                magnitude: Math.max(0.5, pxToPt(el.border_width_px)),
-                unit: "PT",
-              },
+      } else {
+        const borderProps: slides_v1.Schema$TableBorderProperties = {};
+        const borderFields: string[] = [];
+        if (typeof el.border_color === "string") {
+          borderProps.tableBorderFill = {
+            solidFill: {
+              color: { rgbColor: hexToRgbFloat(el.border_color) },
             },
-            fields: "tableBorderFill.solidFill.color,weight",
-          },
-        });
+          };
+          borderFields.push("tableBorderFill.solidFill.color");
+        }
+        if (el.border_width_px !== undefined && el.border_width_px > 0) {
+          borderProps.weight = {
+            magnitude: Math.max(0.5, pxToPt(el.border_width_px)),
+            unit: "PT",
+          };
+          borderFields.push("weight");
+        }
+        if (borderFields.length > 0) {
+          requests.push({
+            updateTableBorderProperties: {
+              objectId,
+              borderPosition: "ALL",
+              tableBorderProperties: borderProps,
+              fields: borderFields.join(","),
+            },
+          });
+        }
       }
 
       const alignMiddle =
         el.row_heights_px !== undefined ||
         el.col_widths_px !== undefined ||
+        el.border_color !== undefined ||
         el.border_width_px !== undefined;
 
       for (const cell of el.cells) {

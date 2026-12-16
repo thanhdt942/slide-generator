@@ -1019,15 +1019,26 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
             rowHeights.push(Math.max(1, trRect.height));
             const trStyle = window.getComputedStyle(tr);
             const sectionEl = tr.parentElement;
+            const secStyle =
+              sectionEl && sectionEl !== el ? window.getComputedStyle(sectionEl) : null;
             const sectionBg =
-              sectionEl && sectionEl !== el
-                ? (() => {
-                    const secStyle = window.getComputedStyle(sectionEl);
-                    return isVisibleColor(secStyle.backgroundColor)
-                      ? secStyle.backgroundColor
-                      : null;
-                  })()
+              secStyle && isVisibleColor(secStyle.backgroundColor)
+                ? secStyle.backgroundColor
                 : null;
+            if (!detectedBorderColor && secStyle) {
+              const secBorders = getBorderSides(secStyle);
+              if (secBorders.length > 0) {
+                detectedBorderColor = secBorders[0].color;
+                detectedBorderWidth = secBorders[0].width;
+              }
+            }
+            if (!detectedBorderColor) {
+              const trBorders = getBorderSides(trStyle);
+              if (trBorders.length > 0) {
+                detectedBorderColor = trBorders[0].color;
+                detectedBorderWidth = trBorders[0].width;
+              }
+            }
             const trBg = isVisibleColor(trStyle.backgroundColor)
               ? trStyle.backgroundColor
               : sectionBg || tableBg;
@@ -1087,10 +1098,16 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
               }
             }
             const colEls = Array.from(el.querySelectorAll(":scope > colgroup > col, :scope > col"));
-            for (let i = 0; i < Math.min(colEls.length, maxCols); i++) {
-              if (colWidths[i] === 0) {
-                const cw = colEls[i].getBoundingClientRect().width;
-                if (cw > 0.5) colWidths[i] = cw;
+            let colIdx = 0;
+            for (const colEl of colEls) {
+              if (colIdx >= maxCols) break;
+              const span = Math.max(1, colEl.span || 1);
+              const cw = colEl.getBoundingClientRect().width;
+              const perCol = cw > 0.5 ? cw / span : 0;
+              for (let k = 0; k < span && colIdx < maxCols; k++, colIdx++) {
+                if (colWidths[colIdx] === 0 && perCol > 0) {
+                  colWidths[colIdx] = perCol;
+                }
               }
             }
             const knownSum = colWidths.reduce((a, b) => a + b, 0);

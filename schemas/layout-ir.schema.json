@@ -170,10 +170,12 @@
         },
         "col_widths_px": {
           "type": "array",
+          "description": "Optional per-column rendered widths in px; length must match cols (enforced at runtime by Zod).",
           "items": { "type": "number", "exclusiveMinimum": 0 }
         },
         "row_heights_px": {
           "type": "array",
+          "description": "Optional per-row rendered heights in px; length must match rows (enforced at runtime by Zod).",
           "items": { "type": "number", "exclusiveMinimum": 0 }
         },
         "border_color": { "type": ["string", "null"] },

@@ -182,15 +182,15 @@ function addNodeToSlide(
       const grid: PptxTableRow[] = Array.from({ length: el.rows }, () =>
         Array.from({ length: el.cols }, () => ({ text: "", options: {} }))
       );
-      const cellMargin: [number, number, number, number] | undefined =
-        el.cell_padding_x_px !== undefined || el.cell_padding_y_px !== undefined
-          ? [
-              (el.cell_padding_y_px ?? 0) * PX_TO_PT,
-              (el.cell_padding_x_px ?? 0) * PX_TO_PT,
-              (el.cell_padding_y_px ?? 0) * PX_TO_PT,
-              (el.cell_padding_x_px ?? 0) * PX_TO_PT,
-            ]
-          : undefined;
+      const hasCellPadding =
+        el.cell_padding_x_px !== undefined || el.cell_padding_y_px !== undefined;
+      const padYPx = el.cell_padding_y_px ?? 0;
+      const padXPx = el.cell_padding_x_px ?? 0;
+      // PptxGenJS <=3.12 interprets all 4 margin elements as pt when margin[0] >= 1, else inches.
+      const marginScale = padYPx * PX_TO_PT >= 1 ? PX_TO_PT : PX_TO_IN;
+      const cellMargin: [number, number, number, number] | undefined = hasCellPadding
+        ? [padYPx * marginScale, padXPx * marginScale, padYPx * marginScale, padXPx * marginScale]
+        : undefined;
 
       for (const c of el.cells) {
         if (c.row < 0 || c.row >= el.rows || c.col < 0 || c.col >= el.cols) {
@@ -211,7 +211,8 @@ function addNodeToSlide(
       }
 
       // Pass colW as an explicit array (scalar colW triggers a PptxGenJS Math.floor width truncation bug).
-      // Scale to integer px summing to el.w when possible so 1 px = 9525 EMU yields exact total width.
+      // Allocate rounded integer px for columns 0..cols-2 when el.w >= el.cols so integer-width tables
+      // hit exact EMU totals (1 px = 9525 EMU); fractional el.w stays within +/-1 EMU of <a:ext cx>.
       let colWidths: number[];
       if (el.col_widths_px && el.col_widths_px.length === el.cols) {
         const rawSum = el.col_widths_px.reduce((acc, v) => acc + v, 0);
@@ -233,8 +234,10 @@ function addNodeToSlide(
             usedPx += px;
             colWidths.push(px * PX_TO_IN);
           }
+        } else if (rawSum > 0 && el.w > 0) {
+          colWidths = el.col_widths_px.map((cw) => (cw / rawSum) * w);
         } else {
-          colWidths = el.col_widths_px.map((cw) => cw * PX_TO_IN);
+          colWidths = Array.from({ length: el.cols }, () => w / el.cols);
         }
       } else {
         colWidths = Array.from({ length: el.cols }, () => w / el.cols);
@@ -244,18 +247,30 @@ function addNodeToSlide(
         el.row_heights_px && el.row_heights_px.length === el.rows
           ? el.row_heights_px.map((rh) => Math.max(1, rh) * PX_TO_IN)
           : undefined;
+      // Always pass h alongside rowH; PptxGenJS 3.12 defaults <p:xfrm><a:ext cy> to 1 in when h is omitted.
+      const tableH = rowHeights ? rowHeights.reduce((acc, v) => acc + v, 0) : h;
       const isBorderless = el.border_color === null || el.border_width_px === 0;
+      const hasCustomBorder =
+        typeof el.border_color === "string" ||
+        (el.border_width_px !== undefined && el.border_width_px > 0);
       const border = isBorderless
         ? ({ type: "none" } as const)
-        : el.border_color && el.border_width_px && el.border_width_px > 0
-          ? { pt: Math.max(0.5, el.border_width_px * PX_TO_PT), color: cleanHex(el.border_color) }
+        : hasCustomBorder
+          ? {
+              pt:
+                el.border_width_px !== undefined && el.border_width_px > 0
+                  ? Math.max(0.5, el.border_width_px * PX_TO_PT)
+                  : 0.5,
+              color: typeof el.border_color === "string" ? cleanHex(el.border_color) : "CBD5E1",
+            }
           : { pt: 0.5, color: "CBD5E1" };
 
       slide.addTable(grid, {
         x,
         y,
         w,
-        ...(rowHeights ? { rowH: rowHeights } : { h }),
+        h: tableH,
+        ...(rowHeights ? { rowH: rowHeights } : {}),
         colW: colWidths,
         border,
       });

@@ -38,7 +38,7 @@ Every deck specifies **7 core roles** in `design_system.palette` whenever `desig
 | `text_primary` | Primary copy on light `ground` (contrast ratio >= 7:1) |
 | `text_muted` | Supporting text, captions, and data source notes |
 
-Templates such as `neo-tactile` also accept optional extended roles (`ink`, `dark_surface`, `dark_text`, `dark_muted`, `tint_primary`, `tint_accent`, `tint_accent_strong`, `grid_dot`, `border_subtle`, `semantic_ok`, `semantic_ok_bg`, `semantic_warn`, `semantic_warn_bg`, `semantic_danger`, `semantic_danger_bg`). When omitted, `resolvePalette()` derives them deterministically from the 7 core roles, along with WCAG 2.1 contrast tokens `--sg-on-accent` (highest-contrast `ink` vs. `dark_text` on `accent`) and `--sg-accent-on-dark` (`accent`, `primary`, or `dark_text` meeting `>= 4.5:1` on `dark_ground`).
+Templates such as `neo-tactile` also accept optional extended roles (`ink`, `dark_surface`, `dark_text`, `dark_muted`, `tint_primary`, `tint_accent`, `tint_accent_strong`, `grid_dot`, `border_subtle`, `semantic_ok`, `semantic_ok_bg`, `semantic_warn`, `semantic_warn_bg`, `semantic_danger`, `semantic_danger_bg`). When omitted, `resolvePalette()` derives them deterministically from the 7 core roles, along with WCAG 2.1 contrast tokens `--sg-on-accent` (highest-contrast `ink` vs. `dark_text` on `accent`), `--sg-accent-on-dark` (`accent`, `primary`, or `dark_text` meeting `>= 4.5:1` on `dark_ground`), and `--sg-accent-on-light` (`accent` or `primary` visible on `ground` at `>= 2.0:1` and distinct from `ink` at `>= 1.5:1`, falling back to visible `accent`/`primary` or `ink` rather than `dark_text`).
 
 ### 8 Curated Palette Presets (Cross-Template)
 

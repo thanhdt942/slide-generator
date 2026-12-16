@@ -1028,6 +1028,10 @@ test("templates registry decouples layout style from palette, derives extended r
       contrastRatio(r.dark_ground, r.accent_on_dark) >= 4.5,
       `Preset "${preset.id}" accent_on_dark contrast below 4.5:1`
     );
+    assert.ok(
+      contrastRatio(r.ground, r.accent_on_light) >= 2.0,
+      `Preset "${preset.id}" accent_on_light contrast below 2.0:1`
+    );
   }
   // acid-lime and midnight-signal explicit semantic_warn also meet >= 4.5:1 for cross-template neo-tactile pills
   const limeResolvedPreset = resolvePalette(fieldNotes.manifest.palettes[0].palette);
@@ -1048,7 +1052,7 @@ test("templates registry decouples layout style from palette, derives extended r
     "mission-brief style.css must not hardcode hex colors inside .slide-container rules"
   );
 
-  // Any 7-role palette resolves deterministically to all 24 tokens
+  // Any 7-role palette resolves deterministically to all 25 tokens
   const resolved = resolvePalette({
     ground: "#FFFFFF",
     surface: "#FFFFFF",
@@ -1410,10 +1414,40 @@ test("WCAG contrast tokens and geometry helpers preserve readability and rotated
     text_muted: "#555555",
   });
   assert.equal(allDarkResolved.accent_on_dark, "#F8FAFC");
+  assert.equal(allDarkResolved.accent_on_light, "#1A1A1A");
+
+  // Dark custom accent override on midnight-signal stays dark on light ground while dark slides promote dark_text
+  const darkBlueOverride = resolvePalette({
+    ground: "#F4F6FA",
+    surface: "#FFFFFF",
+    dark_ground: "#0E1626",
+    primary: "#1E3A63",
+    accent: "#1D4ED8",
+    text_primary: "#0E1626",
+    text_muted: "#4A586E",
+  });
+  assert.equal(darkBlueOverride.accent_on_dark, "#F8FAFC");
+  assert.equal(darkBlueOverride.accent_on_light, "#1D4ED8");
+
+  // Both accent and primary invisible on light ground -> accent_on_light falls back to ink
+  const allLightResolved = resolvePalette({
+    ground: "#F4F6FA",
+    surface: "#FFFFFF",
+    dark_ground: "#0E1626",
+    primary: "#F8FAFC",
+    accent: "#FFFFFF",
+    text_primary: "#0E1626",
+    text_muted: "#4A586E",
+  });
+  assert.equal(allLightResolved.accent_on_light, "#0E1626");
+  // acid-lime promotes primary on light ground instead of neon yellow; broadside promotes fire-orange
+  assert.equal(limeResolved.accent_on_light, "#2D332B");
+  assert.equal(broadsideResolved.accent_on_light, "#E85D26");
 
   const css = renderTemplateCss({ templateId: "clean-minimal", palettePresetId: "broadside" });
   assert.ok(css.includes("--sg-on-accent: #F8FAFC;"));
   assert.ok(css.includes("--sg-accent-on-dark: #E85D26;"));
+  assert.ok(css.includes("--sg-accent-on-light: #E85D26;"));
 });
 
 test("editorial primitives: inline mark highlight, rotated shape/text, and filtered grayscale img in IR, PPTX & GSlides", async () => {
@@ -1789,6 +1823,7 @@ test("table fidelity: borderless & bordered tables preserve col widths, row heig
     const rasterDir = path.join(tmpRoot, "raster");
     const pptxPath = path.join(tmpRoot, "tables.pptx");
     const legacyPptxPath = path.join(tmpRoot, "legacy.pptx");
+    const edgePptxPath = path.join(tmpRoot, "edge.pptx");
 
     fs.writeFileSync(
       htmlPath,
@@ -1802,8 +1837,16 @@ test("table fidelity: borderless & bordered tables preserve col widths, row heig
         .zebra tbody tr:nth-child(odd) { background: #F4F6FA; }
         .zebra tbody tr:nth-child(even) { background: #DFE8F6; }
         .ruled { width: 600px; table-layout: fixed; border-collapse: collapse; }
-        .ruled th { background: #1E3A63; color: #FFFFFF; padding: 12px 16px; }
+        .ruled th { background: #1E3A63; color: #FFFFFF; padding: 12px 16px; border: none; }
         .ruled td { background: #FFFFFF; color: #0E1626; padding: 12px 16px; border-bottom: 2px solid #94A3B8; }
+        .row-ruled { width: 400px; table-layout: fixed; border-collapse: collapse; border: none; }
+        .row-ruled th, .row-ruled td { border: none; padding: 8px 12px; }
+        .row-ruled tr { border-bottom: 1px solid #64748B; }
+        .thead-ruled { width: 400px; table-layout: fixed; border-collapse: collapse; border: none; }
+        .thead-ruled th, .thead-ruled td { border: none; padding: 8px 12px; }
+        .thead-ruled thead { border-bottom: 2px solid #334155; }
+        .colspan-fallback { width: 600px; table-layout: fixed; border-collapse: collapse; border: none; }
+        .colspan-fallback th, .colspan-fallback td { border: none; padding: 0 16px; height: 40px; }
       </style></head><body>
         <section class="slide-container" data-slide-index="1">
           <table class="zebra">
@@ -1822,6 +1865,14 @@ test("table fidelity: borderless & bordered tables preserve col widths, row heig
             <tbody><tr><td>SLA</td><td>99.9% monthly uptime</td></tr></tbody>
           </table>
         </section>
+        <section class="slide-container" data-slide-index="3">
+          <table class="row-ruled"><tbody><tr><td>R1</td></tr></tbody></table>
+          <table class="thead-ruled"><thead><tr><th>H1</th></tr></thead><tbody><tr><td>B1</td></tr></tbody></table>
+          <table class="colspan-fallback">
+            <colgroup><col span="2" style="width: 150px;"><col style="width: 300px;"></colgroup>
+            <tbody><tr><td colspan="2">Merged</td><td>Tail</td></tr></tbody>
+          </table>
+        </section>
       </body></html>`,
       "utf-8"
     );
@@ -1829,7 +1880,10 @@ test("table fidelity: borderless & bordered tables preserve col widths, row heig
     const ir = await extractDom({ htmlPath, outPath: irPath, rasterDir });
     const t1 = ir.slides[0].elements.find((e): e is Extract<typeof e, { type: "table" }> => e.type === "table");
     const t2 = ir.slides[1].elements.find((e): e is Extract<typeof e, { type: "table" }> => e.type === "table");
-    assert.ok(t1 && t2);
+    const s3Tables = ir.slides[2].elements.filter(
+      (e): e is Extract<typeof e, { type: "table" }> => e.type === "table"
+    );
+    assert.ok(t1 && t2 && s3Tables.length === 3);
 
     assert.equal(t1.border_color, null);
     assert.equal(t1.border_width_px, 0);
@@ -1848,6 +1902,16 @@ test("table fidelity: borderless & bordered tables preserve col widths, row heig
     assert.equal(t2.border_width_px, 2);
     assert.ok(t2.col_widths_px && Math.abs(t2.col_widths_px[0] - 200) <= 2);
 
+    // Collapsed <tr> and <thead> borders and <col span="2"> fallback widths are detected
+    assert.equal(s3Tables[0].border_color, "#64748B");
+    assert.equal(s3Tables[0].border_width_px, 1);
+    assert.equal(s3Tables[1].border_color, "#334155");
+    assert.equal(s3Tables[1].border_width_px, 2);
+    assert.equal(s3Tables[2].col_widths_px?.length, 3);
+    assert.ok(Math.abs(s3Tables[2].col_widths_px![0] - 150) <= 2);
+    assert.ok(Math.abs(s3Tables[2].col_widths_px![1] - 150) <= 2);
+    assert.ok(Math.abs(s3Tables[2].col_widths_px![2] - 300) <= 2);
+
     await compilePptx({ irPath, outPath: pptxPath });
     const zipEntries = readZipEntries(fs.readFileSync(pptxPath));
     const s1Xml = zipEntries.get("ppt/slides/slide1.xml")!.toString("utf-8");
@@ -1859,7 +1923,12 @@ test("table fidelity: borderless & bordered tables preserve col widths, row heig
     const s1Rows = Array.from(s1Xml.matchAll(/<a:tr h="(\d+)"/g)).map((m) => Number.parseInt(m[1], 10));
     assert.equal(s1Rows.length, 3);
     assert.ok(s1Rows[0] < s1Rows[1]);
-    assert.match(s1Xml, /<a:lnL[^>]*><a:noFill\/><\/a:lnL>/);
+    // Graphic frame <a:ext cy> matches summed row heights (not PptxGenJS's 1-inch 914400 EMU default)
+    const s1RowSumEmu = s1Rows.reduce((a, b) => a + b, 0);
+    assert.ok(s1Xml.includes(`cy="${s1RowSumEmu}"`), `Expected <a:ext cy="${s1RowSumEmu}"> on Slide 1 table`);
+    for (const edge of ["lnL", "lnR", "lnT", "lnB"]) {
+      assert.match(s1Xml, new RegExp(`<a:${edge}[^>]*><a:noFill\\/><\\/a:${edge}>`));
+    }
     assert.equal(s1Xml.includes("CBD5E1"), false, "Borderless table must not emit legacy CBD5E1 border");
     assert.ok(s1Xml.includes('typeface="Be Vietnam Pro"'));
     assert.ok(s1Xml.includes('marL="228600"'), "24px padding should map to 18pt (228600 EMU)");
@@ -1877,13 +1946,45 @@ test("table fidelity: borderless & bordered tables preserve col widths, row heig
     const legacyXml = readZipEntries(fs.readFileSync(legacyPptxPath)).get("ppt/slides/slide1.xml")!.toString("utf-8");
     assert.ok(legacyXml.includes("CBD5E1"));
 
-    // Google Slides requests: borderless alpha=0, column/row sizing, narrow-column clamp >= 406400 EMU, fontFamily, MIDDLE alignment
+    // PptxGenJS margin[0] < 1 pt unit-switch regression (0px and 1px vertical padding must not inflate marL 72x),
+    // single-field custom border defaults, and w < cols proportional scaling
+    await compilePptxFromIR(
+      {
+        canvas: { width_px: 1280, height_px: 720 },
+        slides: [
+          {
+            index: 1,
+            background_color: "#FFFFFF",
+            elements: [{ ...baseTable, cell_padding_y_px: 0, cell_padding_x_px: 16, border_color: "#DC2626" }],
+          },
+          {
+            index: 2,
+            background_color: "#FFFFFF",
+            elements: [{ ...baseTable, cell_padding_y_px: 1, cell_padding_x_px: 16, w: 1, cols: 2, col_widths_px: [500, 500], border_width_px: 2 }],
+          },
+        ],
+      },
+      edgePptxPath
+    );
+    const edgeZip = readZipEntries(fs.readFileSync(edgePptxPath));
+    const edgeS1 = edgeZip.get("ppt/slides/slide1.xml")!.toString("utf-8");
+    assert.ok(edgeS1.includes('marL="152400"'), "padY=0, padX=16 must emit 152400 EMU (not 10972800)");
+    assert.ok(edgeS1.includes('marT="0"'));
+    assert.ok(edgeS1.includes("DC2626"), "Single-field border_color must be applied in PPTX");
+    const edgeS2 = edgeZip.get("ppt/slides/slide2.xml")!.toString("utf-8");
+    assert.ok(edgeS2.includes('marL="152400"'), "padY=1, padX=16 must emit 152400 EMU (not 10972800)");
+    assert.ok(edgeS2.includes('marT="9525"'));
+    const edgeS2Cols = Array.from(edgeS2.matchAll(/<a:gridCol w="(\d+)"/g)).map((m) => Number.parseInt(m[1], 10));
+    assert.ok(edgeS2Cols.reduce((a, b) => a + b, 0) <= 9526, "w < cols must stay scaled to w");
+
+    // Google Slides requests: borderless alpha=0, column/row sizing, rebalancing, fontFamily, MIDDLE alignment, fields masks
     const reqs = buildPresentationRequests(ir);
     assert.ok(
       reqs.some(
         (r) =>
           r.updateTableBorderProperties?.objectId === "el_001_0001" &&
-          r.updateTableBorderProperties.tableBorderProperties?.tableBorderFill?.solidFill?.alpha === 0
+          r.updateTableBorderProperties.tableBorderProperties?.tableBorderFill?.solidFill?.alpha === 0 &&
+          r.updateTableBorderProperties.fields === "tableBorderFill.solidFill.color,tableBorderFill.solidFill.alpha"
       )
     );
     const colReqs = reqs.filter((r) => r.updateTableColumnProperties?.objectId === "el_001_0001");
@@ -1906,7 +2007,8 @@ test("table fidelity: borderless & bordered tables preserve col widths, row heig
       reqs.some(
         (r) =>
           r.updateTableCellProperties?.objectId === "el_001_0001" &&
-          r.updateTableCellProperties.tableCellProperties?.contentAlignment === "MIDDLE"
+          r.updateTableCellProperties.tableCellProperties?.contentAlignment === "MIDDLE" &&
+          String(r.updateTableCellProperties.fields).split(",").includes("contentAlignment")
       )
     );
     assert.ok(
@@ -1914,7 +2016,8 @@ test("table fidelity: borderless & bordered tables preserve col widths, row heig
         (r) =>
           r.updateTableBorderProperties?.objectId === "el_002_0001" &&
           Boolean(r.updateTableBorderProperties.tableBorderProperties?.tableBorderFill?.solidFill?.color) &&
-          (r.updateTableBorderProperties.tableBorderProperties?.weight?.magnitude ?? 0) > 0
+          (r.updateTableBorderProperties.tableBorderProperties?.weight?.magnitude ?? 0) > 0 &&
+          r.updateTableBorderProperties.fields === "tableBorderFill.solidFill.color,weight"
       )
     );
 
@@ -1924,16 +2027,35 @@ test("table fidelity: borderless & bordered tables preserve col widths, row heig
         {
           index: 1,
           background_color: "#FFFFFF",
-          elements: [{ ...baseTable, col_widths_px: [20, 580] }],
+          elements: [
+            { ...baseTable, col_widths_px: [20, 580], border_color: null },
+            { ...baseTable, id: "t2", z_index: 2, col_widths_px: [1, 3], border_color: "#DC2626" },
+          ],
         },
       ],
     });
-    const firstNarrowCol = narrowReqs.find(
-      (r) => r.updateTableColumnProperties?.columnIndices?.[0] === 0
+    const narrowCols = narrowReqs
+      .filter((r) => r.updateTableColumnProperties?.objectId === "el_001_0001")
+      .map((r) => r.updateTableColumnProperties?.tableColumnProperties?.columnWidth?.magnitude ?? 0);
+    assert.deepEqual(narrowCols, [406400, pxToEmu(600) - 406400]);
+    const scaledCols = narrowReqs
+      .filter((r) => r.updateTableColumnProperties?.objectId === "el_001_0002")
+      .map((r) => r.updateTableColumnProperties?.tableColumnProperties?.columnWidth?.magnitude ?? 0);
+    assert.deepEqual(scaledCols, [pxToEmu(150), pxToEmu(600) - pxToEmu(150)]);
+    assert.equal(scaledCols[0] + scaledCols[1], pxToEmu(600));
+    assert.ok(
+      narrowReqs.some(
+        (r) =>
+          r.updateTableCellProperties?.objectId === "el_001_0001" &&
+          r.updateTableCellProperties.tableCellProperties?.contentAlignment === "MIDDLE"
+      )
     );
-    assert.equal(
-      firstNarrowCol?.updateTableColumnProperties?.tableColumnProperties?.columnWidth?.magnitude,
-      406400
+    assert.ok(
+      narrowReqs.some(
+        (r) =>
+          r.updateTableBorderProperties?.objectId === "el_001_0002" &&
+          r.updateTableBorderProperties.fields === "tableBorderFill.solidFill.color"
+      )
     );
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
@@ -1945,6 +2067,7 @@ test("mission-brief 12-slide showcase passes validation, CSS parity, QA, borderl
   const htmlPath = path.resolve("fixtures/mission_brief_showcase.html");
   const validation = validatePlanFile(planPath);
   assert.equal(validation.valid, true, JSON.stringify(validation.errors));
+  assert.deepEqual(validation.warnings, []);
   assert.equal(validation.template_id, "mission-brief");
 
   const expectedCss = buildTemplateCssFile({ planPath }).css.trim();
@@ -1955,8 +2078,16 @@ test("mission-brief 12-slide showcase passes validation, CSS parity, QA, borderl
   assert.ok(embeddedMatch, "Showcase HTML must wrap generated template CSS in markers");
   assert.equal(embeddedMatch[1].trim(), expectedCss, "Embedded showcase CSS must match CLI output");
 
-  // Confirm no third-party reference brand names leak into the showcase
-  assert.equal(/dockshift|officedex/i.test(showcaseHtml), false);
+  // Confirm no third-party reference brand names leak into showcase, plan, or template package
+  for (const rel of [
+    "fixtures/mission_brief_showcase.html",
+    "fixtures/mission_brief_plan.json",
+    "templates/mission-brief/template.json",
+    "templates/mission-brief/style.css",
+    "templates/mission-brief/GUIDE.md",
+  ]) {
+    assert.equal(/dockshift|officedex/i.test(fs.readFileSync(path.resolve(rel), "utf-8")), false, `Leak in ${rel}`);
+  }
 
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-mb-showcase-"));
   try {
@@ -2024,6 +2155,32 @@ test("mission-brief 12-slide showcase passes validation, CSS parity, QA, borderl
     assert.equal(s10GridCols.length, 4);
     assert.equal(s10GridCols.reduce((a, b) => a + b, 0), 1160 * 9525);
     assert.ok(s10GridCols[2] > s10GridCols[3] * 2);
+
+    // Dark-blue accent override on light Slide 4 radar dial resolves --mb-signal to #1D4ED8 (not #F8FAFC)
+    const darkAccentCss = renderTemplateCss({
+      templateId: "mission-brief",
+      palettePresetId: "midnight-signal",
+      paletteOverride: { accent: "#1D4ED8" },
+    }).trim();
+    const swappedHtmlPath = path.join(tmpRoot, "dark-accent.html");
+    const swappedHtml = showcaseHtml.replace(
+      /\/\* BEGIN GENERATED TEMPLATE CSS \*\/[\s\S]*?\/\* END GENERATED TEMPLATE CSS \*\//,
+      () => `/* BEGIN GENERATED TEMPLATE CSS */\n${darkAccentCss}\n/* END GENERATED TEMPLATE CSS */`
+    );
+    fs.writeFileSync(swappedHtmlPath, swappedHtml, "utf-8");
+    const swappedIr = await extractDom({
+      htmlPath: swappedHtmlPath,
+      outPath: path.join(tmpRoot, "swapped_ir.json"),
+      rasterDir: path.join(tmpRoot, "swapped_raster"),
+    });
+    const swappedKpi = swappedIr.slides[2].elements.find(
+      (e): e is Extract<typeof e, { type: "text" }> => e.type === "text" && e.text === "$180K"
+    );
+    assert.equal(swappedKpi?.color, "#1D4ED8");
+    const swappedDial = swappedIr.slides[3].elements.find((e) => e.type === "image");
+    assert.ok(swappedDial && swappedDial.type === "image");
+    const [[dr, dg, db]] = await samplePngPixels(tmpRoot, swappedDial.src, [{ fx: 0.68, fy: 0.36 }]);
+    assert.ok(db > dr + 120 && dg < 120, `Expected dark-blue radar wedge (#1D4ED8), got rgb(${dr},${dg},${db})`);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

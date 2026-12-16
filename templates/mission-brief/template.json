@@ -170,7 +170,7 @@
       "name": "Signal Section Divider",
       "roles": ["divider"],
       "category": "navigation",
-      "composition": "Light ground with top rail (or add .mb-slide--dark for a dark anchor divider), horizontal signal bar + section index, large bold stacked title, and single-line focus prompt",
+      "composition": "Light ground with top rail (or add .mb-slide--dark.mb-slide--divider-dark for a dark anchor divider), horizontal signal bar + section index, large bold stacked title, and single-line focus prompt",
       "summary": "Clean typographic pause separating major phases in longer operational decks.",
       "components": ["top_rail", "signal_bar_h", "slide_title", "footer_bar"],
       "supports_dark": true,

@@ -13,8 +13,8 @@ body {
 }
 
 .slide-container {
-  /* Use accent_on_dark so inverted dark-accent presets (broadside, swiss-modern) stay distinct from dark ink blocks and bars */
-  --mb-signal: var(--sg-accent-on-dark);
+  /* Bind light-surface signal color so dark-accent presets promote primary without ever falling back to dark_text */
+  --mb-signal: var(--sg-accent-on-light);
   width: 1280px;
   height: 720px;
   position: relative;
@@ -93,6 +93,7 @@ body {
 
 /* Dark shells: cover, closing, and optional dark divider */
 .mb-slide--dark {
+  --mb-signal: var(--sg-accent-on-dark);
   background-color: var(--sg-dark-ground);
   background-image: none;
   color: var(--sg-dark-text);
@@ -289,6 +290,7 @@ body {
 
 /* Flat borderless tonal blocks */
 .mb-anchor {
+  --mb-signal: var(--sg-accent-on-dark);
   background-color: var(--sg-dark-ground);
   color: var(--sg-dark-text);
   padding: 50px 44px;
@@ -354,10 +356,6 @@ body {
   color: var(--sg-dark-muted);
 }
 
-.mb-anchor .mb-signal-h {
-  background-color: var(--sg-accent-on-dark);
-}
-
 /* Layout: anchor_kpi_stack */
 .mb-split--anchor {
   display: flex;
@@ -411,10 +409,6 @@ body {
 
 .mb-anchor .mb-kpi-value {
   color: var(--sg-dark-text);
-}
-
-.mb-anchor .mb-kpi-value--accent {
-  color: var(--sg-accent-on-dark);
 }
 
 .mb-kpi-label {
@@ -1160,4 +1154,10 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 32px;
+}
+
+.mb-anchor--band > * {
+  width: auto;
+  flex: 1;
+  min-width: 0;
 }
