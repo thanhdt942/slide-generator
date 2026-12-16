@@ -66,7 +66,7 @@
     { "id": "monochrome_photo", "name": "Monochrome Full-Bleed Photo", "role": "Edge-to-edge grayscale image rasterized in isolation during extraction", "css_class": "fn-photo" },
     { "id": "ruled_row", "name": "Open-Bottom Ruled Row", "role": "Horizontal flex row separated by a 1px top hairline rule only", "css_class": "fn-row" },
     { "id": "index_row", "name": "Numbered Index Row", "role": "Ruled agenda row pairing a quiet two-digit numeral with a bold title", "css_class": "fn-row--index" },
-    { "id": "strong_column_rule", "name": "Strong Column Rule", "role": "Crisp 1.5px dark divider spanning a single unboxed column", "css_class": "fn-rule-strong" },
+    { "id": "strong_column_rule", "name": "Strong Column Rule", "role": "Crisp 2px dark divider spanning a single unboxed column", "css_class": "fn-rule-strong" },
     { "id": "pull_quote", "name": "Editorial Pull Quote", "role": "Large bold quoted example without box framing", "css_class": "fn-quote" },
     { "id": "note_group", "name": "Unboxed Note Group", "role": "Stacked tilted tape tag above 1-2 lines of plain body copy", "css_class": "fn-note-group" },
     { "id": "editorial_stat", "name": "Editorial Metric", "role": "Oversized crisp numeral anchored above a strong column rule", "css_class": "fn-stat-value" },

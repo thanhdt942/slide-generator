@@ -13,6 +13,7 @@ A card-free, high-whitespace editorial handbook template built for user research
 - **Native tilted tape labels (`.fn-tag`):** Always keep `.fn-tag` and `.fn-stamp` as `display: inline-block` (never `inline` or `flex`). `extract-dom.ts` preserves their unrotated box dimensions and `-3deg` / `-4deg` rotation natively in both PowerPoint and Google Slides.
 - **Contrast-safe cross-palette colors:** `.fn-mark` and `.fn-tag` read `--sg-on-accent` (automatically derived via WCAG contrast), so acid-lime `#D8FF3E` pairs with dark ink `#141714` while dark accents such as `broadside` (`#1A1A18`) flip cleanly to light text. Dark-slide kickers (`.fn-tag--dark`) read `--sg-accent-on-dark` (`>= 4.5:1` against `dark_ground`).
 - **Full-bleed monochrome photography (`.fn-photo`):** Always place photos edge-to-edge with `object-fit: cover` and `filter: grayscale(100%) contrast(1.06)`. `extract-dom.ts` automatically rasterizes filtered `<img>` elements in isolation so grayscale toning and cropping survive into PowerPoint and Google Slides while keeping overlaid cover titles editable.
+- **Avoid shrink-wrapped headings:** Keep `.fn-title`, `.fn-lead`, `.fn-body-text`, and `.fn-stat-value` at `width: 100%` inside `align-items: stretch` flex columns (as shipped in `style.css`, while `.fn-tag` and `.fn-stamp` stay `align-self: flex-start`) so tight display headings never wrap unexpectedly in PowerPoint or LibreOffice.
 
 ## 2. Presentation & Storytelling Cadence
 

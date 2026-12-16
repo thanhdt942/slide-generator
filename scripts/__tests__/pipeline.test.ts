@@ -1524,3 +1524,108 @@ test("editorial primitives: inline mark highlight, rotated shape/text, and filte
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
+
+test("field-notes 11-slide showcase passes validation, CSS parity, QA, monochrome raster, and PPTX compilation", async () => {
+  const planPath = path.resolve("fixtures/field_notes_plan.json");
+  const htmlPath = path.resolve("fixtures/field_notes_showcase.html");
+  const validation = validatePlanFile(planPath);
+  assert.equal(validation.valid, true, JSON.stringify(validation.errors));
+  assert.equal(validation.template_id, "field-notes");
+
+  const expectedCss = buildTemplateCssFile({ planPath }).css.trim();
+  const showcaseHtml = fs.readFileSync(htmlPath, "utf-8");
+  const embeddedMatch = showcaseHtml.match(
+    /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
+  );
+  assert.ok(embeddedMatch, "Showcase HTML must wrap generated template CSS in markers");
+  assert.equal(embeddedMatch[1].trim(), expectedCss, "Embedded showcase CSS must match CLI output");
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-fn-showcase-"));
+  try {
+    const qaDir = path.join(tmpRoot, "qa");
+    const rasterDir = path.join(tmpRoot, "raster");
+    const irPath = path.join(tmpRoot, "layout_ir.json");
+    const pptxPath = path.join(tmpRoot, "field-notes.pptx");
+
+    const qa = await runQaScreenshot({ htmlPath, outDir: qaDir });
+    assert.equal(qa.total_slides, 11);
+    assert.deepEqual(qa.overflow_slides, []);
+
+    const ir = await extractDom({ htmlPath, outPath: irPath, rasterDir });
+    assert.equal(ir.slides.length, 11);
+    // Single dark pause slide (slide 6) on #1A1E19; solid warm paper everywhere else; zero cached bg patterns
+    assert.equal(ir.slides[5].background_color, "#1A1E19");
+    assert.equal(ir.slides.some((s) => Boolean(s.background_image)), false);
+
+    // 4 filtered grayscale photos (slides 1, 3, 7, 11) all rasterized to local PNGs
+    for (const photoSlideIdx of [1, 3, 7, 11]) {
+      const imgs = ir.slides[photoSlideIdx - 1].elements.filter((e) => e.type === "image");
+      assert.equal(imgs.length, 1, `Slide ${photoSlideIdx} must contain 1 rasterized photo`);
+      assert.ok(imgs[0].src.endsWith(".png") && fs.existsSync(imgs[0].src));
+    }
+    const coverRaster = ir.slides[0].elements.find((e) => e.type === "image");
+    assert.ok(coverRaster && coverRaster.type === "image");
+    const probePath = path.join(tmpRoot, "cover_probe.html");
+    const coverB64 = fs.readFileSync(coverRaster.src).toString("base64");
+    fs.writeFileSync(
+      probePath,
+      `<!DOCTYPE html><html><body><img id="c" src="data:image/png;base64,${coverB64}" /></body></html>`,
+      "utf-8"
+    );
+    const samples = await withSlidesPage(probePath, async (page) =>
+      page.evaluate(() => {
+        const img = document.getElementById("c") as HTMLImageElement;
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        const ctx = c.getContext("2d")!;
+        ctx.drawImage(img, 0, 0);
+        return [
+          Array.from(ctx.getImageData(Math.floor(c.width * 0.1), Math.floor(c.height * 0.5), 1, 1).data),
+          Array.from(ctx.getImageData(Math.floor(c.width * 0.5), Math.floor(c.height * 0.4), 1, 1).data),
+          Array.from(ctx.getImageData(Math.floor(c.width * 0.85), Math.floor(c.height * 0.45), 1, 1).data),
+        ];
+      })
+    );
+    for (const [r, g, b] of samples) {
+      assert.ok(Math.abs(r - g) <= 2 && Math.abs(g - b) <= 2, `Expected grayscale sample, got ${r},${g},${b}`);
+    }
+
+    // Slide 3 inline <mark> stays a single editable TextNode with #D8FF3E run highlight
+    const s3Title = ir.slides[2].elements.find(
+      (e) => e.type === "text" && e.text === "Was it saved?"
+    );
+    assert.ok(s3Title && s3Title.type === "text" && s3Title.runs);
+    assert.equal(s3Title.runs.find((r) => r.text === "saved")?.background_color, "#D8FF3E");
+
+    // Slide 6 dark kicker uses #D8FF3E and rotates -3 deg; Slide 11 stamp rotates -4 deg
+    const s6Kicker = ir.slides[5].elements.find(
+      (e) => e.type === "text" && e.text === "Hold the silence."
+    );
+    assert.ok(s6Kicker && s6Kicker.type === "text");
+    assert.equal(s6Kicker.color, "#D8FF3E");
+    assert.equal(s6Kicker.rotation_deg, -3);
+    const s11Stamp = ir.slides[10].elements.find(
+      (e) => e.type === "text" && e.text === "Read it aloud."
+    );
+    assert.ok(s11Stamp && s11Stamp.type === "text");
+    assert.equal(s11Stamp.rotation_deg, -4);
+
+    // Slide 10 bar chart emits 4 sharp 0px-radius native bar shapes
+    const s10Bars = ir.slides[9].elements.filter(
+      (e): e is Extract<typeof e, { type: "shape" }> =>
+        e.type === "shape" && e.h === 28 && e.border_radius_px === 0
+    );
+    assert.equal(s10Bars.length, 4);
+    assert.equal(s10Bars[0].fill_color, "#D8FF3E");
+
+    await compilePptx({ irPath, outPath: pptxPath });
+    const zipEntries = readZipEntries(fs.readFileSync(pptxPath));
+    const slide3Xml = zipEntries.get("ppt/slides/slide3.xml")!.toString("utf-8");
+    assert.ok(slide3Xml.includes('<a:highlight><a:srgbClr val="D8FF3E"/></a:highlight>'));
+    const slide11Xml = zipEntries.get("ppt/slides/slide11.xml")!.toString("utf-8");
+    assert.ok(slide11Xml.includes('rot="-240000"'), "Slide 11 stamp must emit -4 deg (rot=-240000)");
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});

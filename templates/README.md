@@ -11,11 +11,12 @@ Each directory under `templates/<id>/` defines a complete, self-contained **stru
 | Template ID | Surface Grammar | Canvas | Chrome & Footer | Dark Roles | Title Style | Layouts | Default Palette |
 |---|---|---|---|---|---|---|---|
 | `clean-minimal` | Flat `1px` hairline cards, no shadows | Solid | Inline eyebrow, no footer | `cover`, `closing` | Action statements | 10 | `modern-tech-blue` |
+| `field-notes` | Card-free `borderless_rule` (open-bottom hairlines), `0px` corners, tilted `-3deg` tape tags, `<mark>` highlights, B&W full-bleed photos | Solid | Bare title, no footer, optional bottom-left closing credit | `interstitial` | Editorial headlines | 13 | `acid-lime` |
 | `neo-tactile` | `2.5px` ink border, `6px` hard offset shadows, alternating fill/shadow rhythm | `24px` dot grid | Pill eyebrow, brand slot, segmented progress pills, bottom takeaway banner | `cover`, `divider`, `interstitial`, `closing` (+ optional `dark_takeaways_grid`) | Question-led | 27 | `indigo-orange` |
 
 ## Swapping Layout Style vs. Color Palette
 
-- **Change layout style, keep colors:** Set `design_system.template` to `"neo-tactile"` or `"clean-minimal"` in `plan.json` while keeping your 7-role `palette` (extended roles are derived automatically via sRGB mixing).
+- **Change layout style, keep colors:** Set `design_system.template` to `"clean-minimal"`, `"field-notes"`, or `"neo-tactile"` in `plan.json` while keeping your 7-role `palette` (extended and WCAG contrast roles are derived automatically).
 - **Change colors, keep layout style:** Set `design_system.palette_preset` (any preset from the active template or a sibling template) or edit `design_system.palette`.
 - **Inspect or generate CSS via CLI:**
 
@@ -24,6 +25,7 @@ npx tsx scripts/templates.ts list
 npx tsx scripts/templates.ts inspect --template neo-tactile
 npx tsx scripts/templates.ts css --plan ./workspace/<slug>/plan.json
 npx tsx scripts/templates.ts css --template neo-tactile --palette strategic-indigo
+npx tsx scripts/templates.ts css --template field-notes --palette broadside
 npx tsx scripts/templates.ts validate --plan ./workspace/<slug>/plan.json
 ```
 

@@ -21,7 +21,7 @@ This change:
 1. Documents the complete style, component, and presentation analysis of the 9-slide reference deck.
 2. Adds four minimal, backward-compatible pipeline primitives (native editable `rotation_deg`, native inline `TextRun.background_color` for `<mark>`, isolated rasterization of CSS-filtered `<img>`, and WCAG-derived `--sg-on-accent` / `--sg-accent-on-dark` tokens).
 3. Extends `TemplateManifestSchema` backward-compatibly with `header_style: "bare_title"` and `decorative_motif: "highlighter_tape"`.
-4. Ships the third structural template package `templates/field-notes/` (*Editorial Field Notes*) with 1 signature palette preset (`acid-lime`, *Paper & Acid Lime*), 14 components, and 13 layouts covering all 9 reference compositions plus 4 matching editorial companion layouts (divider, 3-column ruled grid, editorial big stats, and ruled native bar chart).
+4. Ships the third structural template package `templates/field-notes/` (*Editorial Field Notes*) with 1 signature palette preset (`acid-lime`, *Paper & Acid Lime*), 15 components, and 13 layouts covering all 9 reference compositions plus 4 matching editorial companion layouts (divider, 3-column ruled grid, editorial big stats, and ruled native bar chart).
 5. Ships an offline 11-slide showcase fixture (`fixtures/field_notes_plan.json` and `fixtures/field_notes_showcase.html`), README preview gallery PNGs, and updated docs and tests.
 
 ## 2. Reference Deck Analysis (9 Slides — *User Research*)
@@ -53,7 +53,7 @@ All hex values and type sizes below are visually sampled from the 9 attached sli
 - **Corner & rule geometry:**
   - `radius`: `{ card_px: 0, badge_px: 0, pill_px: 0 }` — razor-sharp square edges everywhere.
   - List dividers: `1px solid var(--sg-border-subtle)` on **top** of each row only (open bottom edge after the final row — Slides 2, 4, 8).
-  - Column comparison rules: `1.5px solid var(--sg-ink)` spanning only each column's width with a wide center gap (Slide 5).
+  - Column comparison rules: `2px solid var(--sg-ink)` spanning only each column's width with a wide center gap (Slide 5).
 - **Photography treatment:** High-contrast black-and-white (`filter: grayscale(100%) contrast(1.06)`), always **full-bleed edge-to-edge** (100% cover, 45% vertical left split, 45% vertical right split, or 42% horizontal top strip), never boxed inside cards or rounded frames.
 
 ### 2.2 Slide-by-Slide Reference Mapping
@@ -79,11 +79,12 @@ All hex values and type sizes below are visually sampled from the 9 attached sli
 7. **Monochrome full-bleed photo (`fn-photo`):** `object-fit: cover` edge-to-edge image with `filter: grayscale(100%) contrast(1.06)` (automatically rasterized in isolation during extraction).
 8. **Open-bottom ruled row (`fn-row`):** Full-width or column-width flex row with `1px` top hairline rule and no bottom rule after the final item.
 9. **Numbered index row (`fn-index-num` + `fn-index-label`):** Two-column ruled agenda row pairing a quiet regular numeral (`01`–`05`) with a bold heading.
-10. **Strong column rule (`fn-rule-strong`):** `1.5px` dark horizontal divider separating quote/metric from explanation within a single unboxed column.
+10. **Strong column rule (`fn-rule-strong`):** `2px` dark horizontal divider separating quote/metric from explanation within a single unboxed column.
 11. **Editorial pull quote (`fn-quote`):** Large bold quoted example without quotation-box framing or border.
 12. **Unboxed note group (`fn-note-group`):** Stacked tilted tape tag paired directly with 1–2 lines of plain body text separated purely by whitespace.
-13. **Editorial metric & ruled bar (`fn-stat`, `fn-bar-track`, `fn-bar-fill`):** Companion data primitives preserving the borderless, `0px`-radius, hairline-rule grammar.
-14. **Quiet closing credit (`fn-credit`):** Optional small bottom-left attribution or brand label reserved for the closing slide.
+13. **Editorial metric (`fn-stat-value`):** Oversized crisp numeral anchored above a strong column rule.
+14. **Ruled native bar (`fn-bar-fill`):** Sharp `0px` Flexbox bar compiled to an editable native rectangle (`--sg-ink` or `--sg-accent`).
+15. **Quiet closing credit (`fn-credit`):** Optional small bottom-left attribution or brand label reserved for the closing slide.
 
 ### 2.4 Presentation & Storytelling Cadence
 - **Conversational field-manual voice:** Direct, practical, imperative and question-led phrasing (*Ask before taking notes*, *Try this instead*, *Read it aloud.*). Short sentences, zero corporate jargon.
@@ -118,8 +119,8 @@ Because `pauseOnAmbiguity` is `false` (default):
   - Automatically include visible, non-empty, loaded `<img>` elements with computed `filter !== "none"` in isolated raster capture so monochrome/contrast toning and `object-fit: cover` framing export faithfully to both PPTX and Google Slides; emit any hard box-shadow on rasterized `<img>` before its image node.
 - `scripts/compile-pptx.ts`: Pass `rotate: el.rotation_deg` on rotated shapes and text boxes, use `computeBufferedTextRect` for text box placement, and pass `highlight: cleanHex(run.background_color)` on inline text runs.
 - `scripts/compile-gslides.ts`: Extend `makeElementProperties` to emit a centered 2D affine rotation matrix (`scaleX`, `shearX`, `shearY`, `scaleY`, `translateX`, `translateY`) when `rotation_deg` is non-zero, use `computeBufferedTextRect` for text boxes, and emit `TextStyle.backgroundColor` in `FIXED_RANGE` `updateTextStyle` when `run.background_color` is set.
-- `templates/field-notes/{template.json,style.css,GUIDE.md}`: Complete template package (1 palette preset `acid-lime`, 14 components, 13 layouts, token-driven `fn-*` CSS, comprehensive guide and copy-ready HTML recipes).
-- `fixtures/field_notes_plan.json` & `fixtures/field_notes_showcase.html`: Self-contained offline 11-slide showcase deck on a generic product discovery topic exercising all 9 reference compositions plus `big_stat_editorial` and `ruled_bar_chart`, with color-tinted source SVG-in-`<img>` scenes converted to monochrome via `filter: grayscale(100%)`.
+- `templates/field-notes/{template.json,style.css,GUIDE.md}`: Complete template package (1 palette preset `acid-lime`, 15 components, 13 layouts, token-driven `fn-*` CSS, comprehensive guide and copy-ready HTML recipes).
+- `fixtures/field_notes_plan.json` & `fixtures/field_notes_showcase.html`: Self-contained offline 11-slide showcase deck on a generic product discovery topic exercising all 9 reference compositions plus `big_stat_editorial` and `ruled_bar_chart`, with 4 embedded original resized color JPEG-in-`<img>` data URIs converted to monochrome via `filter: grayscale(100%) contrast(1.06)`.
 - `fixtures/neo_tactile_showcase.html`: Refresh embedded generated template CSS block with `--sg-on-accent` and `--sg-accent-on-dark`.
 - `assets/templates/field-notes-{1..6}.png`: 6 curated preview screenshots rendered from `fixtures/field_notes_showcase.html` for the README gallery.
 - Docs & mirror: Update `templates/README.md`, `references/design-system.md`, `references/html-css-rules.md`, `references/schemas.md`, `SKILL.md`, `README.md`, and run `npx tsx scripts/install-skill.ts --no-fonts` to sync `.agents/skills/slide-generator/`.

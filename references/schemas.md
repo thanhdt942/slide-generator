@@ -142,8 +142,8 @@ Each item in `assets` is a discriminated union keyed on `status`:
 
 Uses a fixed `canvas: { width_px: 1280, height_px: 720 }`. Each slide carries `background_color` (`#RRGGBB`), optional `background_image` (cached raster PNG path for patterned canvases), and paint-order `elements` (ascending `z_index`) across 4 node types:
 
-1. **`shape`**: `{ id, type: "shape", z_index, x, y, w, h, fill_color, border_color, border_width_px, border_radius_px, border_style? }`
-2. **`text`**: `{ id, type: "text", z_index, x, y, w, h, text, font_family, font_size_px, font_weight, color, align, line_height_px, italic?, runs? }`
+1. **`shape`**: `{ id, type: "shape", z_index, x, y, w, h, fill_color, border_color, border_width_px, border_radius_px, border_style?, rotation_deg? }`
+2. **`text`**: `{ id, type: "text", z_index, x, y, w, h, text, font_family, font_size_px, font_weight, color, align, line_height_px, italic?, rotation_deg?, runs? }` (each run supports `{ text, color?, background_color?, font_weight?, italic?, font_family? }`)
 3. **`image`**: `{ id, type: "image", z_index, x, y, w, h, src, object_fit }`
 4. **`table`**: `{ id, type: "table", z_index, x, y, w, h, rows, cols, cells: [{ row, col, text, fill_color, text_color, font_size_px, bold }] }`
 

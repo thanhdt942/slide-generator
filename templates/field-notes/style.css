@@ -66,40 +66,41 @@ body {
 /* Bare editorial titles */
 .fn-title {
   margin: 0;
+  width: 100%;
   font-family: var(--sg-font-heading);
   font-size: 62px;
   font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.025em;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
   color: var(--sg-ink);
 }
 
 .fn-title--md {
   font-size: 52px;
-  line-height: 1.14;
+  line-height: 1.22;
 }
 
 .fn-title--split {
   font-size: 58px;
-  line-height: 1.14;
+  line-height: 1.22;
 }
 
 .fn-title--closing {
   font-size: 66px;
-  line-height: 1.1;
+  line-height: 1.2;
 }
 
 .fn-title--lg {
   font-size: 80px;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  line-height: 1.18;
+  letter-spacing: -0.022em;
   max-width: 1060px;
 }
 
 .fn-title--xl {
-  font-size: 98px;
-  line-height: 1.16;
-  letter-spacing: -0.032em;
+  font-size: 96px;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
 }
 
 .fn-title--dark {
@@ -123,9 +124,9 @@ body {
   font-family: var(--fn-font-stamp);
   font-size: 26px;
   font-weight: 900;
-  line-height: 1.16;
-  letter-spacing: -0.02em;
-  padding: 4px 10px 6px 10px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  padding: 5px 12px 7px 12px;
   border-radius: var(--sg-radius-badge);
   transform: rotate(-3deg);
   transform-origin: center center;
@@ -155,11 +156,12 @@ body {
 
 .fn-stamp {
   display: inline-block;
+  align-self: flex-start;
   font-family: var(--fn-font-stamp);
   font-size: 38px;
   font-weight: 900;
-  line-height: 1.12;
-  letter-spacing: -0.025em;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
   color: var(--sg-ink);
   transform: rotate(-4deg);
   transform-origin: center center;
@@ -168,6 +170,7 @@ body {
 /* Body typography */
 .fn-lead {
   margin: 0;
+  width: 100%;
   font-size: 27px;
   font-weight: 400;
   line-height: 1.38;
@@ -176,6 +179,7 @@ body {
 
 .fn-body-text {
   margin: 0;
+  width: 100%;
   font-size: 22px;
   font-weight: 400;
   line-height: 1.46;
@@ -194,11 +198,12 @@ body {
 
 .fn-subhead {
   margin: 0;
+  width: 100%;
   font-family: var(--sg-font-heading);
   font-size: 28px;
   font-weight: 700;
   line-height: 1.24;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.012em;
   color: var(--sg-ink);
 }
 
@@ -209,11 +214,12 @@ body {
 
 .fn-quote {
   margin: 0;
+  width: 100%;
   font-family: var(--sg-font-heading);
   font-size: 32px;
   font-weight: 700;
   line-height: 1.24;
-  letter-spacing: -0.018em;
+  letter-spacing: -0.015em;
   color: var(--sg-ink);
 }
 
@@ -229,8 +235,9 @@ body {
 .fn-header {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 24px;
+  align-items: stretch;
+  gap: 20px;
+  padding-bottom: 18px;
   flex-shrink: 0;
 }
 
@@ -256,12 +263,13 @@ body {
   position: absolute;
   top: 104px;
   left: 368px;
-  width: 760px;
+  width: 820px;
   z-index: 2;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 38px;
+  align-items: stretch;
+  gap: 32px;
+  padding-bottom: 20px;
 }
 
 .fn-cover-content--left {
@@ -298,8 +306,8 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  align-items: flex-start;
-  gap: 30px;
+  align-items: stretch;
+  gap: 28px;
 }
 
 .fn-split-body--top {
@@ -317,7 +325,7 @@ body {
 .fn-note-group {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 16px;
 }
 
@@ -337,7 +345,7 @@ body {
   padding-top: 64px;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 34px;
 }
 
@@ -436,7 +444,7 @@ body {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
 }
 
 .fn-contrast-head {
@@ -533,7 +541,7 @@ body {
   padding-top: 30px;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 24px;
 }
 
@@ -551,16 +559,17 @@ body {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
 }
 
 .fn-stat-value {
   margin: 0 0 28px 0;
+  width: 100%;
   font-family: var(--sg-font-heading);
-  font-size: 80px;
+  font-size: 78px;
   font-weight: 700;
-  line-height: 1.02;
-  letter-spacing: -0.03em;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
   color: var(--sg-ink);
 }
 
