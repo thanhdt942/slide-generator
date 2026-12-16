@@ -117,7 +117,28 @@ npx tsx scripts/compile-pptx.ts --ir workspace/smoke/layout_ir.json --out worksp
 
 ## Templates
 
-Slide Generator ships **2 structural templates** ([clean-minimal](templates/clean-minimal/GUIDE.md) and [neo-tactile](templates/neo-tactile/GUIDE.md) — see [fixtures/neo_tactile_showcase.html](fixtures/neo_tactile_showcase.html) for its 14-slide showcase) and **18 curated cross-template palette presets** defined in [references/design-system.md](references/design-system.md). Below are visual previews for the 15 `clean-minimal` palette presets — 3 core tech/corporate presets plus 12 high-contrast palettes adapted from [zarazhangrui/frontend-slides](https://github.com/zarazhangrui/frontend-slides) & `beautiful-html-templates` (MIT License). Any preset can also be applied to `neo-tactile` via `--palette <id>` or `design_system.palette_preset`. Click any preset name to inspect its HTML source.
+Slide Generator ships **2 structural templates** ([neo-tactile](templates/neo-tactile/GUIDE.md) and [clean-minimal](templates/clean-minimal/GUIDE.md)) and **18 curated cross-template palette presets** defined in [references/design-system.md](references/design-system.md). Any palette preset can be paired with either template via `--palette <id>` or `design_system.palette_preset`.
+
+### [Neo-Tactile Blueprint — Indigo & Vivid Orange (Default)](templates/neo-tactile/GUIDE.md)
+
+<p>
+  <img src="assets/examples/observability-microservices-1.png" width="32.5%" alt="Neo-Tactile Blueprint — dark cover" />
+  <img src="assets/examples/observability-microservices-2.png" width="32.5%" alt="Neo-Tactile Blueprint — five-column agenda" />
+  <img src="assets/examples/observability-microservices-3.png" width="32.5%" alt="Neo-Tactile Blueprint — dashed-boundary architecture diagram" />
+</p>
+<p>
+  <img src="assets/examples/observability-microservices-4.png" width="32.5%" alt="Neo-Tactile Blueprint — benchmark bar chart and KPIs" />
+  <img src="assets/examples/observability-microservices-5.png" width="32.5%" alt="Neo-Tactile Blueprint — status matrix and progress sidebar" />
+  <img src="assets/examples/observability-microservices-6.png" width="32.5%" alt="Neo-Tactile Blueprint — dark 2x2 key takeaways" />
+</p>
+
+> `template: "neo-tactile"` · `palette_preset: "indigo-orange"` (also ships with `forest-amber` and `charcoal-coral`) · **27 layouts, 25 components**. Soft neo-brutalist seminar style featuring a `24px` dot-grid canvas (`#FAF9FC`), deep indigo ink/dark anchor slides (`#1B144B`), `2.5px` crisp borders, alternating `6px` hard offset shadows, vivid orange highlights (`#EE7621`), pill eyebrows, segmented progress pills, and bottom takeaway banners (shown above with `Be Vietnam Pro` + `JetBrains Mono` from the [Observability cho hệ thống Microservices](#example-decks) deck; see also [fixtures/neo_tactile_showcase.html](fixtures/neo_tactile_showcase.html)).
+
+---
+
+### Clean Minimal Palette Gallery (15 Presets)
+
+Below are visual previews for the 15 `clean-minimal` (`10 layouts`) palette presets — 3 core tech/corporate presets plus 12 high-contrast palettes adapted from [zarazhangrui/frontend-slides](https://github.com/zarazhangrui/frontend-slides) & `beautiful-html-templates` (MIT License). Click any preset name to inspect its HTML source.
 
 ### [Modern Tech Blue](templates/modern-tech-blue.html)
 
