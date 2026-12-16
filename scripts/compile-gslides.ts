@@ -4,6 +4,7 @@ import { Readable } from "node:stream";
 import dotenv from "dotenv";
 import { google, type slides_v1 } from "googleapis";
 import { hexToRgbFloat } from "./lib/colors.js";
+import { ROTATION_EPSILON_DEG, computeBufferedTextRect } from "./lib/geometry.js";
 import {
   LayoutIRSchema,
   type ImageNode,
@@ -152,19 +153,46 @@ function makeElementProperties(
   xPx: number,
   yPx: number,
   wPx: number,
-  hPx: number
+  hPx: number,
+  rotationDeg: number = 0
 ): slides_v1.Schema$PageElementProperties {
+  const size = {
+    width: { magnitude: Math.max(1, pxToEmu(wPx)), unit: "EMU" },
+    height: { magnitude: Math.max(1, pxToEmu(hPx)), unit: "EMU" },
+  };
+  if (Math.abs(rotationDeg) <= ROTATION_EPSILON_DEG) {
+    return {
+      pageObjectId,
+      size,
+      transform: {
+        scaleX: 1,
+        scaleY: 1,
+        translateX: pxToEmu(xPx),
+        translateY: pxToEmu(yPx),
+        unit: "EMU",
+      },
+    };
+  }
+  const rad = (rotationDeg * Math.PI) / 180;
+  const cosRaw = Math.cos(rad);
+  const sinRaw = Math.sin(rad);
+  const cos = Number(cosRaw.toFixed(6));
+  const sin = Number(sinRaw.toFixed(6));
+  const shearX = sin === 0 ? 0 : -sin;
+  const cx = xPx + wPx / 2;
+  const cy = yPx + hPx / 2;
+  const tx = cx - (cosRaw * (wPx / 2) - sinRaw * (hPx / 2));
+  const ty = cy - (sinRaw * (wPx / 2) + cosRaw * (hPx / 2));
   return {
     pageObjectId,
-    size: {
-      width: { magnitude: Math.max(1, pxToEmu(wPx)), unit: "EMU" },
-      height: { magnitude: Math.max(1, pxToEmu(hPx)), unit: "EMU" },
-    },
+    size,
     transform: {
-      scaleX: 1,
-      scaleY: 1,
-      translateX: pxToEmu(xPx),
-      translateY: pxToEmu(yPx),
+      scaleX: cos,
+      shearX,
+      shearY: sin,
+      scaleY: cos,
+      translateX: pxToEmu(tx),
+      translateY: pxToEmu(ty),
       unit: "EMU",
     },
   };
@@ -202,7 +230,14 @@ function buildElementRequests(
         createShape: {
           objectId,
           shapeType,
-          elementProperties: makeElementProperties(slideObjectId, el.x, el.y, el.w, el.h),
+          elementProperties: makeElementProperties(
+            slideObjectId,
+            el.x,
+            el.y,
+            el.w,
+            el.h,
+            el.rotation_deg ?? 0
+          ),
         },
       });
 
@@ -251,19 +286,27 @@ function buildElementRequests(
     }
 
     case "text": {
-      const bufferedW = el.w * 1.04;
-      const adjustedX =
-        el.align === "CENTER"
-          ? Math.max(0, el.x - el.w * 0.02)
-          : el.align === "RIGHT"
-            ? Math.max(0, el.x - el.w * 0.04)
-            : el.x;
+      const buffered = computeBufferedTextRect(
+        el.x,
+        el.y,
+        el.w,
+        el.h,
+        el.align,
+        el.rotation_deg ?? 0
+      );
 
       requests.push({
         createShape: {
           objectId,
           shapeType: "TEXT_BOX",
-          elementProperties: makeElementProperties(slideObjectId, adjustedX, el.y, bufferedW, el.h),
+          elementProperties: makeElementProperties(
+            slideObjectId,
+            buffered.x,
+            buffered.y,
+            buffered.w,
+            buffered.h,
+            el.rotation_deg ?? 0
+          ),
         },
       });
 
@@ -322,6 +365,12 @@ function buildElementRequests(
                 opaqueColor: { rgbColor: hexToRgbFloat(run.color) },
               };
               runFields.push("foregroundColor");
+            }
+            if (run.background_color) {
+              runStyle.backgroundColor = {
+                opaqueColor: { rgbColor: hexToRgbFloat(run.background_color) },
+              };
+              runFields.push("backgroundColor");
             }
             if (run.font_weight !== undefined && run.font_weight >= 600 !== baseBold) {
               runStyle.bold = run.font_weight >= 600;

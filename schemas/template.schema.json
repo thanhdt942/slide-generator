@@ -91,7 +91,7 @@
         "takeaway_banner"
       ],
       "properties": {
-        "header_style": { "type": "string", "enum": ["inline_eyebrow", "pill_eyebrow_brand", "editorial_bar"] },
+        "header_style": { "type": "string", "enum": ["inline_eyebrow", "pill_eyebrow_brand", "editorial_bar", "bare_title"] },
         "title_style": { "type": "string", "enum": ["action_statement", "question_led", "editorial_headline"] },
         "footer_style": { "type": "string", "enum": ["none", "segmented_progress_pills", "minimal_counter"] },
         "brand_slot": { "type": "string", "enum": ["none", "top_right", "bottom_left"] },
@@ -100,7 +100,7 @@
           "minItems": 1,
           "items": { "$ref": "#/$defs/SlideRole" }
         },
-        "decorative_motif": { "type": "string", "enum": ["accent_rule", "geometric_circles_and_dots", "none"] },
+        "decorative_motif": { "type": "string", "enum": ["accent_rule", "geometric_circles_and_dots", "highlighter_tape", "none"] },
         "sub_section_nav": { "type": "string", "enum": ["none", "top_pill_tabs"] },
         "takeaway_banner": { "type": "string", "enum": ["none", "bottom_full_width"] }
       }

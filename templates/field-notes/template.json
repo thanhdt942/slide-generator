@@ -1,0 +1,223 @@
+{
+  "id": "field-notes",
+  "name": "Editorial Field Notes",
+  "description": "Card-free editorial handbook template pairing warm matte paper, bare tight-tracked display headlines, sharp 0px inline highlighter blocks, tilted chunky tape labels, open-bottom hairline rules, a single matte-charcoal pause slide, and full-bleed monochrome photography.",
+  "default_palette_id": "acid-lime",
+  "palettes": [
+    {
+      "id": "acid-lime",
+      "name": "Paper & Acid Lime",
+      "palette": {
+        "ground": "#F5F4EE",
+        "surface": "#FFFFFF",
+        "dark_ground": "#1A1E19",
+        "primary": "#2D332B",
+        "accent": "#D8FF3E",
+        "text_primary": "#141714",
+        "text_muted": "#52564F",
+        "ink": "#141714",
+        "dark_surface": "#282E26",
+        "dark_text": "#F6F6F2",
+        "dark_muted": "#C2C6BC",
+        "border_subtle": "#9E9D95",
+        "semantic_warn": "#7C6500",
+        "semantic_warn_bg": "#FEF9C3"
+      }
+    }
+  ],
+  "default_fonts": {
+    "heading": "Inter",
+    "body": "Inter",
+    "mono": "JetBrains Mono"
+  },
+  "grammar": {
+    "canvas_pattern": "solid",
+    "card_style": "borderless_rule",
+    "border_width_px": 1,
+    "shadow_offset_px": { "x": 0, "y": 0 },
+    "alternating_rhythm": "none",
+    "radius": {
+      "card_px": 0,
+      "badge_px": 0,
+      "pill_px": 0
+    }
+  },
+  "chrome": {
+    "header_style": "bare_title",
+    "title_style": "editorial_headline",
+    "footer_style": "none",
+    "brand_slot": "bottom_left",
+    "dark_roles": ["interstitial"],
+    "decorative_motif": "highlighter_tape",
+    "sub_section_nav": "none",
+    "takeaway_banner": "none"
+  },
+  "density": {
+    "title_max_words": 7,
+    "content_max_words": 42,
+    "min_whitespace_pct": 40,
+    "allow_consecutive_layout_for_reveal": false
+  },
+  "components": [
+    { "id": "inline_highlight", "name": "Inline Highlighter", "role": "Sharp 0px inline <mark> accent block inside a single editable headline", "css_class": "fn-mark" },
+    { "id": "tilted_tape_tag", "name": "Tilted Tape Tag", "role": "Rotated -3deg accent rectangle with chunky contrast-safe stamp label", "css_class": "fn-tag" },
+    { "id": "tilted_plain_label", "name": "Tilted Plain Label", "role": "Rotated -3deg borderless chunky label without background fill", "css_class": "fn-tag--plain" },
+    { "id": "tilted_dark_kicker", "name": "Tilted Dark Kicker", "role": "Rotated -3deg accent-on-dark chunky kicker for dark interstitial slides", "css_class": "fn-tag--dark" },
+    { "id": "stamp_cta", "name": "Offset Stamp CTA", "role": "Large -4deg rotated chunky closing call-to-action cue", "css_class": "fn-stamp" },
+    { "id": "bare_title", "name": "Bare Editorial Title", "role": "Large tight-tracked left-aligned headline with no eyebrow bar", "css_class": "fn-title" },
+    { "id": "monochrome_photo", "name": "Monochrome Full-Bleed Photo", "role": "Edge-to-edge grayscale image rasterized in isolation during extraction", "css_class": "fn-photo" },
+    { "id": "ruled_row", "name": "Open-Bottom Ruled Row", "role": "Horizontal flex row separated by a 1px top hairline rule only", "css_class": "fn-row" },
+    { "id": "index_row", "name": "Numbered Index Row", "role": "Ruled agenda row pairing a quiet two-digit numeral with a bold title", "css_class": "fn-row--index" },
+    { "id": "strong_column_rule", "name": "Strong Column Rule", "role": "Crisp 2px dark divider spanning a single unboxed column", "css_class": "fn-rule-strong" },
+    { "id": "pull_quote", "name": "Editorial Pull Quote", "role": "Large bold quoted example without box framing", "css_class": "fn-quote" },
+    { "id": "note_group", "name": "Unboxed Note Group", "role": "Stacked tilted tape tag above 1-2 lines of plain body copy", "css_class": "fn-note-group" },
+    { "id": "editorial_stat", "name": "Editorial Metric", "role": "Oversized crisp numeral anchored above a strong column rule", "css_class": "fn-stat-value" },
+    { "id": "ruled_bar", "name": "Ruled Native Bar", "role": "Sharp 0px Flexbox bar compiled to an editable native rectangle", "css_class": "fn-bar-fill" },
+    { "id": "closing_credit", "name": "Quiet Closing Credit", "role": "Optional small bottom-left brand or attribution slot on closing slides", "css_class": "fn-credit" }
+  ],
+  "layouts": [
+    {
+      "id": "photo_hero_cover",
+      "name": "Full-Bleed Photo Cover",
+      "roles": ["cover"],
+      "category": "opener",
+      "composition": "Full-bleed monochrome B&W photo (or warm paper fallback), giant 2-line bare title with inline <mark> highlight in open negative space, tilted plain subtitle below",
+      "summary": "Editorial opener without dark wash, pills, or footer chrome.",
+      "components": ["monochrome_photo", "bare_title", "inline_highlight", "tilted_plain_label"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "asymmetric_agenda",
+      "name": "Asymmetric Agenda & Note",
+      "roles": ["content"],
+      "category": "navigation",
+      "composition": "Bare top-left title; left 35% tilted tape tag + plain intro note; right 65% open-bottom top-ruled 01-05 numbered index rows",
+      "summary": "Pairs one practical orientation note with a clean numbered outline.",
+      "components": ["bare_title", "tilted_tape_tag", "ruled_row", "index_row"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "split_photo_left",
+      "name": "Left Full-Bleed Photo Split",
+      "roles": ["content"],
+      "category": "media",
+      "composition": "Edge-to-edge 45/55 split: left full-bleed monochrome photo, right warm paper with inline-highlighted title, lead paragraph, tilted plain sub-heading, and follow-up copy",
+      "summary": "Grounds a core question or scenario beside documentary photography.",
+      "components": ["monochrome_photo", "bare_title", "inline_highlight", "tilted_plain_label"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "split_photo_right",
+      "name": "Right Full-Bleed Photo Split",
+      "roles": ["content"],
+      "category": "media",
+      "composition": "Edge-to-edge 55/45 split: left warm paper with bare title and 2-4 stacked unboxed tilted-tag note groups, right full-bleed monochrome photo",
+      "summary": "Presents structured note categories or guidelines beside an alternating right-edge photo.",
+      "components": ["bare_title", "tilted_tape_tag", "note_group", "monochrome_photo"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "tagged_ruled_list",
+      "name": "Tagged Ruled List",
+      "roles": ["content"],
+      "category": "process",
+      "composition": "Bare title; 3-4 full-width open-bottom top-ruled rows: left 28% tilted highlighted tape tag, right 72% bold prompt and regular follow-up line",
+      "summary": "Sequences stages, prompts, or playbook steps without enclosing cards.",
+      "components": ["bare_title", "ruled_row", "tilted_tape_tag"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "two_col_contrast",
+      "name": "Unboxed Two-Column Contrast",
+      "roles": ["content"],
+      "category": "comparison",
+      "composition": "Bare title; two equal unboxed columns: left tilted plain label vs. right tilted highlighted tape tag, large pull quote, strong per-column dark rule, bold label, and rationale",
+      "summary": "Contrasts avoid vs. prefer or before vs. after using selective highlight rather than colored boxes.",
+      "components": ["bare_title", "tilted_plain_label", "tilted_tape_tag", "pull_quote", "strong_column_rule"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "dark_statement",
+      "name": "Dark Interstitial Statement",
+      "roles": ["interstitial", "divider", "content"],
+      "category": "statement",
+      "composition": "Solid dark_ground canvas, top-left tilted accent-on-dark kicker, giant 2-line light headline, quiet bottom-left follow-up line",
+      "summary": "Single high-contrast breath spotlighting the deck's sharpest question or pause.",
+      "components": ["tilted_dark_kicker", "bare_title"],
+      "supports_dark": true,
+      "progressive_reveal": false
+    },
+    {
+      "id": "ruled_key_value",
+      "name": "Ruled Key-Value Synthesis",
+      "roles": ["content"],
+      "category": "comparison",
+      "composition": "Inline-highlighted title + tilted plain subtitle; 3-5 full-width open-bottom top-ruled rows: left 28% straight bold label, right 72% regular statement",
+      "summary": "Separates observations, interpretations, and next questions using restrained straight labels.",
+      "components": ["bare_title", "inline_highlight", "tilted_plain_label", "ruled_row"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "banner_photo_closing",
+      "name": "Top-Banner Photo Closing",
+      "roles": ["closing"],
+      "category": "opener",
+      "composition": "Top 42% full-bleed horizontal monochrome photo strip; bottom 58% warm paper with inline-highlighted headline, left prompt + right tilted stamp CTA, optional bottom-left credit",
+      "summary": "Light editorial closing with one concrete next step and a quiet credit line.",
+      "components": ["monochrome_photo", "bare_title", "inline_highlight", "stamp_cta", "closing_credit"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "section_divider",
+      "name": "Editorial Section Divider",
+      "roles": ["divider"],
+      "category": "navigation",
+      "composition": "Open warm paper (or optional dark_ground), tilted tape tag or index label, large bare display title, short strong rule, and single-line focus prompt",
+      "summary": "Typographic transition between sections without full-deck dark bookends.",
+      "components": ["tilted_tape_tag", "tilted_dark_kicker", "bare_title", "strong_column_rule"],
+      "supports_dark": true,
+      "progressive_reveal": false
+    },
+    {
+      "id": "three_col_ruled",
+      "name": "Three-Column Ruled Grid",
+      "roles": ["content"],
+      "category": "grid",
+      "composition": "Bare or inline-highlighted title; three open unboxed columns topped by 1px hairline rules with tilted tags (highlight only the featured column), bold sub-heading, and 2-line copy",
+      "summary": "Displays three parallel takeaways, lenses, or themes using whitespace instead of cards.",
+      "components": ["bare_title", "inline_highlight", "tilted_tape_tag", "tilted_plain_label"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "big_stat_editorial",
+      "name": "Editorial Big Stats",
+      "roles": ["content"],
+      "category": "data",
+      "composition": "Inline-highlighted title + optional tilted plain subtitle; 2-3 oversized numerals anchored over strong per-column dark rules, bold metric labels, and one-line context",
+      "summary": "Spotlights headline research metrics without enclosed KPI cards.",
+      "components": ["bare_title", "inline_highlight", "tilted_plain_label", "editorial_stat", "strong_column_rule"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "ruled_bar_chart",
+      "name": "Ruled Horizontal Bar Chart",
+      "roles": ["content"],
+      "category": "data",
+      "composition": "Bare title + tilted plain subtitle; 3-6 open-bottom top-ruled rows combining straight bold labels, sharp 0px native Flexbox bars, and right-aligned value labels",
+      "summary": "Compares frequencies or counts with editable bars in the template's ruled-list grammar.",
+      "components": ["bare_title", "inline_highlight", "tilted_plain_label", "ruled_row", "ruled_bar"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    }
+  ]
+}

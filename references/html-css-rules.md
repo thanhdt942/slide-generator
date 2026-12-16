@@ -39,6 +39,9 @@ The DOM extractor (`scripts/extract-dom.ts`) and both compilers natively preserv
 | **Exact `border-radius` (circles & pills)** | Equal-sided fully rounded boxes emit `ellipse` / `ELLIPSE`; rectangles with `border-radius >= 2px` emit exact clamped `rectRadius` in PowerPoint (including full capsules). |
 | **`dashed` and `dotted` 4-sided borders** | Preserved via `ShapeNode.border_style` (`dashType` in PPTX, `outline.dashStyle` in Google Slides). |
 | **Inline styled `<span>` & `font-style: italic`** | Inline spans differing in `color`, `font-weight`, `font-style`, or `font-family` emit `TextNode.runs` (multi-run PPTX `addText` and Google Slides `FIXED_RANGE` `updateTextStyle`). |
+| **Inline `<mark>` highlighter** (borderless, shadowless, `border-radius < 2px`) | Collapses into the parent `TextNode.runs[]` with `background_color`, keeping the heading as one editable text box (`<a:highlight>` in PPTX, `TextStyle.backgroundColor` in Google Slides). Inline `<span>` badges with backgrounds stay split as shape + text. |
+| **Pure `transform: rotate(...)` on shapes & text** (block / `inline-block`) | Extracts unrotated `(x, y, w, h)` anchored at the visual center plus normalized `rotation_deg` (`(-180, 180]`), compiling to native `rotate` in PPTX and a centered 2D affine matrix in Google Slides. |
+| **CSS `filter` on `<img>`** (e.g. `grayscale(100%) contrast(1.06)`) | Automatically rasterizes visible, loaded, non-empty filtered `<img>` elements in isolation so toning and `object-fit: cover` framing export cleanly while overlapping HTML text remains editable. |
 
 ## 3. Forbidden CSS Properties & Valid Alternatives
 
@@ -49,7 +52,7 @@ The properties below **cannot map** to natively editable PowerPoint or Google Sl
 | Blurred or `inset` `box-shadow` (`blur > 0`) | Soft blur shadows are skipped during extraction | Zero-blur offset `box-shadow: 6px 6px 0 0 var(--sg-ink)` or hairline border |
 | `backdrop-filter` | No native slide background blur | Solid `surface` or tinted fill + border |
 | `clip-path` | Shape compiler supports rectangles, rounded rectangles, and ellipses | Use `border-radius` or rasterize via `<svg data-rasterize="true">` |
-| `transform: rotate(...)`, `skew(...)` | `getBoundingClientRect()` returns the rotated bounding box, breaking coordinates | Keep elements axis-aligned or group into `<svg data-rasterize="true">` |
+| `transform: skew(...)`, `perspective(...)`, or rotated `<img>` / `<table>` | Non-orthogonal skew and rotated images/tables are not preserved natively | Keep shapes/text to pure `transform: rotate(...)` (block/`inline-block`), or rasterize complex graphics via `<svg data-rasterize="true">` |
 | `linear-gradient` on text (`background-clip: text`) | Native text runs only support solid fill colors | Use solid `primary` or `accent` text color |
 | `position: fixed`, `position: sticky` | Breaks slide-relative coordinates | Use Flexbox, CSS Grid, or `position: absolute` scoped inside `.slide-container` |
 | `animation`, `transition`, `@keyframes` | Produces non-deterministic DOM snapshots | Keep layouts static (use `reveal_group` across consecutive slides for step builds) |
@@ -68,7 +71,7 @@ The properties below **cannot map** to natively editable PowerPoint or Google Sl
 ## 5. Typography, Whitespace & DOM Hygiene
 
 - **Font sizes:** Keep main body copy legible (`16px–20px` typical, `18px+` for `clean-minimal`), slide titles `36px–48px`, and small chrome elements (citations, compact progress pills in `neo-tactile`) within their template stylesheet definitions.
-- **Whitespace:** Follow the active template's `density.min_whitespace_pct` (28%–30%+); leave breathing room (`6px` right/bottom padding inside card rows) for hard offset shadows so shadows stay inside `.slide-container`.
+- **Whitespace:** Follow the active template's `density.min_whitespace_pct` (28%–40%+); leave breathing room (`6px` right/bottom padding inside card rows) for hard offset shadows so shadows stay inside `.slide-container`.
 - **DOM hygiene for `extract-dom.ts`:**
   - Only apply `background-color`, `border`, or `box-shadow` to elements that should render as shapes. Avoid redundant backgrounds on invisible layout wrappers.
   - Use semantic `<table>`, `<thead>`, `<tbody>`, `<tr>`, `<th>`, and `<td>` markup for standard grid tables (in `neo-tactile`, card-based bridge tables or pill matrices may also use flex rows when custom circular badges sit between cells).

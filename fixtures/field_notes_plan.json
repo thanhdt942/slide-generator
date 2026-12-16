@@ -1,0 +1,152 @@
+{
+  "meta": {
+    "title": "Field Discovery",
+    "language": "en",
+    "total_slides": 11
+  },
+  "design_system": {
+    "template": "field-notes",
+    "palette_preset": "acid-lime",
+    "fonts": {
+      "heading": "Inter",
+      "body": "Inter",
+      "mono": "JetBrains Mono"
+    },
+    "chrome": {
+      "brand_label": "Slide Generator · Field Notes Showcase",
+      "show_progress": false
+    }
+  },
+  "slides": [
+    {
+      "index": 1,
+      "role": "cover",
+      "layout_type": "photo_hero_cover",
+      "title": "Field Discovery",
+      "subtitle": "First-run usability sessions",
+      "key_points": [],
+      "speaker_notes": "Introduce the scope of the moderated onboarding sessions."
+    },
+    {
+      "index": 2,
+      "role": "content",
+      "layout_type": "asymmetric_agenda",
+      "title": "Session plan",
+      "key_points": [
+        "Core question",
+        "Task guide",
+        "Follow-up prompts",
+        "Synthesis"
+      ],
+      "speaker_notes": "Review consent first, then walk through the four session stages."
+    },
+    {
+      "index": 3,
+      "role": "content",
+      "layout_type": "split_photo_left",
+      "title": "Was it saved?",
+      "subtitle": "Trace the last real run.",
+      "key_points": [
+        "A person edits a draft and closes the drawer. Do they trust the change persisted?",
+        "Notice which visual signal made them confident enough to move on."
+      ],
+      "speaker_notes": "Anchor the room on the single research question this round tests."
+    },
+    {
+      "index": 4,
+      "role": "content",
+      "layout_type": "tagged_ruled_list",
+      "title": "The session guide",
+      "key_points": [
+        "Context: What did you publish most recently? Why did you choose that workflow?",
+        "Walkthrough: Show me how you update a record. Where do you confirm the state?",
+        "Probe: You paused over the header icon. What were you checking for?"
+      ],
+      "speaker_notes": "Keep transitions brief so the guest spends most of the hour acting."
+    },
+    {
+      "index": 5,
+      "role": "content",
+      "layout_type": "two_col_contrast",
+      "title": "How phrasing shapes what you hear",
+      "key_points": [
+        "Leading prompt: Was the button hard to find?",
+        "Open prompt: Where did you look first?"
+      ],
+      "speaker_notes": "Compare a closed assumption against a neutral behavioral question."
+    },
+    {
+      "index": 6,
+      "role": "interstitial",
+      "layout_type": "dark_statement",
+      "eyebrow": "Hold the silence.",
+      "title": "What did you expect to happen next?",
+      "subtitle": "Ask which cue on the screen led them to expect it.",
+      "key_points": [],
+      "speaker_notes": "Pause five full seconds before offering a follow-up prompt."
+    },
+    {
+      "index": 7,
+      "role": "content",
+      "layout_type": "split_photo_right",
+      "title": "Capture notes",
+      "key_points": [
+        "Actions: Log the click path before speculating about intent.",
+        "Quotes: Keep exact words like probably or maybe that signal doubt.",
+        "Open question: Did other guests treat Saved locally as synced to the team?"
+      ],
+      "speaker_notes": "Separate raw observable evidence from hypotheses during the call."
+    },
+    {
+      "index": 8,
+      "role": "content",
+      "layout_type": "ruled_key_value",
+      "title": "What did we notice?",
+      "subtitle": "Sample from an onboarding task",
+      "key_points": [
+        "Observation: After seeing Draft updated, the guest clicked browser reload.",
+        "Interpretation: They may have doubted whether the change reached the server.",
+        "Next prompt: What would reassure you before switching tabs?"
+      ],
+      "speaker_notes": "Walk through one concrete row from observation to follow-up."
+    },
+    {
+      "index": 9,
+      "role": "content",
+      "layout_type": "big_stat_editorial",
+      "title": "Early signals across rounds",
+      "subtitle": "Twelve moderated sessions",
+      "key_points": [
+        "9 / 12 checked the top status bar",
+        "14 sec median pause after saving",
+        "4 / 12 reloaded the page to verify"
+      ],
+      "speaker_notes": "Highlight quantitative patterns observed alongside qualitative quotes."
+    },
+    {
+      "index": 10,
+      "role": "content",
+      "layout_type": "ruled_bar_chart",
+      "title": "Where guests checked status",
+      "subtitle": "First surface inspected after submitting",
+      "key_points": [
+        "Confirmation banner: 78%",
+        "Activity feed: 54%",
+        "Email summary: 36%",
+        "Workspace settings: 18%"
+      ],
+      "speaker_notes": "Point out that the inline banner is the primary verification target."
+    },
+    {
+      "index": 11,
+      "role": "closing",
+      "layout_type": "banner_photo_closing",
+      "title": "Run a dry run first",
+      "subtitle": "Read it aloud.",
+      "key_points": [
+        "Could a single phrase in the task script reveal the answer before the guest explores?"
+      ],
+      "speaker_notes": "Close with one rehearsal check before inviting external guests."
+    }
+  ]
+}

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import PptxGenJSModule from "pptxgenjs";
 import { cleanHex } from "./lib/colors.js";
+import { ROTATION_EPSILON_DEG, computeBufferedTextRect } from "./lib/geometry.js";
 import { LayoutIRSchema, type LayoutIR, type LayoutNode } from "./lib/schemas.js";
 import { CliUsageError, ensureParentDir, isDirectExecution, requireFlag } from "./lib/cli.js";
 
@@ -29,6 +30,10 @@ export interface CompilePptxResult {
   status: "ok";
   output: string;
   slides: number;
+}
+
+function hasRotation(deg: number | undefined): deg is number {
+  return deg !== undefined && Math.abs(deg) > ROTATION_EPSILON_DEG;
 }
 
 function addNodeToSlide(
@@ -77,6 +82,7 @@ function addNodeToSlide(
               }
             : { type: "none" },
         ...(isRounded ? { rectRadius: clampedRadiusIn } : {}),
+        ...(hasRotation(el.rotation_deg) ? { rotate: el.rotation_deg } : {}),
       });
       return;
     }
@@ -88,20 +94,13 @@ function addNodeToSlide(
         RIGHT: "right",
         JUSTIFY: "justify",
       } as const;
-      // +4% width buffer prevents unexpected wrapping; offset x so CENTER/RIGHT stay visually anchored
-      const bufferedW = w * 1.04;
-      const adjustedX =
-        el.align === "CENTER"
-          ? Math.max(0, x - w * 0.02)
-          : el.align === "RIGHT"
-            ? Math.max(0, x - w * 0.04)
-            : x;
+      const buffered = computeBufferedTextRect(x, y, w, h, el.align, el.rotation_deg ?? 0);
 
       const boxOpts = {
-        x: adjustedX,
-        y,
-        w: bufferedW,
-        h,
+        x: buffered.x,
+        y: buffered.y,
+        w: buffered.w,
+        h: buffered.h,
         fontFace: el.font_family,
         fontSize: el.font_size_px * PX_TO_PT,
         bold: el.font_weight >= 600,
@@ -110,6 +109,7 @@ function addNodeToSlide(
         align: alignMap[el.align],
         valign: "top" as const,
         margin: 0,
+        ...(hasRotation(el.rotation_deg) ? { rotate: el.rotation_deg } : {}),
       };
 
       if (el.runs && el.runs.length > 0) {
@@ -123,6 +123,7 @@ function addNodeToSlide(
             bold: boolean;
             italic: boolean;
             color: string;
+            highlight?: string;
             breakLine?: boolean;
           };
         }> = [];
@@ -133,6 +134,7 @@ function addNodeToSlide(
             bold: (run.font_weight ?? el.font_weight) >= 600,
             italic: run.italic ?? Boolean(el.italic),
             color: cleanHex(run.color ?? el.color),
+            ...(run.background_color ? { highlight: cleanHex(run.background_color) } : {}),
           };
           const parts = run.text.split(/\r?\n/);
           parts.forEach((part, idx) => {

@@ -152,3 +152,31 @@ export function mixHex(hexA: string, hexB: string, weightA: number): string {
   const bl = Number.parseInt(a.slice(4, 6), 16) * w + Number.parseInt(b.slice(4, 6), 16) * inv;
   return rgbToHex(r, g, bl);
 }
+
+function linearizeSrgbChannel(channel255: number): number {
+  const s = channel255 / 255;
+  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+}
+
+/** Compute WCAG 2.1 relative luminance in [0, 1] for an opaque CSS/hex color. */
+export function relativeLuminance(hex: string): number {
+  const six = cleanHex(hex);
+  const r = linearizeSrgbChannel(Number.parseInt(six.slice(0, 2), 16));
+  const g = linearizeSrgbChannel(Number.parseInt(six.slice(2, 4), 16));
+  const b = linearizeSrgbChannel(Number.parseInt(six.slice(4, 6), 16));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Compute WCAG 2.1 contrast ratio in [1, 21] between two opaque CSS/hex colors. */
+export function contrastRatio(hexA: string, hexB: string): number {
+  const lumA = relativeLuminance(hexA);
+  const lumB = relativeLuminance(hexB);
+  const lighter = Math.max(lumA, lumB);
+  const darker = Math.min(lumA, lumB);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/** Return whichever of `darkHex` or `lightHex` yields higher WCAG contrast on `bgHex`. */
+export function pickContrastColor(bgHex: string, darkHex: string, lightHex: string): string {
+  return contrastRatio(bgHex, darkHex) >= contrastRatio(bgHex, lightHex) ? darkHex : lightHex;
+}

@@ -14,6 +14,7 @@ Read this document in **Stage 1** before writing `plan.json`.
 | Template (`id`) | Best For | Structural Character | Dark Roles | Layouts | Guide |
 |---|---|---|---|---|---|
 | `clean-minimal` *(default)* | Executive updates, corporate reports, concise pitches | Solid canvas, flat `1px` hairline cards, inline uppercase eyebrow, no footer, action-statement titles | `cover`, `closing` | 10 | `templates/clean-minimal/GUIDE.md` |
+| `field-notes` | User research readouts, interview guides, discovery playbooks, editorial workshops | Card-free warm paper, open-bottom hairline rules, `0px` corners, inline `<mark>` highlighter, `-3deg` tilted tape labels, full-bleed B&W photos, bare titles, zero footer | `interstitial` | 13 | `templates/field-notes/GUIDE.md` |
 | `neo-tactile` | Technical seminars, workshops, architecture & research decks | `24px` dot-grid canvas, `2.5px` ink borders, `6px` hard offset shadows, alternating fill/shadow rhythm, pill eyebrows, segmented progress strip, takeaway banners, question-led titles | `cover`, `divider`, `interstitial`, `closing` (+ `dark_takeaways_grid`) | 27 | `templates/neo-tactile/GUIDE.md` |
 
 Inspect all installed templates (including custom ones added under `templates/`) with:
@@ -36,9 +37,9 @@ Every deck specifies **7 core roles** in `design_system.palette` whenever `desig
 | `text_primary` | Primary copy on light `ground` (contrast ratio >= 7:1) |
 | `text_muted` | Supporting text, captions, and data source notes |
 
-Templates such as `neo-tactile` also accept optional extended roles (`ink`, `dark_surface`, `dark_text`, `dark_muted`, `tint_primary`, `tint_accent`, `tint_accent_strong`, `grid_dot`, `border_subtle`, `semantic_ok`, `semantic_ok_bg`, `semantic_warn`, `semantic_warn_bg`, `semantic_danger`, `semantic_danger_bg`). When omitted, `resolvePalette()` derives them deterministically from the 7 core roles.
+Templates such as `neo-tactile` also accept optional extended roles (`ink`, `dark_surface`, `dark_text`, `dark_muted`, `tint_primary`, `tint_accent`, `tint_accent_strong`, `grid_dot`, `border_subtle`, `semantic_ok`, `semantic_ok_bg`, `semantic_warn`, `semantic_warn_bg`, `semantic_danger`, `semantic_danger_bg`). When omitted, `resolvePalette()` derives them deterministically from the 7 core roles, along with WCAG 2.1 contrast tokens `--sg-on-accent` (highest-contrast `ink` vs. `dark_text` on `accent`) and `--sg-accent-on-dark` (`accent`, `primary`, or `dark_text` meeting `>= 4.5:1` on `dark_ground`).
 
-### 6 Curated Palette Presets (Cross-Template)
+### 7 Curated Palette Presets (Cross-Template)
 
 Any preset ID can be used on **any** template via `design_system.palette_preset` or `--palette <id>`. All presets follow the 7-role core contract above; `Cartesian`, `Broadside`, and `Swiss Modern` are adapted from [zarazhangrui/frontend-slides](https://github.com/zarazhangrui/frontend-slides) & `beautiful-html-templates` (MIT License) for high-contrast, natively editable presentations.
 
@@ -56,6 +57,12 @@ Any preset ID can be used on **any** template via `design_system.palette_preset`
 | **Cartesian** | `cartesian` | `#EDE8E0` | `#F7F4EF` | `#1A1A1A` | `#2D2A26` | `#8A8178` | `#1A1A1A` | `#5A5A5A` | Quiet advisory memos, architecture reviews, minimalist briefs |
 | **Broadside** | `broadside` | `#F0ECE5` | `#FFFFFF` | `#111111` | `#E85D26` | `#1A1A18` | `#111111` | `#505048` | Keynote manifestos, bold product launches, high-impact pitches |
 | **Swiss Modern** | `swiss-modern` | `#FFFFFF` | `#F4F4F5` | `#0A0A0A` | `#FF3300` | `#111111` | `#0A0A0A` | `#52525B` | Bauhaus design critiques, structured technical specs |
+
+#### Editorial Fieldbook (`field-notes`)
+
+| Preset | `id` | `ground` | `surface` | `dark_ground` | `primary` | `accent` | `text_primary` | `text_muted` | Best For |
+|---|---|---|---|---|---|---|---|---|---|
+| **Paper & Acid Lime** | `acid-lime` | `#F5F4EE` | `#FFFFFF` | `#1A1E19` | `#2D332B` | `#D8FF3E` | `#141714` | `#52564F` | UX research readouts, field guides, discovery playbooks, editorial talks (neon `accent` is designed as a background highlighter fill or on-dark ink, not light-ground text) |
 
 #### Tactile Seminar (`neo-tactile`)
 
@@ -93,4 +100,5 @@ Select from the verified Google Fonts below (maximum **2 primary font families**
 Layouts are owned by each template rather than shared globally. Read `templates/<id>/GUIDE.md` (or run `npx tsx scripts/templates.ts inspect --template <id>`) after choosing your template:
 
 - `clean-minimal` keeps content slides to 40–50 words, 10-word action titles, 30%+ whitespace, and strictly forbids consecutive identical `layout_type`.
+- `field-notes` keeps content slides to 20–42 words, 2–7-word bare editorial headlines, 40%+ whitespace, zero bullet dots, and strictly forbids consecutive identical `layout_type`.
 - `neo-tactile` favors question-led titles (5–12 words), phrase-level bullets (2–6 words), bottom takeaway banners, and allows consecutive identical `layout_type` **only** for progressive-reveal diagrams sharing `reveal_group`.
