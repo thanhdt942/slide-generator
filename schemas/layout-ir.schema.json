@@ -22,6 +22,7 @@
         "properties": {
           "index": { "type": "integer", "minimum": 1 },
           "background_color": { "type": "string" },
+          "background_image": { "type": "string" },
           "elements": {
             "type": "array",
             "items": {
@@ -64,7 +65,8 @@
         "fill_color": { "type": ["string", "null"] },
         "border_color": { "type": ["string", "null"] },
         "border_width_px": { "type": "number" },
-        "border_radius_px": { "type": "number" }
+        "border_radius_px": { "type": "number" },
+        "border_style": { "type": "string", "enum": ["solid", "dashed", "dotted"] }
       }
     },
     "TextNode": {
@@ -99,7 +101,23 @@
         "font_weight": { "type": "number" },
         "color": { "type": "string" },
         "align": { "type": "string", "enum": ["LEFT", "CENTER", "RIGHT", "JUSTIFY"] },
-        "line_height_px": { "type": "number" }
+        "line_height_px": { "type": "number" },
+        "italic": { "type": "boolean" },
+        "runs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["text"],
+            "properties": {
+              "text": { "type": "string" },
+              "color": { "type": "string" },
+              "font_weight": { "type": "number" },
+              "italic": { "type": "boolean" },
+              "font_family": { "type": "string" }
+            }
+          }
+        }
       }
     },
     "ImageNode": {

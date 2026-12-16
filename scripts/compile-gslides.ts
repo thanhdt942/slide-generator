@@ -180,10 +180,26 @@ function buildElementRequests(
 
   switch (el.type) {
     case "shape": {
+      const minSide = Math.min(el.w, el.h);
+      const isEllipse =
+        Math.abs(el.w - el.h) <= 1 && el.border_radius_px >= minSide / 2 - 0.5 && minSide > 0;
+      const shapeType = isEllipse
+        ? "ELLIPSE"
+        : el.border_radius_px >= 8
+          ? "ROUND_RECTANGLE"
+          : "RECTANGLE";
+      const hasBorder = Boolean(el.border_color && el.border_width_px > 0);
+      const dashStyle =
+        el.border_style === "dashed"
+          ? "DASH"
+          : el.border_style === "dotted"
+            ? "DOT"
+            : undefined;
+
       requests.push({
         createShape: {
           objectId,
-          shapeType: el.border_radius_px >= 8 ? "ROUND_RECTANGLE" : "RECTANGLE",
+          shapeType,
           elementProperties: makeElementProperties(slideObjectId, el.x, el.y, el.w, el.h),
         },
       });
@@ -197,7 +213,7 @@ function buildElementRequests(
             }
           : { propertyState: "NOT_RENDERED" },
         outline:
-          el.border_color && el.border_width_px > 0
+          hasBorder && el.border_color
             ? {
                 outlineFill: {
                   solidFill: {
@@ -208,14 +224,17 @@ function buildElementRequests(
                   magnitude: Math.max(0.5, pxToPt(el.border_width_px)),
                   unit: "PT",
                 },
+                ...(dashStyle ? { dashStyle } : {}),
               }
             : { propertyState: "NOT_RENDERED" },
       };
 
       const fields = [
         el.fill_color ? "shapeBackgroundFill.solidFill.color" : "shapeBackgroundFill.propertyState",
-        el.border_color && el.border_width_px > 0
-          ? "outline.outlineFill.solidFill.color,outline.weight"
+        hasBorder
+          ? dashStyle
+            ? "outline.outlineFill.solidFill.color,outline.weight,outline.dashStyle"
+            : "outline.outlineFill.solidFill.color,outline.weight"
           : "outline.propertyState",
       ].join(",");
 
@@ -255,21 +274,72 @@ function buildElementRequests(
           },
         });
 
+        const baseBold = el.font_weight >= 600;
+        const baseItalic = Boolean(el.italic);
+        const baseTextFields = ["fontFamily", "fontSize", "bold", "foregroundColor"];
+        const baseTextStyle: slides_v1.Schema$TextStyle = {
+          fontFamily: el.font_family,
+          fontSize: { magnitude: pxToPt(el.font_size_px), unit: "PT" },
+          bold: baseBold,
+          foregroundColor: {
+            opaqueColor: { rgbColor: hexToRgbFloat(el.color) },
+          },
+        };
+        if (baseItalic) {
+          baseTextStyle.italic = true;
+          baseTextFields.push("italic");
+        }
+
         requests.push({
           updateTextStyle: {
             objectId,
             textRange: { type: "ALL" },
-            style: {
-              fontFamily: el.font_family,
-              fontSize: { magnitude: pxToPt(el.font_size_px), unit: "PT" },
-              bold: el.font_weight >= 600,
-              foregroundColor: {
-                opaqueColor: { rgbColor: hexToRgbFloat(el.color) },
-              },
-            },
-            fields: "fontFamily,fontSize,bold,foregroundColor",
+            style: baseTextStyle,
+            fields: baseTextFields.join(","),
           },
         });
+
+        if (el.runs && el.runs.length > 0) {
+          let cursor = 0;
+          for (const run of el.runs) {
+            const start = cursor;
+            const end = cursor + run.text.length;
+            cursor = end;
+            if (run.text.length === 0) continue;
+
+            const runStyle: slides_v1.Schema$TextStyle = {};
+            const runFields: string[] = [];
+            if (run.color && run.color !== el.color) {
+              runStyle.foregroundColor = {
+                opaqueColor: { rgbColor: hexToRgbFloat(run.color) },
+              };
+              runFields.push("foregroundColor");
+            }
+            if (run.font_weight !== undefined && run.font_weight >= 600 !== baseBold) {
+              runStyle.bold = run.font_weight >= 600;
+              runFields.push("bold");
+            }
+            if (run.italic !== undefined && run.italic !== baseItalic) {
+              runStyle.italic = run.italic;
+              runFields.push("italic");
+            }
+            if (run.font_family && run.font_family !== el.font_family) {
+              runStyle.fontFamily = run.font_family;
+              runFields.push("fontFamily");
+            }
+
+            if (runFields.length > 0) {
+              requests.push({
+                updateTextStyle: {
+                  objectId,
+                  textRange: { type: "FIXED_RANGE", startIndex: start, endIndex: end },
+                  style: runStyle,
+                  fields: runFields.join(","),
+                },
+              });
+            }
+          }
+        }
 
         requests.push({
           updateParagraphStyle: {
@@ -393,17 +463,29 @@ export function buildPresentationRequests(
       },
     });
 
+    const bgImageUrl = slide.background_image
+      ? (resolvedImageUrls.get(slide.background_image) ?? slide.background_image)
+      : undefined;
+
     requests.push({
       updatePageProperties: {
         objectId: slideObjectId,
         pageProperties: {
-          pageBackgroundFill: {
-            solidFill: {
-              color: { rgbColor: hexToRgbFloat(slide.background_color) },
-            },
-          },
+          pageBackgroundFill: bgImageUrl
+            ? {
+                stretchedPictureFill: {
+                  contentUrl: bgImageUrl,
+                },
+              }
+            : {
+                solidFill: {
+                  color: { rgbColor: hexToRgbFloat(slide.background_color) },
+                },
+              },
         },
-        fields: "pageBackgroundFill.solidFill.color",
+        fields: bgImageUrl
+          ? "pageBackgroundFill.stretchedPictureFill.contentUrl"
+          : "pageBackgroundFill.solidFill.color",
       },
     });
 
@@ -445,6 +527,9 @@ interface PreparedUpload {
 function prepareUploadCandidates(ir: LayoutIR): PreparedUpload[] {
   const uniqueSources = new Set<string>();
   for (const slide of ir.slides) {
+    if (slide.background_image && !isHttpUrl(slide.background_image)) {
+      uniqueSources.add(slide.background_image);
+    }
     for (const el of slide.elements) {
       if (el.type === "image" && !isHttpUrl((el as ImageNode).src)) {
         uniqueSources.add(el.src);

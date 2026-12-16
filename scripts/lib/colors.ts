@@ -137,3 +137,15 @@ export function hexToRgbFloat(hex: string): RgbFloat {
     blue: Number(b.toFixed(4)),
   };
 }
+
+/** Linearly blend two CSS/hex colors in sRGB space (`weightA` in [0, 1] for `hexA`). */
+export function mixHex(hexA: string, hexB: string, weightA: number): string {
+  const a = cleanHex(hexA);
+  const b = cleanHex(hexB);
+  const w = Math.max(0, Math.min(1, weightA));
+  const inv = 1 - w;
+  const r = Number.parseInt(a.slice(0, 2), 16) * w + Number.parseInt(b.slice(0, 2), 16) * inv;
+  const g = Number.parseInt(a.slice(2, 4), 16) * w + Number.parseInt(b.slice(2, 4), 16) * inv;
+  const bl = Number.parseInt(a.slice(4, 6), 16) * w + Number.parseInt(b.slice(4, 6), 16) * inv;
+  return rgbToHex(r, g, bl);
+}

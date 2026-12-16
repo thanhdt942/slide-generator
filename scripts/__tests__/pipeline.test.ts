@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import zlib from "node:zlib";
-import { cleanHex, cssColorToHex, hexToRgbFloat, parseCssColor } from "../lib/colors.js";
+import { cleanHex, cssColorToHex, hexToRgbFloat, mixHex, parseCssColor } from "../lib/colors.js";
 import { CliUsageError, getFlag, requireFlag } from "../lib/cli.js";
 import { DeckPlanSchema, LayoutIRSchema, type LayoutIR } from "../lib/schemas.js";
 import { fetchAssets, fetchAssetsForPlan } from "../fetch-assets.js";
@@ -73,6 +73,10 @@ test("colors.ts parses CSS rgb/rgba/space/hex and converts to hex & Google RGB f
   assert.equal(cleanHex("#fff"), "FFFFFF");
   assert.deepEqual(hexToRgbFloat("#FF0000"), { red: 1, green: 0, blue: 0 });
   assert.throws(() => cleanHex("not-a-color"), /Invalid hex color/);
+  assert.equal(mixHex("#000000", "#FFFFFF", 0.5), "#808080");
+  assert.equal(mixHex("#1B144B", "#FFFFFF", 1), "#1B144B");
+  assert.equal(mixHex("#1B144B", "#FFFFFF", 0), "#FFFFFF");
+  assert.equal(mixHex("#EE7621", "#FFFFFF", 0.2), "#FCE4D3");
 });
 
 test("cli.ts parses flags safely without returning argv[0] when missing", () => {
@@ -404,6 +408,7 @@ test("schemas/ directory contains valid JSON Schema files and DeckPlanSchema rej
     "assets.schema.json",
     "qa-report.schema.json",
     "layout-ir.schema.json",
+    "template.schema.json",
   ];
   for (const file of expectedFiles) {
     const fullPath = path.resolve("schemas", file);
@@ -609,6 +614,171 @@ test("end-to-end pipeline: sample_deck.html -> QA -> LayoutIR -> PPTX OOXML geom
     const edgeTable = edgeIr.slides[1].elements.find((el) => el.type === "table");
     assert.ok(edgeTable && edgeTable.type === "table");
     assert.equal(edgeTable.cells[0].fill_color, "#1E40AF");
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("tactile primitives: cached background, hard box-shadow, dashed border, SVG isolation, pill/ellipse/runs in PPTX & GSlides", async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-tactile-"));
+  try {
+    const htmlPath = path.join(tmpRoot, "tactile.html");
+    const irPath = path.join(tmpRoot, "ir.json");
+    const rasterDir = path.join(tmpRoot, "raster");
+    const pptxPath = path.join(tmpRoot, "tactile.pptx");
+
+    fs.writeFileSync(
+      htmlPath,
+      `<!DOCTYPE html><html><head><style>
+        body { margin: 0; font-family: Arial, sans-serif; }
+        .slide-container { width: 1280px; height: 720px; position: relative; overflow: hidden; box-sizing: border-box; padding: 48px; }
+        .dots {
+          background-color: #FAF9FC;
+          background-image: radial-gradient(circle, #D6D4E4 1.5px, transparent 1.5px);
+          background-size: 24px 24px;
+        }
+        .card {
+          box-sizing: border-box;
+          width: 300px; height: 120px; background: #FFFFFF; border: 3px solid #1B144B;
+          border-radius: 18px; box-shadow: 6px 6px 0 0 #EE7621, 0 4px 12px #000000, inset 2px 2px 0 #1B144B;
+        }
+        .pill { box-sizing: border-box; width: 200px; height: 40px; background: #FDE9D7; border: 2px solid #1B144B; border-radius: 999px; }
+        .circle { box-sizing: border-box; width: 48px; height: 48px; background: #EE7621; border: 2px solid #1B144B; border-radius: 50%; }
+        .zone { box-sizing: border-box; width: 240px; height: 100px; border: 2px dashed #D63324; border-radius: 16px; }
+        .headline { font-size: 28px; font-weight: 700; color: #1B144B; margin: 0; }
+        .accent { color: #EE7621; font-style: italic; }
+        .note { font-size: 16px; font-style: italic; color: #554F73; margin: 0; }
+        .svg-box { position: relative; width: 160px; height: 80px; background: #FFFFFF; }
+        .overlay-label { position: absolute; left: 20px; top: 20px; font-size: 28px; font-weight: 900; color: #00FF00; }
+      </style></head><body>
+        <section class="slide-container dots" data-slide-index="1">
+          <div class="card"></div>
+          <div class="pill"></div>
+          <div class="circle"></div>
+          <div class="zone"></div>
+          <p class="headline">Make it <span class="accent">bounded</span> now</p>
+          <p class="note">Source citation</p>
+          <div class="svg-box">
+            <svg data-rasterize="true" width="160" height="80" viewBox="0 0 160 80">
+              <rect x="0" y="0" width="160" height="80" fill="#1B144B" />
+            </svg>
+            <div class="overlay-label">OVERLAY</div>
+          </div>
+        </section>
+        <section class="slide-container dots" data-slide-index="2">
+          <p class="note">Second dot-grid slide</p>
+          <svg data-rasterize="true" width="160" height="80" viewBox="0 0 160 80">
+            <rect x="0" y="0" width="160" height="80" fill="#1B144B" />
+          </svg>
+        </section>
+      </body></html>`,
+      "utf-8"
+    );
+
+    const ir = await extractDom({ htmlPath, outPath: irPath, rasterDir });
+    assert.equal(ir.slides.length, 2);
+
+    // 1. Both dot-grid slides share a single cached background PNG
+    assert.ok(ir.slides[0].background_image);
+    assert.equal(ir.slides[0].background_image, ir.slides[1].background_image);
+    assert.ok(fs.existsSync(ir.slides[0].background_image!));
+    const bgFiles = fs.readdirSync(rasterDir).filter((f) => f.startsWith("bg_pattern_"));
+    assert.equal(bgFiles.length, 1);
+
+    const s1Shapes = ir.slides[0].elements.filter((el) => el.type === "shape");
+    // 2. Zero-blur orange hard shadow emitted directly before card; blurred & inset shadows ignored
+    const cardIdx = s1Shapes.findIndex((s) => s.fill_color === "#FFFFFF" && s.w === 300);
+    assert.ok(cardIdx >= 1, "Card shape must follow its hard shadow shape");
+    const shadow = s1Shapes[cardIdx - 1];
+    assert.equal(shadow.fill_color, "#EE7621");
+    assert.equal(shadow.x, s1Shapes[cardIdx].x + 6);
+    assert.equal(shadow.y, s1Shapes[cardIdx].y + 6);
+    assert.equal(shadow.border_width_px, 0);
+    assert.ok(!s1Shapes.some((s) => s.fill_color === "#000000"), "Blurred shadow must be skipped");
+
+    // 3. Dashed border extracted
+    const zone = s1Shapes.find((s) => s.border_color === "#D63324");
+    assert.ok(zone);
+    assert.equal(zone.border_style, "dashed");
+
+    // 4. Inline styled runs & italic extracted and strictly match text
+    const s1Texts = ir.slides[0].elements.filter((el) => el.type === "text");
+    const headline = s1Texts.find((t) => t.text === "Make it bounded now");
+    assert.ok(headline && headline.runs);
+    assert.equal(headline.runs.length, 3);
+    assert.equal(headline.runs.map((r) => r.text).join(""), headline.text);
+    assert.equal(headline.runs[1].color, "#EE7621");
+    assert.equal(headline.runs[1].italic, true);
+    const note = s1Texts.find((t) => t.text === "Source citation");
+    assert.ok(note);
+    assert.equal(note.italic, true);
+
+    // 5. Overlap-safe SVG isolation: overlaid green HTML text must not change the solid-indigo SVG raster
+    const svg1 = ir.slides[0].elements.find((el) => el.type === "image");
+    const svg2 = ir.slides[1].elements.find((el) => el.type === "image");
+    assert.ok(svg1 && svg1.type === "image" && svg2 && svg2.type === "image");
+    assert.deepEqual(fs.readFileSync(svg1.src), fs.readFileSync(svg2.src));
+    assert.ok(s1Texts.some((t) => t.text === "OVERLAY"), "Overlaid HTML label remains editable TextNode");
+
+    // 6. PPTX compilation: background blipFill, ellipse, exact pill adj=50000, prstDash, italic & colored run
+    await compilePptx({ irPath, outPath: pptxPath });
+    const zipEntries = readZipEntries(fs.readFileSync(pptxPath));
+    const slide1Xml = zipEntries.get("ppt/slides/slide1.xml")!.toString("utf-8");
+    assert.match(slide1Xml, /<p:bg><p:bgPr><a:blipFill/);
+    assert.ok(slide1Xml.includes('prst="ellipse"'), "Circle div must emit OOXML ellipse");
+    assert.ok(slide1Xml.includes('fmla="val 50000"'), "Full pill must emit OOXML adj=50000");
+    assert.ok(slide1Xml.includes('val="dash"'), "Dashed border must emit OOXML dashType");
+    assert.ok(slide1Xml.includes('i="1"'), "Italic text/run must emit OOXML italic flag");
+    assert.ok(slide1Xml.includes("bounded") && slide1Xml.includes("EE7621"));
+
+    // 7. Google Slides compilation: background_image uploaded once & cleaned up, stretchedPictureFill, ELLIPSE, DASH, FIXED_RANGE
+    const uploaded: string[] = [];
+    const deleted: string[] = [];
+    const batches: unknown[][] = [];
+    let counter = 0;
+    await compileGslides({
+      irPath,
+      title: "Tactile GSlides Test",
+      clients: {
+        driveApi: {
+          files: {
+            async create({ requestBody }) {
+              counter++;
+              uploaded.push(requestBody.name);
+              return { data: { id: `f_${counter}` } };
+            },
+            async delete({ fileId }) {
+              deleted.push(fileId);
+            },
+          },
+          permissions: {
+            async create() {
+              return {};
+            },
+          },
+        },
+        slidesApi: {
+          presentations: {
+            async create() {
+              return { data: { presentationId: "p_tactile", slides: [{ objectId: "init" }] } };
+            },
+            async batchUpdate({ requestBody }) {
+              batches.push(requestBody.requests);
+              return {};
+            },
+          },
+        },
+      },
+    });
+    // 1 shared bg_pattern + 2 SVG raster files = 3 uploads total
+    assert.equal(uploaded.length, 3);
+    assert.equal(deleted.length, 3);
+    const flatReqs = JSON.stringify(batches);
+    assert.ok(flatReqs.includes("stretchedPictureFill"));
+    assert.ok(flatReqs.includes('"ELLIPSE"'));
+    assert.ok(flatReqs.includes('"DASH"'));
+    assert.ok(flatReqs.includes('"FIXED_RANGE"'));
+    assert.ok(flatReqs.includes('"startIndex":8') && flatReqs.includes('"endIndex":15'));
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

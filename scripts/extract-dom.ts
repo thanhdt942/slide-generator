@@ -5,11 +5,13 @@ import { withSlidesPage } from "./lib/browser.js";
 import { cssColorToHex } from "./lib/colors.js";
 import {
   LayoutIRSchema,
+  type BorderStyle,
   type LayoutIR,
   type LayoutNode,
   type SlideIR,
   type TableCell,
   type TextNode,
+  type TextRun,
 } from "./lib/schemas.js";
 import {
   CliUsageError,
@@ -28,6 +30,14 @@ export interface ExtractDomOptions {
   rasterDir: string;
 }
 
+interface RawTextRun {
+  text: string;
+  color: string;
+  font_weight: number;
+  italic: boolean;
+  font_family: string;
+}
+
 type RawNode =
   | {
       type: "shape";
@@ -39,6 +49,7 @@ type RawNode =
       border_color: string | null;
       border_width_px: number;
       border_radius_px: number;
+      border_style?: BorderStyle;
     }
   | {
       type: "text";
@@ -53,6 +64,8 @@ type RawNode =
       color: string;
       align: string;
       line_height_px: number;
+      italic?: boolean;
+      runs?: RawTextRun[];
     }
   | {
       type: "image";
@@ -85,6 +98,7 @@ type RawNode =
 interface RawSlide {
   index: number;
   background_color: string;
+  background_image?: string;
   elements: RawNode[];
 }
 
@@ -119,6 +133,54 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+function normalizeTextRuns(
+  rawRuns: RawTextRun[] | undefined,
+  base: { color: string; font_weight: number; italic: boolean; font_family: string }
+): TextRun[] | undefined {
+  if (!rawRuns || rawRuns.length === 0) return undefined;
+
+  const converted: TextRun[] = [];
+  let hasDifference = false;
+
+  for (const run of rawRuns) {
+    if (!run.text) continue;
+    const runColor = cssColorToHex(run.color) ?? base.color;
+    const runFont = normalizeFontFamily(run.font_family);
+    const runWeight = run.font_weight;
+    const runItalic = Boolean(run.italic);
+
+    const diffColor = runColor !== base.color;
+    const diffWeight = runWeight >= 600 !== base.font_weight >= 600 || runWeight !== base.font_weight;
+    const diffItalic = runItalic !== base.italic;
+    const diffFont = runFont !== base.font_family;
+
+    if (diffColor || diffWeight || diffItalic || diffFont) {
+      hasDifference = true;
+    }
+
+    const entry: TextRun = { text: run.text };
+    if (diffColor) entry.color = runColor;
+    if (diffWeight) entry.font_weight = runWeight;
+    if (diffItalic) entry.italic = runItalic;
+    if (diffFont) entry.font_family = runFont;
+
+    const prev = converted[converted.length - 1];
+    if (
+      prev &&
+      prev.color === entry.color &&
+      prev.font_weight === entry.font_weight &&
+      prev.italic === entry.italic &&
+      prev.font_family === entry.font_family
+    ) {
+      prev.text += entry.text;
+    } else {
+      converted.push(entry);
+    }
+  }
+
+  return hasDifference && converted.length > 0 ? converted : undefined;
+}
+
 function convertRawSlidesToIR(rawSlides: RawSlide[]): LayoutIR {
   const slides: SlideIR[] = rawSlides.map((rawSlide) => {
     const bgHex = cssColorToHex(rawSlide.background_color) ?? "#FFFFFF";
@@ -143,6 +205,10 @@ function convertRawSlidesToIR(rawSlides: RawSlide[]): LayoutIR {
         if (!fillHex && (!borderHex || borderWidth <= 0)) {
           continue;
         }
+        const borderStyle =
+          borderWidth > 0 && (raw.border_style === "dashed" || raw.border_style === "dotted")
+            ? raw.border_style
+            : undefined;
         elements.push({
           ...base,
           type: "shape",
@@ -150,21 +216,36 @@ function convertRawSlidesToIR(rawSlides: RawSlide[]): LayoutIR {
           border_color: borderWidth > 0 ? borderHex : null,
           border_width_px: borderWidth,
           border_radius_px: round2(raw.border_radius_px),
+          ...(borderStyle ? { border_style: borderStyle } : {}),
         });
         zCounter++;
       } else if (raw.type === "text") {
-        const text = raw.text.trim();
-        if (!text) continue;
+        const baseFont = normalizeFontFamily(raw.font_family);
+        const baseColor = cssColorToHex(raw.color) ?? "#0F172A";
+        const baseItalic = Boolean(raw.italic);
+        const runs = normalizeTextRuns(raw.runs, {
+          color: baseColor,
+          font_weight: raw.font_weight,
+          italic: baseItalic,
+          font_family: baseFont,
+        });
+        const rawJoined = runs ? runs.map((r) => r.text).join("") : raw.text.replace(/\r\n/g, "\n");
+        const trimmed = rawJoined.trim();
+        if (!trimmed) continue;
+        // Keep `text` strictly equal to concatenated `runs` when runs are present so FIXED_RANGE indices stay exact
+        const text = runs ? rawJoined : trimmed;
         elements.push({
           ...base,
           type: "text",
           text,
-          font_family: normalizeFontFamily(raw.font_family),
+          font_family: baseFont,
           font_size_px: round2(raw.font_size_px),
           font_weight: raw.font_weight,
-          color: cssColorToHex(raw.color) ?? "#0F172A",
+          color: baseColor,
           align: normalizeTextAlign(raw.align),
           line_height_px: round2(raw.line_height_px),
+          ...(baseItalic ? { italic: true } : {}),
+          ...(runs ? { runs } : {}),
         });
         zCounter++;
       } else if (raw.type === "image") {
@@ -202,6 +283,7 @@ function convertRawSlidesToIR(rawSlides: RawSlide[]): LayoutIR {
     return {
       index: rawSlide.index,
       background_color: bgHex,
+      ...(rawSlide.background_image ? { background_image: normalizeImageSrc(rawSlide.background_image) } : {}),
       elements,
     };
   });
@@ -213,6 +295,42 @@ function convertRawSlidesToIR(rawSlides: RawSlide[]): LayoutIR {
 }
 
 // Executed as plain JS strings in Chromium so tsx/esbuild keepNames (__name) never leaks into browser eval.
+const BROWSER_MARK_BACKGROUNDS_SCRIPT = `(() => {
+  const captures = [];
+  const sigToId = new Map();
+  const slideEls = Array.from(document.querySelectorAll(".slide-container"));
+
+  slideEls.forEach((slideEl, sIdx) => {
+    const style = window.getComputedStyle(slideEl);
+    const bgImage = style.backgroundImage;
+    if (!bgImage || bgImage === "none") return;
+
+    const sig = [
+      style.backgroundColor,
+      bgImage,
+      style.backgroundSize,
+      style.backgroundPosition,
+      style.backgroundRepeat,
+    ].join("|");
+
+    let sigId = sigToId.get(sig);
+    if (!sigId) {
+      sigId = "bg_" + String(sigToId.size + 1).padStart(2, "0");
+      sigToId.set(sig, sigId);
+      const captureKey = "bg_cap_" + (sIdx + 1);
+      slideEl.setAttribute("data-extract-bg-capture-key", captureKey);
+      captures.push({
+        sigId,
+        captureKey,
+        fileName: "bg_pattern_" + String(sigToId.size).padStart(2, "0") + ".png",
+      });
+    }
+    slideEl.setAttribute("data-extract-bg-sig", sigId);
+  });
+
+  return captures;
+})()`;
+
 const BROWSER_MARK_RASTERS_SCRIPT = `(() => {
   const targets = [];
   const slideEls = Array.from(document.querySelectorAll(".slide-container"));
@@ -321,34 +439,118 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
     return Number.isFinite(parsed) ? parsed : 0;
   }
 
+  function splitTopLevelCommas(input) {
+    const parts = [];
+    let depth = 0;
+    let start = 0;
+    for (let i = 0; i < input.length; i++) {
+      const ch = input[i];
+      if (ch === "(") depth++;
+      else if (ch === ")") depth = Math.max(0, depth - 1);
+      else if (ch === "," && depth === 0) {
+        parts.push(input.slice(start, i).trim());
+        start = i + 1;
+      }
+    }
+    const tail = input.slice(start).trim();
+    if (tail) parts.push(tail);
+    return parts;
+  }
+
+  function tokenizeShadow(entry) {
+    const tokens = [];
+    let depth = 0;
+    let start = -1;
+    for (let i = 0; i < entry.length; i++) {
+      const ch = entry[i];
+      if (ch === "(") {
+        if (start === -1) start = i;
+        depth++;
+      } else if (ch === ")") {
+        depth = Math.max(0, depth - 1);
+      } else if (/\\s/.test(ch) && depth === 0) {
+        if (start !== -1) {
+          tokens.push(entry.slice(start, i));
+          start = -1;
+        }
+      } else if (start === -1) {
+        start = i;
+      }
+    }
+    if (start !== -1) tokens.push(entry.slice(start));
+    return tokens;
+  }
+
+  function parseHardBoxShadows(rawShadow, fallbackColor) {
+    if (!rawShadow || rawShadow === "none") return [];
+    const results = [];
+    for (const entry of splitTopLevelCommas(rawShadow)) {
+      const tokens = tokenizeShadow(entry);
+      if (tokens.some((t) => t.toLowerCase() === "inset")) continue;
+      const lengths = [];
+      let color = null;
+      for (const tok of tokens) {
+        if (/^[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:px)?$/i.test(tok)) {
+          lengths.push(Number.parseFloat(tok));
+        } else {
+          color = tok;
+        }
+      }
+      if (lengths.length < 2) continue;
+      const dx = lengths[0];
+      const dy = lengths[1];
+      const blur = lengths[2] ?? 0;
+      const spread = lengths[3] ?? 0;
+      if (Math.abs(blur) > 0.5) continue;
+      const resolvedColor = color || fallbackColor;
+      if (!isVisibleColor(resolvedColor)) continue;
+      if (Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5 && spread <= 0.5) continue;
+      results.push({ color: resolvedColor, dx, dy, spread });
+    }
+    return results;
+  }
+
+  function normalizeBorderStyle(raw) {
+    if (raw === "dashed" || raw === "dotted") return raw;
+    return "solid";
+  }
+
   function getBorderSides(style) {
     const sides = [
       {
         side: "top",
         width: style.borderTopStyle === "none" ? 0 : Number.parseFloat(style.borderTopWidth) || 0,
         color: style.borderTopColor,
+        style: normalizeBorderStyle(style.borderTopStyle),
       },
       {
         side: "right",
         width: style.borderRightStyle === "none" ? 0 : Number.parseFloat(style.borderRightWidth) || 0,
         color: style.borderRightColor,
+        style: normalizeBorderStyle(style.borderRightStyle),
       },
       {
         side: "bottom",
         width: style.borderBottomStyle === "none" ? 0 : Number.parseFloat(style.borderBottomWidth) || 0,
         color: style.borderBottomColor,
+        style: normalizeBorderStyle(style.borderBottomStyle),
       },
       {
         side: "left",
         width: style.borderLeftStyle === "none" ? 0 : Number.parseFloat(style.borderLeftWidth) || 0,
         color: style.borderLeftColor,
+        style: normalizeBorderStyle(style.borderLeftStyle),
       },
     ];
     return sides.filter((s) => s.width > 0 && isVisibleColor(s.color));
   }
 
   function hasOwnVisualBox(style) {
-    return isVisibleColor(style.backgroundColor) || getBorderSides(style).length > 0;
+    return (
+      isVisibleColor(style.backgroundColor) ||
+      getBorderSides(style).length > 0 ||
+      parseHardBoxShadows(style.boxShadow, style.color).length > 0
+    );
   }
 
   function canCollapseAsTextLeaf(el) {
@@ -373,6 +575,78 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
       if (!canCollapseAsTextLeaf(child)) return false;
     }
     return true;
+  }
+
+  function collectInlineRuns(el, style) {
+    if (el.children.length === 0) return undefined;
+    const preserveWs = style.whiteSpace.startsWith("pre");
+    const baseColor = style.color;
+    const baseWeight = parseFontWeight(style.fontWeight);
+    const baseItalic = style.fontStyle === "italic" || style.fontStyle === "oblique";
+    const baseFont = style.fontFamily;
+    const runs = [];
+    let prevEndedWithSpace = true;
+
+    function visit(node, color, fontWeight, italic, fontFamily, textTransform) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        let txt = (node.textContent || "").replace(/\\r\\n/g, "\\n");
+        if (!preserveWs) {
+          txt = txt.replace(/[ \\t\\n\\r\\f\\v]+/g, " ");
+          if (prevEndedWithSpace && txt.startsWith(" ")) {
+            txt = txt.slice(1);
+          }
+        }
+        if (!txt) return;
+        if (textTransform === "uppercase") txt = txt.toUpperCase();
+        else if (textTransform === "lowercase") txt = txt.toLowerCase();
+        prevEndedWithSpace = txt.endsWith(" ") || txt.endsWith("\\n");
+        runs.push({ text: txt, color, font_weight: fontWeight, italic, font_family: fontFamily });
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      if (node.tagName === "BR") {
+        if (!preserveWs && runs.length > 0) {
+          runs[runs.length - 1].text = runs[runs.length - 1].text.replace(/ +$/, "");
+          if (!runs[runs.length - 1].text) runs.pop();
+        }
+        runs.push({ text: "\\n", color, font_weight: fontWeight, italic, font_family: fontFamily });
+        prevEndedWithSpace = true;
+        return;
+      }
+      const cs = window.getComputedStyle(node);
+      if (cs.display === "none" || cs.visibility === "hidden" || Number.parseFloat(cs.opacity) === 0) {
+        return;
+      }
+      const nextColor = cs.color;
+      const nextWeight = parseFontWeight(cs.fontWeight);
+      const nextItalic = cs.fontStyle === "italic" || cs.fontStyle === "oblique";
+      const nextFont = cs.fontFamily;
+      for (const child of Array.from(node.childNodes)) {
+        visit(child, nextColor, nextWeight, nextItalic, nextFont, cs.textTransform);
+      }
+    }
+
+    for (const child of Array.from(el.childNodes)) {
+      visit(child, baseColor, baseWeight, baseItalic, baseFont, style.textTransform);
+    }
+
+    if (!preserveWs) {
+      while (runs.length > 0) {
+        const last = runs[runs.length - 1];
+        last.text = last.text.replace(/ +$/, "");
+        if (!last.text) runs.pop();
+        else break;
+      }
+    }
+
+    const hasDiff = runs.some(
+      (r) =>
+        r.color !== baseColor ||
+        r.font_weight !== baseWeight ||
+        r.italic !== baseItalic ||
+        r.font_family !== baseFont
+    );
+    return hasDiff ? runs : undefined;
   }
 
   function sortPaintOrder(children) {
@@ -417,6 +691,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
 
     const slideRect = slideEl.getBoundingClientRect();
     const slideStyle = window.getComputedStyle(slideEl);
+    const backgroundImage = slideEl.getAttribute("data-extract-bg-src") || undefined;
     const elements = [];
 
     function pushTextFromElement(el, style, rect) {
@@ -432,6 +707,8 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
       const bt = Number.parseFloat(style.borderTopWidth) || 0;
       const bb = Number.parseFloat(style.borderBottomWidth) || 0;
       const fontSizePx = Number.parseFloat(style.fontSize) || 16;
+      const italic = style.fontStyle === "italic" || style.fontStyle === "oblique";
+      const runs = collectInlineRuns(el, style);
 
       elements.push({
         type: "text",
@@ -446,6 +723,8 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
         color: style.color,
         align: style.textAlign,
         line_height_px: parseLineHeight(style.lineHeight, fontSizePx),
+        ...(italic ? { italic: true } : {}),
+        ...(runs ? { runs } : {}),
       });
     }
 
@@ -553,6 +832,22 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
       // Priority 3: IMG
       if (el.tagName === "IMG") {
         if (!isHiddenSelf) {
+          const borderRadiusPx = parseBorderRadiusPx(style.borderTopLeftRadius, w, h);
+          const shadows = parseHardBoxShadows(style.boxShadow, style.color);
+          for (let i = shadows.length - 1; i >= 0; i--) {
+            const sh = shadows[i];
+            elements.push({
+              type: "shape",
+              x: x + sh.dx - sh.spread,
+              y: y + sh.dy - sh.spread,
+              w: Math.max(1, w + sh.spread * 2),
+              h: Math.max(1, h + sh.spread * 2),
+              fill_color: sh.color,
+              border_color: null,
+              border_width_px: 0,
+              border_radius_px: borderRadiusPx > 0 ? Math.max(0, borderRadiusPx + sh.spread) : 0,
+            });
+          }
           const src = el.currentSrc || el.src;
           if (src) {
             elements.push({
@@ -569,11 +864,28 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
         return;
       }
 
-      // Priority 4: Shape (backgroundColor / border)
+      // Priority 4: Shape (zero-blur hard offset box-shadow + backgroundColor / border)
       if (!isHiddenSelf) {
         const hasFill = isVisibleColor(style.backgroundColor);
         const visibleBorders = getBorderSides(style);
         const borderRadiusPx = parseBorderRadiusPx(style.borderTopLeftRadius, w, h);
+        const shadows = parseHardBoxShadows(style.boxShadow, style.color);
+
+        // Emit shadows back-to-front so CSS first shadow sits closest behind the element
+        for (let i = shadows.length - 1; i >= 0; i--) {
+          const sh = shadows[i];
+          elements.push({
+            type: "shape",
+            x: x + sh.dx - sh.spread,
+            y: y + sh.dy - sh.spread,
+            w: Math.max(1, w + sh.spread * 2),
+            h: Math.max(1, h + sh.spread * 2),
+            fill_color: sh.color,
+            border_color: null,
+            border_width_px: 0,
+            border_radius_px: borderRadiusPx > 0 ? Math.max(0, borderRadiusPx + sh.spread) : 0,
+          });
+        }
 
         if (visibleBorders.length >= 1 && visibleBorders.length < 4) {
           // Partial borders (1-3 sides): emit fill shape + explicit thin edge bars so non-bordered sides stay clean
@@ -610,6 +922,10 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
           }
         } else if (hasFill || visibleBorders.length === 4) {
           const primaryBorder = visibleBorders[0];
+          const borderStyle =
+            primaryBorder && (primaryBorder.style === "dashed" || primaryBorder.style === "dotted")
+              ? primaryBorder.style
+              : undefined;
           elements.push({
             type: "shape",
             x,
@@ -620,6 +936,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
             border_color: primaryBorder ? primaryBorder.color : null,
             border_width_px: primaryBorder ? primaryBorder.width : 0,
             border_radius_px: borderRadiusPx,
+            ...(borderStyle ? { border_style: borderStyle } : {}),
           });
         }
       }
@@ -635,11 +952,14 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
       if (!isHiddenSelf) {
         const fontSizePx = Number.parseFloat(style.fontSize) || 16;
         const preserveWhitespace = style.whiteSpace.startsWith("pre");
+        const italic = style.fontStyle === "italic" || style.fontStyle === "oblique";
         for (const node of Array.from(el.childNodes)) {
           if (node.nodeType !== Node.TEXT_NODE) continue;
           const rawText = node.textContent || "";
-          const text = preserveWhitespace ? rawText.trim() : rawText.replace(/\\s+/g, " ").trim();
+          let text = preserveWhitespace ? rawText.trim() : rawText.replace(/\\s+/g, " ").trim();
           if (!text) continue;
+          if (style.textTransform === "uppercase") text = text.toUpperCase();
+          else if (style.textTransform === "lowercase") text = text.toLowerCase();
           const range = document.createRange();
           range.selectNodeContents(node);
           const rangeRect = range.getBoundingClientRect();
@@ -657,6 +977,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
             color: style.color,
             align: style.textAlign,
             line_height_px: parseLineHeight(style.lineHeight, fontSizePx),
+            ...(italic ? { italic: true } : {}),
           });
         }
       }
@@ -673,12 +994,34 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
     slidesOut.push({
       index: slideIndex,
       background_color: slideStyle.backgroundColor,
+      ...(backgroundImage ? { background_image: backgroundImage } : {}),
       elements,
     });
   });
 
   return slidesOut;
 })()`;
+
+const HELPER_STYLE_CSS = `
+[data-extract-bg-capture="true"] * { visibility: hidden !important; }
+html[data-extract-isolating-page="true"],
+html[data-extract-isolating-page="true"] body { background: transparent !important; }
+[data-extract-isolating="true"] { background-color: transparent !important; background-image: none !important; }
+[data-extract-isolating="true"] [data-extract-keep="true"] {
+  background-color: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: transparent !important;
+}
+[data-extract-isolating="true"] [data-extract-keep="true"]::before,
+[data-extract-isolating="true"] [data-extract-keep="true"]::after {
+  visibility: hidden !important;
+}
+[data-extract-isolating="true"] *:not([data-extract-keep="true"]):not([data-extract-target="true"]):not([data-extract-target="true"] *) {
+  visibility: hidden !important;
+}
+`;
 
 export async function extractDom(options: ExtractDomOptions): Promise<LayoutIR> {
   const absOutPath = path.resolve(options.outPath);
@@ -687,27 +1030,115 @@ export async function extractDom(options: ExtractDomOptions): Promise<LayoutIR> 
   ensureDir(absRasterDir);
 
   return withSlidesPage(options.htmlPath, async (page) => {
-    // Step 1: Identify and rasterize top-level <svg> and [data-rasterize="true"] nodes
-    const rasterTargets = (await page.evaluate(BROWSER_MARK_RASTERS_SCRIPT)) as Array<{
-      key: string;
-      fileName: string;
-    }>;
+    await page.addStyleTag({ content: HELPER_STYLE_CSS });
 
-    for (const target of rasterTargets) {
-      const absPngPath = path.join(absRasterDir, target.fileName);
-      const loc = page.locator(`[data-extract-raster-key="${target.key}"]`);
-      await loc.screenshot({ path: absPngPath, omitBackground: true });
-      await loc.evaluate((el, rasterSrc: string) => {
-        el.setAttribute("data-raster-src", rasterSrc);
-        el.removeAttribute("data-extract-raster-key");
-      }, absPngPath);
+    try {
+      // Step 0: Rasterize unique .slide-container background-image patterns (e.g. dot grids) once each
+      const bgCaptures = (await page.evaluate(BROWSER_MARK_BACKGROUNDS_SCRIPT)) as Array<{
+        sigId: string;
+        captureKey: string;
+        fileName: string;
+      }>;
+
+      const sigToPath: Record<string, string> = {};
+      for (const cap of bgCaptures) {
+        const absPngPath = path.join(absRasterDir, cap.fileName);
+        const slideLoc = page.locator(`[data-extract-bg-capture-key="${cap.captureKey}"]`);
+        await slideLoc.evaluate((el) => el.setAttribute("data-extract-bg-capture", "true"));
+        try {
+          await slideLoc.screenshot({ path: absPngPath });
+        } finally {
+          await slideLoc.evaluate((el) => {
+            el.removeAttribute("data-extract-bg-capture");
+            el.removeAttribute("data-extract-bg-capture-key");
+          });
+        }
+        sigToPath[cap.sigId] = absPngPath;
+      }
+
+      if (bgCaptures.length > 0) {
+        await page.evaluate((map: Record<string, string>) => {
+          for (const slideEl of Array.from(document.querySelectorAll("[data-extract-bg-sig]"))) {
+            const sig = slideEl.getAttribute("data-extract-bg-sig");
+            if (sig && map[sig]) {
+              slideEl.setAttribute("data-extract-bg-src", map[sig]);
+            }
+            slideEl.removeAttribute("data-extract-bg-sig");
+          }
+        }, sigToPath);
+      }
+
+      // Step 1: Identify and rasterize top-level <svg> and [data-rasterize="true"] nodes in isolation
+      // so overlapping HTML labels are never baked into raster PNGs.
+      const rasterTargets = (await page.evaluate(BROWSER_MARK_RASTERS_SCRIPT)) as Array<{
+        key: string;
+        fileName: string;
+      }>;
+
+      for (const target of rasterTargets) {
+        const absPngPath = path.join(absRasterDir, target.fileName);
+        const loc = page.locator(`[data-extract-raster-key="${target.key}"]`);
+        const savedInlineColor = await loc.evaluate((el) => {
+          const prevColor = el instanceof HTMLElement || el instanceof SVGElement ? el.style.color : "";
+          const computedColor = window.getComputedStyle(el).color;
+          if ((el instanceof HTMLElement || el instanceof SVGElement) && !prevColor) {
+            el.style.color = computedColor;
+          }
+          el.setAttribute("data-extract-target", "true");
+          const slideEl = el.closest(".slide-container");
+          if (slideEl) {
+            slideEl.setAttribute("data-extract-isolating", "true");
+            let curr = el.parentElement;
+            while (curr && curr !== slideEl) {
+              curr.setAttribute("data-extract-keep", "true");
+              curr = curr.parentElement;
+            }
+          }
+          document.documentElement.setAttribute("data-extract-isolating-page", "true");
+          return prevColor;
+        });
+
+        try {
+          await loc.screenshot({ path: absPngPath, omitBackground: true });
+        } finally {
+          await loc.evaluate((el, prevColor: string) => {
+            if (el instanceof HTMLElement || el instanceof SVGElement) {
+              el.style.color = prevColor;
+            }
+            el.removeAttribute("data-extract-target");
+            const slideEl = el.closest(".slide-container");
+            if (slideEl) {
+              slideEl.removeAttribute("data-extract-isolating");
+              for (const kept of Array.from(slideEl.querySelectorAll("[data-extract-keep]"))) {
+                kept.removeAttribute("data-extract-keep");
+              }
+            }
+            document.documentElement.removeAttribute("data-extract-isolating-page");
+          }, savedInlineColor);
+        }
+
+        await loc.evaluate((el, rasterSrc: string) => {
+          el.setAttribute("data-raster-src", rasterSrc);
+          el.removeAttribute("data-extract-raster-key");
+        }, absPngPath);
+      }
+
+      // Step 2 & 3: Traverse DOM in paint order and classify nodes
+      const rawSlides = (await page.evaluate(BROWSER_EXTRACT_SCRIPT)) as RawSlide[];
+      const layoutIr = convertRawSlidesToIR(rawSlides);
+      fs.writeFileSync(absOutPath, `${JSON.stringify(layoutIr, null, 2)}\n`, "utf-8");
+      return layoutIr;
+    } finally {
+      await page.evaluate(() => {
+        document.documentElement.removeAttribute("data-extract-isolating-page");
+        for (const el of Array.from(document.querySelectorAll("[data-extract-bg-capture],[data-extract-isolating],[data-extract-keep],[data-extract-target]"))) {
+          el.removeAttribute("data-extract-bg-capture");
+          el.removeAttribute("data-extract-isolating");
+          el.removeAttribute("data-extract-keep");
+          el.removeAttribute("data-extract-target");
+        }
+      });
     }
-
-    // Step 2 & 3: Traverse DOM in paint order and classify nodes
-    const rawSlides = (await page.evaluate(BROWSER_EXTRACT_SCRIPT)) as RawSlide[];
-    const layoutIr = convertRawSlidesToIR(rawSlides);
-    fs.writeFileSync(absOutPath, `${JSON.stringify(layoutIr, null, 2)}\n`, "utf-8");
-    return layoutIr;
   });
 }
 

@@ -19,6 +19,8 @@
       "type": "object",
       "required": ["palette", "fonts"],
       "properties": {
+        "template": { "type": "string", "minLength": 1, "default": "clean-minimal" },
+        "palette_preset": { "type": "string", "minLength": 1 },
         "palette": {
           "type": "object",
           "required": [
@@ -37,7 +39,22 @@
             "primary": { "type": "string" },
             "accent": { "type": "string" },
             "text_primary": { "type": "string" },
-            "text_muted": { "type": "string" }
+            "text_muted": { "type": "string" },
+            "ink": { "type": "string" },
+            "dark_surface": { "type": "string" },
+            "dark_text": { "type": "string" },
+            "dark_muted": { "type": "string" },
+            "tint_primary": { "type": "string" },
+            "tint_accent": { "type": "string" },
+            "tint_accent_strong": { "type": "string" },
+            "grid_dot": { "type": "string" },
+            "border_subtle": { "type": "string" },
+            "semantic_ok": { "type": "string" },
+            "semantic_ok_bg": { "type": "string" },
+            "semantic_warn": { "type": "string" },
+            "semantic_warn_bg": { "type": "string" },
+            "semantic_danger": { "type": "string" },
+            "semantic_danger_bg": { "type": "string" }
           }
         },
         "fonts": {
@@ -47,6 +64,15 @@
             "heading": { "type": "string" },
             "body": { "type": "string" },
             "mono": { "type": "string" }
+          }
+        },
+        "chrome": {
+          "type": "object",
+          "properties": {
+            "brand_label": { "type": "string" },
+            "sections": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "show_progress": { "type": "boolean" },
+            "canvas_pattern": { "type": "string", "enum": ["solid", "dot_grid", "ruled_grid"] }
           }
         }
       }
@@ -59,10 +85,18 @@
         "required": ["index", "role", "layout_type", "title"],
         "properties": {
           "index": { "type": "integer", "minimum": 1 },
-          "role": { "type": "string", "enum": ["cover", "divider", "content", "closing"] },
+          "role": {
+            "type": "string",
+            "enum": ["cover", "divider", "sub_divider", "content", "interstitial", "closing"]
+          },
           "layout_type": { "type": "string" },
           "title": { "type": "string" },
           "subtitle": { "type": "string" },
+          "eyebrow": { "type": "string" },
+          "section": { "type": "string" },
+          "reveal_group": { "type": "string" },
+          "takeaway": { "type": "string" },
+          "citation": { "type": "string" },
           "key_points": {
             "type": "array",
             "items": { "type": "string" },

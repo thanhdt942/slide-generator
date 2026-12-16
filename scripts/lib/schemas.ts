@@ -1,5 +1,50 @@
 import { z } from "zod";
 
+export const SlideRoleSchema = z.enum([
+  "cover",
+  "divider",
+  "sub_divider",
+  "content",
+  "interstitial",
+  "closing",
+]);
+
+export const CanvasPatternSchema = z.enum(["solid", "dot_grid", "ruled_grid"]);
+
+export const PaletteSchema = z.object({
+  // 7 core semantic roles required for backward compatibility across all templates
+  ground: z.string(),
+  surface: z.string(),
+  dark_ground: z.string(),
+  primary: z.string(),
+  accent: z.string(),
+  text_primary: z.string(),
+  text_muted: z.string(),
+  // Optional extended roles derived deterministically when omitted
+  ink: z.string().optional(),
+  dark_surface: z.string().optional(),
+  dark_text: z.string().optional(),
+  dark_muted: z.string().optional(),
+  tint_primary: z.string().optional(),
+  tint_accent: z.string().optional(),
+  tint_accent_strong: z.string().optional(),
+  grid_dot: z.string().optional(),
+  border_subtle: z.string().optional(),
+  semantic_ok: z.string().optional(),
+  semantic_ok_bg: z.string().optional(),
+  semantic_warn: z.string().optional(),
+  semantic_warn_bg: z.string().optional(),
+  semantic_danger: z.string().optional(),
+  semantic_danger_bg: z.string().optional(),
+});
+
+export const DeckChromeOverrideSchema = z.object({
+  brand_label: z.string().optional(),
+  sections: z.array(z.string().min(1)).optional(),
+  show_progress: z.boolean().optional(),
+  canvas_pattern: CanvasPatternSchema.optional(),
+});
+
 export const ImageNeedSchema = z.object({
   slot_id: z.string(),
   query: z.string(),
@@ -14,35 +59,121 @@ export const DeckPlanSchema = z.object({
     total_slides: z.number().int().positive(),
   }),
   design_system: z.object({
-    palette: z.object({
-      ground: z.string(),
-      surface: z.string(),
-      dark_ground: z.string(),
-      primary: z.string(),
-      accent: z.string(),
-      text_primary: z.string(),
-      text_muted: z.string(),
-    }),
+    template: z.string().min(1).default("clean-minimal"),
+    palette_preset: z.string().min(1).optional(),
+    palette: PaletteSchema,
     fonts: z.object({
       heading: z.string(),
       body: z.string(),
       mono: z.string().optional(),
     }),
+    chrome: DeckChromeOverrideSchema.optional(),
   }),
   slides: z
     .array(
       z.object({
         index: z.number().int().positive(),
-        role: z.enum(["cover", "divider", "content", "closing"]),
+        role: SlideRoleSchema,
         layout_type: z.string(),
         title: z.string(),
         subtitle: z.string().optional(),
+        eyebrow: z.string().optional(),
+        section: z.string().optional(),
+        reveal_group: z.string().optional(),
+        takeaway: z.string().optional(),
+        citation: z.string().optional(),
         key_points: z.array(z.string()).default([]),
         image_need: ImageNeedSchema.optional(),
         speaker_notes: z.string().default(""),
       })
     )
     .min(1),
+});
+
+export const PalettePresetSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  palette: PaletteSchema,
+});
+
+export const SurfaceGrammarSchema = z.object({
+  canvas_pattern: CanvasPatternSchema,
+  card_style: z.enum(["flat_hairline", "hard_offset", "borderless_rule"]),
+  border_width_px: z.number().nonnegative(),
+  shadow_offset_px: z.object({
+    x: z.number(),
+    y: z.number(),
+  }),
+  alternating_rhythm: z.enum(["none", "shadow_only", "fill_and_shadow"]),
+  radius: z.object({
+    card_px: z.number().nonnegative(),
+    badge_px: z.number().nonnegative(),
+    pill_px: z.number().nonnegative(),
+  }),
+});
+
+export const ChromeConfigSchema = z.object({
+  header_style: z.enum(["inline_eyebrow", "pill_eyebrow_brand", "editorial_bar"]),
+  title_style: z.enum(["action_statement", "question_led", "editorial_headline"]),
+  footer_style: z.enum(["none", "segmented_progress_pills", "minimal_counter"]),
+  brand_slot: z.enum(["none", "top_right", "bottom_left"]),
+  dark_roles: z.array(SlideRoleSchema).min(1),
+  decorative_motif: z.enum(["accent_rule", "geometric_circles_and_dots", "none"]),
+  sub_section_nav: z.enum(["none", "top_pill_tabs"]),
+  takeaway_banner: z.enum(["none", "bottom_full_width"]),
+});
+
+export const TemplateComponentSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  role: z.string().min(1),
+  css_class: z.string().min(1),
+});
+
+export const TemplateLayoutSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  roles: z.array(SlideRoleSchema).min(1),
+  category: z.enum([
+    "opener",
+    "navigation",
+    "comparison",
+    "grid",
+    "diagram",
+    "data",
+    "process",
+    "statement",
+    "media",
+    "reference",
+  ]),
+  composition: z.string().min(1),
+  summary: z.string().min(1),
+  components: z.array(z.string().min(1)).min(1),
+  supports_dark: z.boolean().default(false),
+  progressive_reveal: z.boolean().default(false),
+});
+
+export const TemplateManifestSchema = z.object({
+  id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  name: z.string().min(1),
+  description: z.string().min(1),
+  default_palette_id: z.string().min(1),
+  palettes: z.array(PalettePresetSchema).min(1),
+  default_fonts: z.object({
+    heading: z.string().min(1),
+    body: z.string().min(1),
+    mono: z.string().min(1),
+  }),
+  grammar: SurfaceGrammarSchema,
+  chrome: ChromeConfigSchema,
+  density: z.object({
+    title_max_words: z.number().int().positive(),
+    content_max_words: z.number().int().positive(),
+    min_whitespace_pct: z.number().int().min(10).max(70),
+    allow_consecutive_layout_for_reveal: z.boolean().default(false),
+  }),
+  components: z.array(TemplateComponentSchema).min(1),
+  layouts: z.array(TemplateLayoutSchema).min(1),
 });
 
 export const AssetOkSchema = z.object({
@@ -100,12 +231,23 @@ export const BaseNodeSchema = z.object({
   h: z.number(),
 });
 
+export const BorderStyleSchema = z.enum(["solid", "dashed", "dotted"]);
+
 export const ShapeNodeSchema = BaseNodeSchema.extend({
   type: z.literal("shape"),
   fill_color: z.string().nullable(),
   border_color: z.string().nullable(),
   border_width_px: z.number(),
   border_radius_px: z.number(),
+  border_style: BorderStyleSchema.optional(),
+});
+
+export const TextRunSchema = z.object({
+  text: z.string(),
+  color: z.string().optional(),
+  font_weight: z.number().optional(),
+  italic: z.boolean().optional(),
+  font_family: z.string().optional(),
 });
 
 export const TextNodeSchema = BaseNodeSchema.extend({
@@ -117,6 +259,8 @@ export const TextNodeSchema = BaseNodeSchema.extend({
   color: z.string(),
   align: z.enum(["LEFT", "CENTER", "RIGHT", "JUSTIFY"]),
   line_height_px: z.number(),
+  italic: z.boolean().optional(),
+  runs: z.array(TextRunSchema).min(1).optional(),
 });
 
 export const ImageNodeSchema = BaseNodeSchema.extend({
@@ -152,6 +296,7 @@ export const LayoutNodeSchema = z.discriminatedUnion("type", [
 export const SlideIRSchema = z.object({
   index: z.number().int().positive(),
   background_color: z.string(),
+  background_image: z.string().optional(),
   elements: z.array(LayoutNodeSchema),
 });
 
@@ -160,13 +305,23 @@ export const LayoutIRSchema = z.object({
   slides: z.array(SlideIRSchema),
 });
 
+export type SlideRole = z.infer<typeof SlideRoleSchema>;
+export type CanvasPattern = z.infer<typeof CanvasPatternSchema>;
+export type Palette = z.infer<typeof PaletteSchema>;
+export type DeckChromeOverride = z.infer<typeof DeckChromeOverrideSchema>;
 export type ImageNeed = z.infer<typeof ImageNeedSchema>;
 export type DeckPlan = z.infer<typeof DeckPlanSchema>;
+export type PalettePreset = z.infer<typeof PalettePresetSchema>;
+export type TemplateComponent = z.infer<typeof TemplateComponentSchema>;
+export type TemplateLayout = z.infer<typeof TemplateLayoutSchema>;
+export type TemplateManifest = z.infer<typeof TemplateManifestSchema>;
 export type AssetEntry = z.infer<typeof AssetEntrySchema>;
 export type AssetsManifest = z.infer<typeof AssetsManifestSchema>;
 export type QaSlideDetail = z.infer<typeof QaSlideDetailSchema>;
 export type QaReport = z.infer<typeof QaReportSchema>;
+export type BorderStyle = z.infer<typeof BorderStyleSchema>;
 export type ShapeNode = z.infer<typeof ShapeNodeSchema>;
+export type TextRun = z.infer<typeof TextRunSchema>;
 export type TextNode = z.infer<typeof TextNodeSchema>;
 export type ImageNode = z.infer<typeof ImageNodeSchema>;
 export type TableCell = z.infer<typeof TableCellSchema>;
