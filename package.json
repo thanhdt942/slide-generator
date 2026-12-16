@@ -4,6 +4,7 @@
   "type": "module",
   "description": "Agent Skill that turns ideas into visually verified 16:9 HTML/CSS decks and compiles them into editable PowerPoint (.pptx) or Google Slides",
   "scripts": {
+    "templates": "tsx scripts/templates.ts",
     "fetch-assets": "tsx scripts/fetch-assets.ts",
     "qa": "tsx scripts/qa-screenshot.ts",
     "extract": "tsx scripts/extract-dom.ts",
