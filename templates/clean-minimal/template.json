@@ -45,6 +45,162 @@
         "text_muted": "#475569",
         "border_subtle": "#CBD5E1"
       }
+    },
+    {
+      "id": "signal",
+      "name": "Signal",
+      "palette": {
+        "ground": "#F0ECE3",
+        "surface": "#FFFFFF",
+        "dark_ground": "#1C2644",
+        "primary": "#1C2644",
+        "accent": "#C8A870",
+        "text_primary": "#1A2030",
+        "text_muted": "#5A6270"
+      }
+    },
+    {
+      "id": "blue-professional",
+      "name": "Blue Professional",
+      "palette": {
+        "ground": "#FDFAE7",
+        "surface": "#FFFFFF",
+        "dark_ground": "#111827",
+        "primary": "#1E2BFA",
+        "accent": "#059669",
+        "text_primary": "#111111",
+        "text_muted": "#525252"
+      }
+    },
+    {
+      "id": "vellum",
+      "name": "Vellum",
+      "palette": {
+        "ground": "#F6F7FB",
+        "surface": "#FFFFFF",
+        "dark_ground": "#1F2858",
+        "primary": "#2A3870",
+        "accent": "#3A7878",
+        "text_primary": "#1A2242",
+        "text_muted": "#4B5578"
+      }
+    },
+    {
+      "id": "emerald-editorial",
+      "name": "Emerald Editorial",
+      "palette": {
+        "ground": "#F1E9D6",
+        "surface": "#FFFFFF",
+        "dark_ground": "#0F1A5C",
+        "primary": "#0F1A5C",
+        "accent": "#25B377",
+        "text_primary": "#0F1A5C",
+        "text_muted": "#3A4593"
+      }
+    },
+    {
+      "id": "editorial-forest",
+      "name": "Editorial Forest",
+      "palette": {
+        "ground": "#EFE7D4",
+        "surface": "#FAF7F0",
+        "dark_ground": "#243A21",
+        "primary": "#2E4A2A",
+        "accent": "#C46D85",
+        "text_primary": "#1A1A17",
+        "text_muted": "#4F544B"
+      }
+    },
+    {
+      "id": "grove",
+      "name": "Grove",
+      "palette": {
+        "ground": "#E8E4D6",
+        "surface": "#F7F5EE",
+        "dark_ground": "#192B1B",
+        "primary": "#192B1B",
+        "accent": "#C8524A",
+        "text_primary": "#192B1B",
+        "text_muted": "#4B574C"
+      }
+    },
+    {
+      "id": "mat",
+      "name": "Mat",
+      "palette": {
+        "ground": "#EDE6D0",
+        "surface": "#F8F4EA",
+        "dark_ground": "#232E26",
+        "primary": "#2E3D30",
+        "accent": "#C07030",
+        "text_primary": "#1E2820",
+        "text_muted": "#525C54"
+      }
+    },
+    {
+      "id": "cartesian",
+      "name": "Cartesian",
+      "palette": {
+        "ground": "#EDE8E0",
+        "surface": "#F7F4EF",
+        "dark_ground": "#1A1A1A",
+        "primary": "#2D2A26",
+        "accent": "#8A8178",
+        "text_primary": "#1A1A1A",
+        "text_muted": "#5A5A5A"
+      }
+    },
+    {
+      "id": "broadside",
+      "name": "Broadside",
+      "palette": {
+        "ground": "#F0ECE5",
+        "surface": "#FFFFFF",
+        "dark_ground": "#111111",
+        "primary": "#E85D26",
+        "accent": "#1A1A18",
+        "text_primary": "#111111",
+        "text_muted": "#505048"
+      }
+    },
+    {
+      "id": "swiss-modern",
+      "name": "Swiss Modern",
+      "palette": {
+        "ground": "#FFFFFF",
+        "surface": "#F4F4F5",
+        "dark_ground": "#0A0A0A",
+        "primary": "#FF3300",
+        "accent": "#111111",
+        "text_primary": "#0A0A0A",
+        "text_muted": "#52525B"
+      }
+    },
+    {
+      "id": "paper-and-ink",
+      "name": "Paper & Ink",
+      "palette": {
+        "ground": "#FAF9F7",
+        "surface": "#FFFFFF",
+        "dark_ground": "#1A1A1A",
+        "primary": "#C41E3A",
+        "accent": "#8C1D30",
+        "text_primary": "#1A1A1A",
+        "text_muted": "#57534E"
+      }
+    },
+    {
+      "id": "long-table",
+      "name": "Long Table",
+      "palette": {
+        "ground": "#FAF1E2",
+        "surface": "#FFFFFF",
+        "dark_ground": "#2B1814",
+        "primary": "#B53D2A",
+        "accent": "#8E2D1F",
+        "text_primary": "#2B1814",
+        "text_muted": "#6E4B42"
+      }
     }
   ],
   "default_fonts": {

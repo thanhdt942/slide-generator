@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280, initial-scale=1.0" />
+  <title>Grove — Slide Generator Template</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@600;700;800&family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&family=Montserrat:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #1e293b;
+      font-family: "Manrope", "Inter", sans-serif;
+      color: #192B1B;
+    }
+
+    .slide-container {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      overflow: hidden;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      padding: 48px 64px;
+    }
+
+    /* Slide 1: Cover */
+    .slide-cover {
+      background-color: #192B1B;
+      color: #E8E4D6;
+      justify-content: space-between;
+    }
+
+    .cover-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cover-badge {
+      display: inline-block;
+      background-color: #C8524A;
+      color: #FFFFFF;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 8px 18px;
+      border-radius: 999px;
+    }
+
+    .cover-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #C8524A;
+    }
+
+    .cover-body {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 48px;
+    }
+
+    .cover-main {
+      flex: 1.35;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .cover-accent-bar {
+      width: 88px;
+      height: 6px;
+      background-color: #C8524A;
+      border-radius: 3px;
+    }
+
+    .cover-title {
+      margin: 0;
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 46px;
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: #E8E4D6;
+      max-width: 660px;
+    }
+
+    .cover-subtitle {
+      margin: 0;
+      font-size: 21px;
+      line-height: 1.5;
+      color: #B8C2B5;
+      max-width: 660px;
+    }
+
+    .cover-visual {
+      flex: 0.75;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .cover-summary-box {
+      flex: 0.72;
+      background-color: #223825;
+      border: 1px solid #345238;
+      border-top: 5px solid #C8524A;
+      border-radius: 12px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .cover-box-label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #C8524A;
+      letter-spacing: 0.06em;
+    }
+
+    .cover-box-stat {
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 42px;
+      font-weight: 800;
+      color: #E8E4D6;
+      line-height: 1.1;
+    }
+
+    .cover-box-text {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #B8C2B5;
+    }
+
+    .cover-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 20px;
+      border-top: 1px solid #345238;
+      font-size: 16px;
+      color: #B8C2B5;
+    }
+
+    /* Content Slides */
+    .slide-content {
+      background-color: #E8E4D6;
+      color: #192B1B;
+      gap: 28px;
+    }
+
+    .slide-header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .eyebrow {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #192B1B;
+      letter-spacing: 0.08em;
+    }
+
+    .slide-title {
+      margin: 0;
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1.22;
+      letter-spacing: -0.015em;
+      color: #192B1B;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: flex;
+      flex-direction: row;
+      gap: 24px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .kpi-card {
+      flex: 1;
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-top: 6px solid #192B1B;
+      border-radius: 12px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .kpi-card-accent {
+      flex: 1;
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-top: 6px solid #C8524A;
+      border-radius: 12px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .kpi-pill {
+      display: inline-block;
+      align-self: flex-start;
+      background-color: #E8E4D6;
+      color: #192B1B;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid #D4CFC0;
+    }
+
+    .kpi-pill-accent {
+      display: inline-block;
+      align-self: flex-start;
+      background-color: #E8E4D6;
+      color: #C8524A;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid #D4CFC0;
+    }
+
+    .kpi-number {
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 52px;
+      font-weight: 800;
+      color: #192B1B;
+      line-height: 1.05;
+    }
+
+    .kpi-label {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: #192B1B;
+    }
+
+    .kpi-label-accent {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: #C8524A;
+    }
+
+    .kpi-copy {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #4B574C;
+    }
+
+    .insight-bar {
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-left: 6px solid #192B1B;
+      border-radius: 8px;
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .insight-text {
+      margin: 0;
+      font-size: 18px;
+      color: #192B1B;
+      font-weight: 500;
+    }
+
+    .insight-source {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      color: #4B574C;
+      white-space: nowrap;
+    }
+
+    /* Three Card Grid */
+    .three-grid {
+      display: flex;
+      flex-direction: row;
+      gap: 24px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .pillar-card {
+      flex: 1;
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-top: 6px solid #192B1B;
+      border-radius: 14px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .pillar-card-accent {
+      flex: 1;
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-top: 6px solid #C8524A;
+      border-radius: 14px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .pillar-top {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .pillar-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #192B1B;
+    }
+
+    .pillar-tag-accent {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #C8524A;
+    }
+
+    .pillar-title {
+      margin: 0;
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: #192B1B;
+      line-height: 1.25;
+    }
+
+    .pillar-body {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.5;
+      color: #4B574C;
+    }
+
+    .pillar-foot {
+      display: inline-block;
+      align-self: flex-start;
+      background-color: #E8E4D6;
+      color: #192B1B;
+      border: 1px solid #D4CFC0;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    /* Bar Chart */
+    .chart-layout {
+      display: flex;
+      flex-direction: row;
+      gap: 32px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .chart-panel {
+      flex: 1.55;
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-radius: 14px;
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      color: #192B1B;
+    }
+
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 18px;
+      font-weight: 600;
+      color: #192B1B;
+    }
+
+    .bar-value {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: #192B1B;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 18px;
+      background-color: #E8E4D6;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+    }
+
+    .bar-fill-primary {
+      height: 18px;
+      background-color: #192B1B;
+      border-radius: 999px;
+    }
+
+    .bar-fill-accent {
+      height: 18px;
+      background-color: #C8524A;
+      border-radius: 999px;
+    }
+
+    .chart-footnote {
+      margin: 0;
+      font-size: 14px;
+      color: #4B574C;
+    }
+
+    .summary-col {
+      flex: 0.85;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .metric-card {
+      flex: 1;
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-top: 5px solid #192B1B;
+      border-radius: 14px;
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .metric-card-accent {
+      flex: 1;
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-top: 5px solid #C8524A;
+      border-radius: 14px;
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .metric-big {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 44px;
+      font-weight: 700;
+      color: #192B1B;
+      line-height: 1.05;
+    }
+
+    .metric-label {
+      font-size: 18px;
+      font-weight: 700;
+      color: #192B1B;
+    }
+
+    .metric-label-accent {
+      font-size: 18px;
+      font-weight: 700;
+      color: #C8524A;
+    }
+
+    .metric-desc {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #4B574C;
+    }
+
+    /* Table */
+    .exec-table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: #F7F5EE;
+      font-size: 18px;
+    }
+
+    .exec-table th {
+      background-color: #192B1B;
+      color: #ffffff;
+      font-family: "Merriweather", Georgia, serif;
+      font-weight: 700;
+      text-align: left;
+      padding: 16px 20px;
+      font-size: 17px;
+    }
+
+    .exec-table td {
+      padding: 16px 20px;
+      color: #192B1B;
+      border-bottom: 1px solid #D4CFC0;
+      font-size: 18px;
+    }
+
+    .row-a {
+      background-color: #F7F5EE;
+    }
+
+    .row-b {
+      background-color: #E8E4D6;
+    }
+
+    .mono-cell {
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 700;
+      color: #192B1B;
+    }
+
+    .takeaway-row {
+      display: flex;
+      flex-direction: row;
+      gap: 24px;
+    }
+
+    .takeaway-card {
+      flex: 1;
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-left: 5px solid #192B1B;
+      border-radius: 8px;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .takeaway-card-accent {
+      flex: 1;
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-left: 5px solid #C8524A;
+      border-radius: 8px;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .takeaway-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #192B1B;
+    }
+
+    .takeaway-body {
+      font-size: 18px;
+      color: #4B574C;
+      line-height: 1.4;
+    }
+
+    /* Timeline */
+    .timeline-section {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: center;
+      gap: 24px;
+    }
+
+    .timeline-track-row {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 0;
+      padding: 0 112px;
+    }
+
+    .phase-dot {
+      width: 56px;
+      height: 56px;
+      border-radius: 999px;
+      background-color: #192B1B;
+      color: #ffffff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .phase-dot-accent {
+      width: 56px;
+      height: 56px;
+      border-radius: 999px;
+      background-color: #C8524A;
+      color: #ffffff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .track-line {
+      flex: 1;
+      height: 4px;
+      background-color: #D4CFC0;
+    }
+
+    .track-line-active {
+      flex: 1;
+      height: 4px;
+      background-color: #192B1B;
+    }
+
+    .timeline-cards {
+      display: flex;
+      flex-direction: row;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .milestone-card {
+      flex: 1;
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-radius: 14px;
+      padding: 24px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 264px;
+    }
+
+    .milestone-top {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .milestone-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #192B1B;
+    }
+
+    .milestone-title {
+      margin: 0;
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: #192B1B;
+      line-height: 1.25;
+    }
+
+    .milestone-body {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #4B574C;
+    }
+
+    .milestone-status {
+      display: inline-block;
+      align-self: flex-start;
+      background-color: #E8E4D6;
+      color: #192B1B;
+      border: 1px solid #D4CFC0;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .milestone-status-done {
+      display: inline-block;
+      align-self: flex-start;
+      background-color: #192B1B;
+      color: #ffffff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    /* Comparison + Quote */
+    .compare-grid {
+      display: flex;
+      flex-direction: row;
+      gap: 28px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .compare-card-before {
+      flex: 1;
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-top: 6px solid #4B574C;
+      border-radius: 14px;
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .compare-card-after {
+      flex: 1;
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-top: 6px solid #192B1B;
+      border-radius: 14px;
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .compare-label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #4B574C;
+      letter-spacing: 0.06em;
+    }
+
+    .compare-label-active {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #192B1B;
+      letter-spacing: 0.06em;
+    }
+
+    .compare-heading {
+      margin: 0;
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 23px;
+      font-weight: 700;
+      color: #192B1B;
+    }
+
+    .compare-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .compare-item {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #4B574C;
+    }
+
+    .compare-item-strong {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #192B1B;
+      font-weight: 500;
+    }
+
+    .quote-callout {
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-left: 6px solid #192B1B;
+      border-radius: 10px;
+      padding: 18px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quote-text {
+      margin: 0;
+      font-family: "Merriweather", Georgia, serif;
+      font-style: italic;
+      font-size: 20px;
+      line-height: 1.45;
+      color: #192B1B;
+    }
+
+    .quote-attr {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: #C8524A;
+    }
+
+    /* Quote Hero & Stat Note Cards */
+    .quote-hero-card {
+      flex: 1;
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-left: 8px solid #192B1B;
+      border-radius: 14px;
+      padding: 36px 42px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .quote-hero-text {
+      margin: 0;
+      font-family: "Merriweather", Georgia, serif;
+      font-style: italic;
+      font-size: 28px;
+      line-height: 1.45;
+      color: #192B1B;
+    }
+
+    .quote-hero-attr {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: #C8524A;
+    }
+
+    .stat-note-card {
+      flex: 1;
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-left: 6px solid #192B1B;
+      border-radius: 10px;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .stat-note-card-accent {
+      flex: 1;
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-left: 6px solid #C8524A;
+      border-radius: 10px;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .stat-note-num {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 30px;
+      font-weight: 700;
+      color: #192B1B;
+      white-space: nowrap;
+    }
+
+    .stat-note-num-accent {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 30px;
+      font-weight: 700;
+      color: #C8524A;
+      white-space: nowrap;
+    }
+
+    .stat-note-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .quote-center-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 28px;
+    }
+
+    .pill-strip {
+      display: flex;
+      flex-direction: row;
+      gap: 16px;
+    }
+
+    .pill-chip {
+      flex: 1;
+      text-align: center;
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-top: 4px solid #192B1B;
+      border-radius: 10px;
+      padding: 16px 18px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #192B1B;
+    }
+
+    /* Section Divider */
+    .divider-layout {
+      flex: 1;
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-radius: 16px;
+      padding: 40px 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 22px;
+    }
+
+    .divider-num {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 72px;
+      font-weight: 700;
+      color: #192B1B;
+      line-height: 1;
+    }
+
+    .divider-rule {
+      width: 110px;
+      height: 6px;
+      background-color: #C8524A;
+      border-radius: 3px;
+    }
+
+    .divider-lead {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.5;
+      color: #192B1B;
+      max-width: 880px;
+    }
+
+    .divider-points {
+      display: flex;
+      flex-direction: row;
+      gap: 20px;
+    }
+
+    .divider-pill {
+      flex: 1;
+      background-color: #E8E4D6;
+      border-left: 5px solid #C8524A;
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-size: 18px;
+      color: #4B574C;
+      line-height: 1.4;
+    }
+
+    /* Split Diagram */
+    .split-grid {
+      display: flex;
+      flex-direction: row;
+      gap: 32px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .col-left {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .col-right {
+      flex: 1.15;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .info-card {
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-left: 5px solid #192B1B;
+      border-radius: 12px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .info-card-accent {
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-left: 5px solid #C8524A;
+      border-radius: 12px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .card-stat {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 30px;
+      font-weight: 700;
+      color: #192B1B;
+      line-height: 1.1;
+    }
+
+    .card-stat-accent {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 30px;
+      font-weight: 700;
+      color: #C8524A;
+      line-height: 1.1;
+    }
+
+    .card-heading {
+      margin: 0;
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 21px;
+      font-weight: 700;
+      color: #192B1B;
+    }
+
+    .card-body {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.5;
+      color: #4B574C;
+    }
+
+    .diagram-card {
+      background-color: #F7F5EE;
+      border: 1px solid #D4CFC0;
+      border-radius: 14px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      gap: 16px;
+    }
+
+    .diagram-caption {
+      font-size: 19px;
+      font-weight: 700;
+      color: #192B1B;
+      margin: 0;
+    }
+
+    .svg-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 8px 0;
+    }
+
+    .diagram-labels {
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .diagram-step-label {
+      flex: 1;
+      text-align: center;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #192B1B;
+      background-color: #E8E4D6;
+      padding: 10px 8px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <section class="slide-container slide-cover" data-slide-index="1">
+    <div class="cover-top">
+      <div class="cover-badge">GROVE</div>
+      <div class="cover-tag">TEMPLATE 09 / 15</div>
+    </div>
+    <div class="cover-body">
+      <div class="cover-main">
+        <div class="cover-accent-bar"></div>
+        <h1 class="cover-title">Brand Heritage &amp; Strategic Positioning</h1>
+        <p class="cover-subtitle">Deep pine canvas, parchment surfaces, and a restrained terracotta rust accent for leadership offsites.</p>
+      </div>
+      
+    <div class="cover-visual">
+      <svg data-rasterize="true" width="320" height="320" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg">
+        <rect x="16" y="16" width="288" height="288" rx="26" fill="#223825" stroke="#345238" stroke-width="2" />
+        <circle cx="96" cy="112" r="34" fill="#C8524A" />
+        <circle cx="224" cy="112" r="24" fill="#C8524A" />
+        <circle cx="160" cy="216" r="30" fill="#E8E4D6" />
+        <line x1="128" y1="112" x2="198" y2="112" stroke="#B8C2B5" stroke-width="4" />
+        <line x1="114" y1="142" x2="144" y2="188" stroke="#B8C2B5" stroke-width="4" />
+        <line x1="210" y1="134" x2="176" y2="188" stroke="#C8524A" stroke-width="4" />
+      </svg>
+    </div>
+    </div>
+    <div class="cover-footer">
+      <span>Palette: #E8E4D6 · #192B1B · #C8524A</span>
+      <span>Merriweather + Manrope · 16:9 Widescreen</span>
+    </div>
+  </section>
+  
+  <section class="slide-container slide-content" data-slide-index="2">
+    <div class="slide-header">
+      <div class="eyebrow">SECTION 01 · STRATEGIC DIRECTION</div>
+      <h2 class="slide-title">Re-anchoring craft and durability at the center of our brand</h2>
+    </div>
+    
+      <div class="divider-layout">
+        <div class="divider-num">01</div>
+        <div class="divider-rule"></div>
+        <p class="divider-lead">Moving beyond seasonal campaigns to build unmistakable category authority across every customer touchpoint.</p>
+        <div class="divider-points">
+          <div class="divider-pill">Unified editorial voice across web, sales, and executive decks</div><div class="divider-pill">Signature terracotta accent reserved strictly for focal proof points</div>
+        </div>
+      </div>
+  </section>
+  
+  <section class="slide-container slide-content" data-slide-index="3">
+    <div class="slide-header">
+      <div class="eyebrow">POSITIONING EVOLUTION</div>
+      <h2 class="slide-title">Shift from feature comparison to category-defining authority</h2>
+    </div>
+    
+      <div class="compare-grid">
+        <div class="compare-card-before">
+          <div class="compare-label">PAST · FEATURE-LED</div>
+          <h3 class="compare-heading">Tactical Messaging</h3>
+          <div class="compare-list">
+            <p class="compare-item">— Competed primarily on checklist parity and price discounts.</p><p class="compare-item">— Fragmented visual styles across regional marketing teams.</p><p class="compare-item">— Short-lived campaign assets with low brand recall.</p>
+          </div>
+        </div>
+        <div class="compare-card-after">
+          <div class="compare-label-active">FUTURE · GROVE IDENTITY</div>
+          <h3 class="compare-heading">Enduring Craft</h3>
+          <div class="compare-list">
+            <p class="compare-item-strong">+ Lead with measurable customer outcomes and editorial clarity.</p><p class="compare-item-strong">+ Cohesive heritage palette shared across every deck and doc.</p><p class="compare-item-strong">+ Evergreen narratives designed for multi-year brand equity.</p>
+          </div>
+        </div>
+      </div>
+      <div class="quote-callout">
+        <p class="quote-text">“Consistency is the quietest and strongest multiplier of enterprise brand trust.”</p>
+        <p class="quote-attr">— Brand Strategy Offsite · Grove Guidelines</p>
+      </div>
+  </section>
+</body>
+</html>

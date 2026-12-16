@@ -915,7 +915,9 @@ test("templates registry decouples layout style from palette, derives extended r
   const clean = loadTemplate("clean-minimal");
   const tactile = loadTemplate("neo-tactile");
   assert.equal(clean.manifest.layouts.length, 10);
+  assert.equal(clean.manifest.palettes.length, 15);
   assert.equal(tactile.manifest.layouts.length, 27);
+  assert.equal(tactile.manifest.palettes.length, 3);
   assert.notEqual(clean.manifest.grammar.card_style, tactile.manifest.grammar.card_style);
   assert.notEqual(clean.manifest.grammar.canvas_pattern, tactile.manifest.grammar.canvas_pattern);
   assert.notEqual(clean.manifest.chrome.footer_style, tactile.manifest.chrome.footer_style);
@@ -1110,6 +1112,12 @@ test("templates registry decouples layout style from palette, derives extended r
     assert.equal(installed.status, "ok");
     assert.ok(fs.existsSync(path.join(installTarget, "templates", "neo-tactile", "template.json")));
     assert.ok(fs.existsSync(path.join(installTarget, "templates", "clean-minimal", "style.css")));
+    assert.ok(fs.existsSync(path.join(installTarget, "templates", "README.md")));
+    assert.equal(
+      fs.existsSync(path.join(installTarget, "templates", "signal.html")),
+      false,
+      "Standalone gallery preview HTML files must not be copied into installed skill bundle"
+    );
     assert.ok(fs.existsSync(path.join(installTarget, "scripts", "templates.ts")));
   } finally {
     fs.rmSync(tmpTpl, { recursive: true, force: true });

@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280, initial-scale=1.0" />
+  <title>Strategic Indigo — Slide Generator Template</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@600;700;800&family=Merriweather:ital,wght@0,400;1,400;1,700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #1e293b;
+      font-family: "Inter", "Segoe UI", Arial, sans-serif;
+      color: #0f172a;
+    }
+
+    .slide-container {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      overflow: hidden;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      padding: 48px 64px;
+    }
+
+    /* Slide 1: Hero Cover */
+    .slide-cover {
+      background-color: #0f172a;
+      color: #f8fafc;
+      justify-content: space-between;
+    }
+
+    .cover-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cover-badge {
+      display: inline-block;
+      background-color: #4f46e5;
+      color: #ffffff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 8px 18px;
+      border-radius: 999px;
+    }
+
+    .cover-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      color: #10b981;
+      font-weight: 700;
+    }
+
+    .cover-body {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 48px;
+    }
+
+    .cover-main {
+      flex: 1.35;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .cover-accent-bar {
+      width: 88px;
+      height: 6px;
+      background-color: #10b981;
+      border-radius: 4px;
+    }
+
+    .cover-title {
+      margin: 0;
+      font-family: "Manrope", "Inter", sans-serif;
+      font-size: 48px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: #f8fafc;
+    }
+
+    .cover-subtitle {
+      margin: 0;
+      font-size: 21px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      max-width: 680px;
+    }
+
+    .cover-visual {
+      flex: 0.75;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .cover-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 20px;
+      border-top: 1px solid #334155;
+      font-size: 16px;
+      color: #94a3b8;
+    }
+
+    /* Content Slides */
+    .slide-content {
+      background-color: #f8fafc;
+      color: #0f172a;
+      gap: 28px;
+    }
+
+    .slide-header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .eyebrow {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #4f46e5;
+      letter-spacing: 0.08em;
+    }
+
+    .slide-title {
+      margin: 0;
+      font-family: "Manrope", "Inter", sans-serif;
+      font-size: 38px;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+      color: #0f172a;
+    }
+
+    /* Slide 2: Horizontal Timeline */
+    .timeline-section {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: center;
+      gap: 24px;
+    }
+
+    .timeline-track-row {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 0;
+      padding: 0 112px;
+    }
+
+    .phase-dot {
+      width: 52px;
+      height: 52px;
+      border-radius: 999px;
+      background-color: #4f46e5;
+      color: #ffffff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .phase-dot-accent {
+      width: 52px;
+      height: 52px;
+      border-radius: 999px;
+      background-color: #10b981;
+      color: #ffffff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .track-line {
+      flex: 1;
+      height: 4px;
+      background-color: #cbd5e1;
+    }
+
+    .track-line-active {
+      flex: 1;
+      height: 4px;
+      background-color: #4f46e5;
+    }
+
+    .timeline-cards {
+      display: flex;
+      flex-direction: row;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .milestone-card {
+      flex: 1;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 24px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 270px;
+    }
+
+    .milestone-top {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .milestone-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #4f46e5;
+    }
+
+    .milestone-title {
+      margin: 0;
+      font-family: "Manrope", "Inter", sans-serif;
+      font-size: 21px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+
+    .milestone-body {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #475569;
+    }
+
+    .milestone-status {
+      display: inline-block;
+      align-self: flex-start;
+      background-color: #eef2ff;
+      color: #4f46e5;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .milestone-status-done {
+      display: inline-block;
+      align-self: flex-start;
+      background-color: #d1fae5;
+      color: #047857;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    /* Slide 3: Two-Column Comparison + Editorial Quote Callout */
+    .compare-grid {
+      display: flex;
+      flex-direction: row;
+      gap: 28px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .compare-card-before {
+      flex: 1;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-top: 6px solid #64748b;
+      border-radius: 14px;
+      padding: 28px 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .compare-card-after {
+      flex: 1;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-top: 6px solid #4f46e5;
+      border-radius: 14px;
+      padding: 28px 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .compare-label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 0.06em;
+    }
+
+    .compare-label-active {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #4f46e5;
+      letter-spacing: 0.06em;
+    }
+
+    .compare-heading {
+      margin: 0;
+      font-family: "Manrope", "Inter", sans-serif;
+      font-size: 24px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .compare-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .compare-item {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #475569;
+    }
+
+    .compare-item-strong {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #0f172a;
+      font-weight: 500;
+    }
+
+    .quote-callout {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-left: 6px solid #4f46e5;
+      border-radius: 10px;
+      padding: 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quote-text {
+      margin: 0;
+      font-family: "Merriweather", Georgia, serif;
+      font-style: italic;
+      font-size: 22px;
+      line-height: 1.45;
+      color: #0f172a;
+    }
+
+    .quote-attr {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: #10b981;
+    }
+  </style>
+</head>
+<body>
+  <!-- SLIDE 1: Hero Cover -->
+  <section class="slide-container slide-cover" data-slide-index="1">
+    <div class="cover-top">
+      <div class="cover-badge">STRATEGIC INDIGO</div>
+      <div class="cover-tag">TEMPLATE 03 / 15</div>
+    </div>
+
+    <div class="cover-body">
+      <div class="cover-main">
+        <div class="cover-accent-bar"></div>
+        <h1 class="cover-title">Scaling AI Workflows Across the Enterprise</h1>
+        <p class="cover-subtitle">
+          Refined strategy and roadmap aesthetics blending Manrope display typography, Indigo depth, Emerald milestones, and Merriweather pull quotes.
+        </p>
+      </div>
+
+      <div class="cover-visual">
+        <svg
+          data-rasterize="true"
+          width="320"
+          height="320"
+          viewBox="0 0 320 320"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <rect x="16" y="16" width="288" height="288" rx="28" fill="#1E293B" stroke="#334155" stroke-width="2" />
+          <circle cx="96" cy="112" r="34" fill="#4F46E5" />
+          <circle cx="224" cy="112" r="24" fill="#10B981" />
+          <circle cx="160" cy="216" r="30" fill="#6366F1" />
+          <line x1="126" y1="112" x2="196" y2="112" stroke="#94A3B8" stroke-width="4" />
+          <line x1="114" y1="142" x2="144" y2="188" stroke="#94A3B8" stroke-width="4" />
+          <line x1="210" y1="134" x2="176" y2="188" stroke="#10B981" stroke-width="4" />
+        </svg>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>Palette: #0F172A · #4F46E5 · #10B981</span>
+      <span>Manrope + Inter + Merriweather · 16:9 Widescreen</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: Horizontal Timeline -->
+  <section class="slide-container slide-content" data-slide-index="2">
+    <div class="slide-header">
+      <div class="eyebrow">2027 DELIVERY ROADMAP</div>
+      <h2 class="slide-title">Four quarterly milestones bring the platform to GA</h2>
+    </div>
+
+    <div class="timeline-section">
+      <div class="timeline-track-row">
+        <div class="phase-dot-accent">Q1</div>
+        <div class="track-line-active"></div>
+        <div class="phase-dot">Q2</div>
+        <div class="track-line"></div>
+        <div class="phase-dot">Q3</div>
+        <div class="track-line"></div>
+        <div class="phase-dot">Q4</div>
+      </div>
+
+      <div class="timeline-cards">
+        <div class="milestone-card">
+          <div class="milestone-top">
+            <div class="milestone-tag">FOUNDATION</div>
+            <h3 class="milestone-title">Core Design System</h3>
+            <p class="milestone-body">Ship semantic palettes, curated fonts, and 10 layout primitives.</p>
+          </div>
+          <div class="milestone-status-done">SHIPPED</div>
+        </div>
+
+        <div class="milestone-card">
+          <div class="milestone-top">
+            <div class="milestone-tag">AUTOMATION</div>
+            <h3 class="milestone-title">Visual QA Loop</h3>
+            <p class="milestone-body">Automate 2× Retina capture and overflow repair in CI.</p>
+          </div>
+          <div class="milestone-status">IN PROGRESS</div>
+        </div>
+
+        <div class="milestone-card">
+          <div class="milestone-top">
+            <div class="milestone-tag">INTEGRATION</div>
+            <h3 class="milestone-title">MCP Tool Wrapper</h3>
+            <p class="milestone-body">Expose every pipeline stage as composable agent tools.</p>
+          </div>
+          <div class="milestone-status">PLANNED</div>
+        </div>
+
+        <div class="milestone-card">
+          <div class="milestone-top">
+            <div class="milestone-tag">SCALE</div>
+            <h3 class="milestone-title">Enterprise GA</h3>
+            <p class="milestone-body">Launch team brand kits and Google Workspace export.</p>
+          </div>
+          <div class="milestone-status">TARGET</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: Two-Column Comparison + Editorial Quote -->
+  <section class="slide-container slide-content" data-slide-index="3">
+    <div class="slide-header">
+      <div class="eyebrow">OPERATING MODEL SHIFT</div>
+      <h2 class="slide-title">Move from manual formatting to verified slide pipelines</h2>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-card-before">
+        <div class="compare-label">BEFORE · LEGACY WORKFLOW</div>
+        <h3 class="compare-heading">Manual &amp; Fragile Decks</h3>
+        <div class="compare-list">
+          <p class="compare-item">— Raw XML generation breaks spacing on long headlines.</p>
+          <p class="compare-item">— Flattened image slides lock out last-minute edits.</p>
+          <p class="compare-item">— Hours lost aligning cards and tables across decks.</p>
+        </div>
+      </div>
+
+      <div class="compare-card-after">
+        <div class="compare-label-active">AFTER · SLIDE GENERATOR</div>
+        <h3 class="compare-heading">Verified &amp; Natively Editable</h3>
+        <div class="compare-list">
+          <p class="compare-item-strong">+ Browser CSS Flexbox guarantees balanced 16:9 grids.</p>
+          <p class="compare-item-strong">+ Automated QA catches clipping before export.</p>
+          <p class="compare-item-strong">+ Every box, table, and bar edits cleanly in PowerPoint.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="quote-callout">
+      <p class="quote-text">“Design with web precision, verify visually, and hand stakeholders a deck they can edit in seconds.”</p>
+      <p class="quote-attr">— Strategic Design Principles · Slide Generator</p>
+    </div>
+  </section>
+</body>
+</html>
