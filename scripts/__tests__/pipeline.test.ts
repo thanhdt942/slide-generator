@@ -1974,6 +1974,7 @@ test("table fidelity: borderless & bordered tables preserve col widths, row heig
     const edgeS2 = edgeZip.get("ppt/slides/slide2.xml")!.toString("utf-8");
     assert.ok(edgeS2.includes('marL="152400"'), "padY=1, padX=16 must emit 152400 EMU (not 10972800)");
     assert.ok(edgeS2.includes('marT="9525"'));
+    assert.ok(edgeS2.includes('w="19050"') && edgeS2.includes("CBD5E1"), "Single-field border_width_px must emit 1.5pt with default CBD5E1");
     const edgeS2Cols = Array.from(edgeS2.matchAll(/<a:gridCol w="(\d+)"/g)).map((m) => Number.parseInt(m[1], 10));
     assert.ok(edgeS2Cols.reduce((a, b) => a + b, 0) <= 9526, "w < cols must stay scaled to w");
 
@@ -2030,6 +2031,7 @@ test("table fidelity: borderless & bordered tables preserve col widths, row heig
           elements: [
             { ...baseTable, col_widths_px: [20, 580], border_color: null },
             { ...baseTable, id: "t2", z_index: 2, col_widths_px: [1, 3], border_color: "#DC2626" },
+            { ...baseTable, id: "t3", z_index: 3, border_width_px: 2 },
           ],
         },
       ],
@@ -2055,6 +2057,14 @@ test("table fidelity: borderless & bordered tables preserve col widths, row heig
         (r) =>
           r.updateTableBorderProperties?.objectId === "el_001_0002" &&
           r.updateTableBorderProperties.fields === "tableBorderFill.solidFill.color"
+      )
+    );
+    assert.ok(
+      narrowReqs.some(
+        (r) =>
+          r.updateTableBorderProperties?.objectId === "el_001_0003" &&
+          r.updateTableBorderProperties.fields === "weight" &&
+          r.updateTableBorderProperties.tableBorderProperties?.weight?.magnitude === pxToPt(2)
       )
     );
   } finally {

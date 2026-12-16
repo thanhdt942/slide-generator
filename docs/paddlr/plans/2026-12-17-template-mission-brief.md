@@ -2,12 +2,12 @@
 task_id: "pdl-2026-12-17-02"
 title: "Add mission-brief technical-ops template and native table fidelity primitives"
 classification: 2
-status: "in_progress"
+status: "completed"
 playbook: "feature"
-active_phase: "implement"
+active_phase: "completed"
 done_predicate: "npm run typecheck, npm test (including TableNode schema/extraction/PPTX/GSlides fidelity, mission-brief manifest validation, 8-preset WCAG contrast, 12-slide showcase pipeline + CSS parity, and zero-Vietnamese audit), templates CLI checks, Playwright 2x QA + LibreOffice PPTX visual inspection, cross-palette SVG/block swap visual check, install-skill mirror sync, sync-docs, and read-only code-review all pass with zero Critical/Important findings"
 created_at: "2026-12-17T01:14:00+07:00"
-updated_at: "2026-12-17T01:14:00+07:00"
+updated_at: "2026-12-17T01:49:00+07:00"
 ---
 
 # Implementation Plan: `mission-brief` Technical-Ops Template & Native Table Fidelity
@@ -15,7 +15,7 @@ updated_at: "2026-12-17T01:14:00+07:00"
 - **Date:** 2026-12-17
 - **Specification:** [2026-12-17-template-mission-brief.md](../specs/2026-12-17-template-mission-brief.md)
 - **ADR:** [ADR-0001](../decisions/0001-separate-templates-from-palettes.md) (extended backward-compatibly; no superseding ADR required)
-- **Status:** in_progress
+- **Status:** completed
 
 ---
 
@@ -75,9 +75,9 @@ Analyze the 9-slide *Go-to-Market Plan* reference deck and ship `templates/missi
 ### Task 6: Doc Sync, Independent Code Review & PR
 - **Consumes:** Task 5
 - **Produces:** Doc-sync check, read-only code review report (zero Critical/Important), completed plan, pushed branch, ready-for-review PR
-- [ ] Step 6.1: Run `sync-docs` comparing `main..HEAD` against the spec and ADR-0001.
-- [ ] Step 6.2: Dispatch independent read-only reviewer subagent using `code-review`; fix any Critical/Important findings and re-verify.
-- [ ] Step 6.3: Update this plan to `completed` with verbatim verification evidence, commit, push `feat/template-mission-brief`, and open a ready-for-review PR with `gh pr create`.
+- [x] Step 6.1: Run `sync-docs` comparing `main..HEAD` against the spec and ADR-0001.
+- [x] Step 6.2: Dispatch independent read-only reviewer subagent using `code-review`; fix any Critical/Important findings and re-verify.
+- [x] Step 6.3: Update this plan to `completed` with verbatim verification evidence, commit, push `feat/template-mission-brief`, and open a ready-for-review PR with `gh pr create`.
 
 ---
 
@@ -88,4 +88,22 @@ Analyze the 9-slide *Go-to-Market Plan* reference deck and ship `templates/missi
 | Baseline typecheck | `npm run typecheck` | **PASS** | Exit 0 (`tsc --noEmit`) |
 | Baseline tests | `npm test` | **PASS** | Exit 0 (`tests 16, pass 16, fail 0`, 9916.74ms) |
 | Palette WCAG contrast | `node --import tsx` calling `contrastRatio` / `pickContrastColor` | **PASS** | `#E84B1C` vs `#0E1626` = `4.70`, vs `#F4F6FA` = `3.56`; `#4A586E` vs `#F4F6FA` = `6.66`; `#C5D0E0` vs `#0E1626` = `11.60`; `#0E1626` vs `#DFE8F6` = `14.65`; `#B4340E` vs `#FDE7DF` = `5.14` |
-| PptxGenJS table prototype | `addTable` with `border: { type: "none" }`, `colW`, `rowH`, `fontFace`, `margin` | **PASS** | `cols: [1971675, 2628900, 4610100, 1762125]` (sum `10972800`), `rows: [571500, 876300, 876300]`, `<a:noFill/>`, `<a:tcPr marL="203200" ... anchor="ctr">`, `typeface="Be Vietnam Pro"` |
+| PptxGenJS table & margin prototype | `addTable` (`border: { type: "none" }`, `colW`, `rowH`, `h`, `fontFace`, `margin` boundary `py = 0, 1, 1.33, 4/3, 16`) | **PASS** | `cols: [1971675, 2628900, 4610100, 1762125]` (sum `10972800`), `rows: [571500, 876300, 876300]`, `<a:noFill/>`, `cy="1428750"`, and exact `marL="152400"` for `(0, 16)` / `(1, 16)` |
+| TDD RED (Task 2) | `node --import tsx --test --test-name-pattern="table fidelity" scripts/__tests__/pipeline.test.ts` | **PASS** | Failed as expected (`1/1 fail`, `AssertionError: Missing expected exception` on `TableNodeSchema.parse` with mismatched `col_widths_px`) |
+| Typecheck & full test suite | `npm run typecheck && npm test` | **PASS** | Exit 0 (`tsc --noEmit`; `tests 18, pass 18, fail 0`, covering table fidelity, `accent_on_light` across all 8 presets + dark/light overrides, 4-template distinct `card_style`/`header_style`, 12-slide showcase CSS parity + dark-blue SVG pixel check, zero-Vietnamese audit) |
+| Templates CLI | `list`, `inspect --template mission-brief`, `validate --plan fixtures/mission_brief_plan.json`, `css --template mission-brief --palette strategic-indigo`, `css --template mission-brief --palette broadside` | **PASS** | Exit 0; `validate` returned `valid: true, errors: [], warnings: []` |
+| Showcase QA & LibreOffice PPTX | `qa-screenshot` -> `extract-dom` -> `compile-pptx` -> `libreoffice` -> `pdftoppm` on `fixtures/mission_brief_showcase.html` | **PASS** | Exit 0 (`total_slides: 12`, `overflow_slides: []`, `elements: 192`). Round-1 visual QA caught Slide 7 divider `line-height: 1.1` glyph overflow, Slide 2 row 05 2-line wrap, LibreOffice premultiplied-alpha halo around transparent circular dials (Slides 4 & 8), and Slide 11 col 3 widow line; fixed and re-verified across all 12 slides |
+| Palette-swap visual check | `strategic-indigo` and `broadside` CSS injected into showcase + `qa-screenshot` | **PASS** | Exit 0 (`SWAP_INDIGO: 12 overflow: []`, `SWAP_BROADSIDE: 12 overflow: []`); Round-1 visual check caught `broadside` dark `#1A1A18` accent colliding with `#111111` ink bars; fixed via `--mb-signal` + `--sg-accent-on-light` (`#E85D26` promoted) and re-verified Slides 4, 6, 9 |
+| Skill mirror sync | `npx tsx scripts/install-skill.ts --no-fonts` + `diff -rq` | **PASS** | Exit 0 (`files_copied: 37`, `MIRROR_OK`) |
+| Doc sync | `git diff --stat c69ac98..HEAD` + stale-count `grep` vs. spec and ADR-0001 | **PASS** | Aligned (`NO_STALE_COUNTS`; updated spec for `--sg-accent-on-light`, 25 palette tokens, 8 distinct layouts + 5 companions, `margin[0] >= 1` unit switch, `h` alongside `rowH`, GSlides column rebalancing, `tr`/`thead` borders, `<col span>`, single-field borders, and `alignMiddle`) |
+| Independent code review | Read-only reviewer subagent (Round 1 `c69ac98..6960a29`, Round 2 `6960a29..5aef091`) | **PASS** | Round 1: `Request Changes` (1 Critical, 4 Important, 6 Nits) — all fixed in `5aef091`. Round 2: `Approve with Nits` (0 Critical, 0 Important, 1 Nit) — optional nit applied and re-verified |
+
+---
+
+## 5. Decisions & Trade-offs
+
+- **Native `TableNode` upgrades vs. Flexbox-simulated tables:** Extending `TableNode` backward-compatibly with optional `col_widths_px`, `row_heights_px`, `border_color`, `border_width_px`, `cell_padding_*_px`, and `cell.font_family` keeps Slides 4 and 8 natively editable as real tables in PowerPoint and Google Slides while preserving the legacy `0.5pt #CBD5E1` fallback when optional fields are omitted.
+- **PptxGenJS `margin[0] >= 1` unit scaling:** `pptxgenjs@3.12.0` treats `margin` arrays as points when `margin[0] >= 1` and inches when `< 1`. Scaling all 4 elements by `PX_TO_PT` vs. `PX_TO_IN` based on `padYPx * PX_TO_PT >= 1` prevents 72× horizontal margin inflation on `padding: 0 16px` tables without pinning a forked dependency.
+- **Derived `--sg-accent-on-light` vs. reusing `--sg-accent-on-dark`:** Reusing `--sg-accent-on-dark` on light slides breaks when both `accent` and `primary` are `< 4.5:1` against `dark_ground` (falling back to near-white `dark_text`). Adding a template-agnostic `--sg-accent-on-light` token in `resolvePalette()` preserves dark custom accents on light ground, promotes bright `primary` on inverted presets (`broadside`, `swiss-modern`), and keeps neon `acid-lime` readable (`#2D332B`) while keeping `.mb-slide--dark` and `.mb-anchor` on `--sg-accent-on-dark`.
+- **Google Slides column rebalancing:** Clamping narrow columns to Google Slides' 32 pt (`406400` EMU) minimum without shrinking unlocked columns widens tables past `el.w`. Iterative water-filling rebalancing preserves exact `pxToEmu(el.w)` whenever `totalEmu > cols * 406400`.
+- **Opaque `var(--sg-ground)` SVG backing on light dials:** Eliminates Cairo/LibreOffice premultiplied-alpha hairline halos around scaled transparent circular PNGs while continuing to recolor automatically on palette swap.
