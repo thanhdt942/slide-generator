@@ -48,14 +48,14 @@ body {
   align-items: center;
 }
 
-/* Typography helpers */
-.nt-accent { color: var(--sg-accent); }
-.nt-ink { color: var(--sg-ink); }
-.nt-muted { color: var(--sg-text-muted); }
-.nt-dark-muted { color: var(--sg-dark-muted); }
-.nt-ok { color: var(--sg-ok); }
-.nt-danger { color: var(--sg-danger); }
-.nt-mono { font-family: var(--sg-font-mono); }
+/* Typography helpers (0,2,0 specificity so utilities win over single-class slide selectors) */
+.slide-container .nt-accent { color: var(--sg-accent); }
+.slide-container .nt-ink { color: var(--sg-ink); }
+.slide-container .nt-muted { color: var(--sg-text-muted); }
+.slide-container .nt-dark-muted { color: var(--sg-dark-muted); }
+.slide-container .nt-ok { color: var(--sg-ok); }
+.slide-container .nt-danger { color: var(--sg-danger); }
+.slide-container .nt-mono { font-family: var(--sg-font-mono); }
 
 /* Header chrome */
 .nt-header {
@@ -89,6 +89,7 @@ body {
   text-transform: uppercase;
   color: var(--sg-ink);
   line-height: 1.1;
+  text-align: center;
 }
 
 .nt-eyebrow--dark {
@@ -377,6 +378,7 @@ body {
   font-family: var(--sg-font-heading);
   font-size: 24px;
   font-weight: 900;
+  text-align: center;
   flex-shrink: 0;
 }
 
@@ -397,6 +399,7 @@ body {
   font-family: var(--sg-font-heading);
   font-size: 18px;
   font-weight: 800;
+  text-align: center;
   flex-shrink: 0;
 }
 
@@ -472,6 +475,7 @@ body {
   font-size: 82px;
   font-weight: 900;
   letter-spacing: -0.03em;
+  text-align: center;
   flex-shrink: 0;
   box-shadow: 8px 8px 0 0 var(--sg-tint-accent);
 }
@@ -536,6 +540,7 @@ body {
   font-size: 14px;
   font-weight: 700;
   line-height: 1.15;
+  text-align: center;
 }
 
 .nt-pill--tint { background-color: var(--sg-tint-primary); }
@@ -560,6 +565,7 @@ body {
   font-family: var(--sg-font-heading);
   font-size: 15px;
   font-weight: 800;
+  text-align: center;
 }
 
 .nt-status--ok { background-color: var(--sg-ok-bg); color: var(--sg-ok); }
@@ -569,7 +575,10 @@ body {
 /* Guiding-question bottom inset */
 .nt-prompt {
   margin-top: auto;
-  padding: 18px 16px;
+  min-height: 98px;
+  display: flex;
+  align-items: center;
+  padding: 16px;
   border-radius: 12px;
   background-color: var(--sg-tint-accent);
   font-size: 15px;
@@ -853,6 +862,7 @@ body {
   align-items: center;
   justify-content: center;
   letter-spacing: 0.03em;
+  text-align: center;
 }
 
 .nt-progress-pill--dark {

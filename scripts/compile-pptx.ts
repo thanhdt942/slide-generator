@@ -113,16 +113,37 @@ function addNodeToSlide(
       };
 
       if (el.runs && el.runs.length > 0) {
-        const textItems = el.runs.map((run) => ({
-          text: run.text,
+        // Split embedded newlines manually because PptxGenJS closes </a:p> after the trailing
+        // segment of any multi-run item containing "\n", causing spurious line breaks.
+        const textItems: Array<{
+          text: string;
           options: {
+            fontFace: string;
+            fontSize: number;
+            bold: boolean;
+            italic: boolean;
+            color: string;
+            breakLine?: boolean;
+          };
+        }> = [];
+        for (const run of el.runs) {
+          const baseRunOpts = {
             fontFace: run.font_family ?? el.font_family,
             fontSize: el.font_size_px * PX_TO_PT,
             bold: (run.font_weight ?? el.font_weight) >= 600,
             italic: run.italic ?? Boolean(el.italic),
             color: cleanHex(run.color ?? el.color),
-          },
-        }));
+          };
+          const parts = run.text.split("\n");
+          parts.forEach((part, idx) => {
+            const hasBreakAfter = idx < parts.length - 1;
+            if (part.length === 0 && !hasBreakAfter) return;
+            textItems.push({
+              text: part,
+              options: hasBreakAfter ? { ...baseRunOpts, breakLine: true } : baseRunOpts,
+            });
+          });
+        }
         slide.addText(textItems, boxOpts);
       } else {
         slide.addText(el.text, boxOpts);

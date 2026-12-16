@@ -106,4 +106,4 @@ npx tsx scripts/templates.ts css --template neo-tactile --palette charcoal-coral
 </div>
 ```
 
-See `fixtures/neo_tactile_showcase.html` in the repository for a full working 12-slide reference deck.
+See `fixtures/neo_tactile_showcase.html` in the repository for a full working 14-slide reference deck.
