@@ -6,7 +6,7 @@ Read this document in **Stage 1** before writing `plan.json`.
 
 `slide-generator` separates **structural template** from **color palette** so you can change a deck's entire visual and layout grammar independently of its colors:
 
-- **Template (`design_system.template`):** Lives in `templates/<id>/` (`template.json`, `style.css`, `GUIDE.md`). Controls canvas pattern (`solid`, `dot_grid`, `ruled_grid`), card style (`flat_hairline`, `hard_offset`, `borderless_rule`), border/radius/shadow geometry, header/footer chrome, which slide roles use `dark_ground`, density caps, and the available `layout_type` catalog.
+- **Template (`design_system.template`):** Lives in `templates/<id>/` (`template.json`, `style.css`, `GUIDE.md`). Controls canvas pattern (`solid`, `dot_grid`, `ruled_grid`), card style (`flat_hairline`, `hard_offset`, `borderless_rule`, `tonal_block`), border/radius/shadow geometry, header/footer chrome, which slide roles use `dark_ground`, density caps, and the available `layout_type` catalog.
 - **Palette (`design_system.palette_preset` + `design_system.palette`):** Controls semantic colors only. Any 7-role palette can drive any template; omitted extended roles are derived automatically via sRGB mixing when `scripts/templates.ts css` runs.
 
 ### Shipped Templates
@@ -15,6 +15,7 @@ Read this document in **Stage 1** before writing `plan.json`.
 |---|---|---|---|---|---|
 | `clean-minimal` *(default)* | Executive updates, corporate reports, concise pitches | Solid canvas, flat `1px` hairline cards, inline uppercase eyebrow, no footer, action-statement titles | `cover`, `closing` | 10 | `templates/clean-minimal/GUIDE.md` |
 | `field-notes` | User research readouts, interview guides, discovery playbooks, editorial workshops | Card-free warm paper, open-bottom hairline rules, `0px` corners, inline `<mark>` highlighter, `-3deg` tilted tape labels, full-bleed B&W photos, bare titles, zero footer | `interstitial` | 13 | `templates/field-notes/GUIDE.md` |
+| `mission-brief` | Go-to-market plans, product launches, operational rollouts, readiness reviews | Photo-free flat borderless `0px` tonal blocks, full-width dark top rail, hairline metadata footer, rectangular signal bars, radial-gauge SVGs, borderless zebra tables | `cover`, `closing` (+ optional dark divider) | 13 | `templates/mission-brief/GUIDE.md` |
 | `neo-tactile` | Technical seminars, workshops, architecture & research decks | `24px` dot-grid canvas, `2.5px` ink borders, `6px` hard offset shadows, alternating fill/shadow rhythm, pill eyebrows, segmented progress strip, takeaway banners, question-led titles | `cover`, `divider`, `interstitial`, `closing` (+ `dark_takeaways_grid`) | 27 | `templates/neo-tactile/GUIDE.md` |
 
 Inspect all installed templates (including custom ones added under `templates/`) with:
@@ -39,7 +40,7 @@ Every deck specifies **7 core roles** in `design_system.palette` whenever `desig
 
 Templates such as `neo-tactile` also accept optional extended roles (`ink`, `dark_surface`, `dark_text`, `dark_muted`, `tint_primary`, `tint_accent`, `tint_accent_strong`, `grid_dot`, `border_subtle`, `semantic_ok`, `semantic_ok_bg`, `semantic_warn`, `semantic_warn_bg`, `semantic_danger`, `semantic_danger_bg`). When omitted, `resolvePalette()` derives them deterministically from the 7 core roles, along with WCAG 2.1 contrast tokens `--sg-on-accent` (highest-contrast `ink` vs. `dark_text` on `accent`) and `--sg-accent-on-dark` (`accent`, `primary`, or `dark_text` meeting `>= 4.5:1` on `dark_ground`).
 
-### 7 Curated Palette Presets (Cross-Template)
+### 8 Curated Palette Presets (Cross-Template)
 
 Any preset ID can be used on **any** template via `design_system.palette_preset` or `--palette <id>`. All presets follow the 7-role core contract above; `Cartesian`, `Broadside`, and `Swiss Modern` are adapted from [zarazhangrui/frontend-slides](https://github.com/zarazhangrui/frontend-slides) & `beautiful-html-templates` (MIT License) for high-contrast, natively editable presentations.
 
@@ -63,6 +64,12 @@ Any preset ID can be used on **any** template via `design_system.palette_preset`
 | Preset | `id` | `ground` | `surface` | `dark_ground` | `primary` | `accent` | `text_primary` | `text_muted` | Best For |
 |---|---|---|---|---|---|---|---|---|---|
 | **Paper & Acid Lime** | `acid-lime` | `#F5F4EE` | `#FFFFFF` | `#1A1E19` | `#2D332B` | `#D8FF3E` | `#141714` | `#52564F` | UX research readouts, field guides, discovery playbooks, editorial talks (neon `accent` is designed as a background highlighter fill or on-dark ink, not light-ground text) |
+
+#### Technical Operational Brief (`mission-brief`)
+
+| Preset | `id` | `ground` | `surface` | `dark_ground` | `primary` | `accent` | `text_primary` | `text_muted` | Best For |
+|---|---|---|---|---|---|---|---|---|---|
+| **Midnight & Signal Orange** | `midnight-signal` | `#F4F6FA` | `#FFFFFF` | `#0E1626` | `#1E3A63` | `#E84B1C` | `#0E1626` | `#4A586E` | GTM plans, product launches, quarterly rollouts, operational readiness briefs (`accent` meets WCAG AA on `dark_ground` and large text/UI graphics on `ground`) |
 
 #### Tactile Seminar (`neo-tactile`)
 
@@ -101,4 +108,5 @@ Layouts are owned by each template rather than shared globally. Read `templates/
 
 - `clean-minimal` keeps content slides to 40–50 words, 10-word action titles, 30%+ whitespace, and strictly forbids consecutive identical `layout_type`.
 - `field-notes` keeps content slides to 20–42 words, 2–7-word bare editorial headlines, 40%+ whitespace, zero bullet dots, and strictly forbids consecutive identical `layout_type`.
+- `mission-brief` keeps content slides to up to 55 words, 9-word operational action titles, 35%+ whitespace, zero bullet dots or status pills, and strictly forbids consecutive identical `layout_type`.
 - `neo-tactile` favors question-led titles (5–12 words), phrase-level bullets (2–6 words), bottom takeaway banners, and allows consecutive identical `layout_type` **only** for progressive-reveal diagrams sharing `reveal_group`.

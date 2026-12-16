@@ -61,16 +61,16 @@ Analyze the 9-slide *Go-to-Market Plan* reference deck and ship `templates/missi
 ### Task 4: Showcase Fixture, Previews & Documentation
 - **Consumes:** Task 3
 - **Produces:** `fixtures/mission_brief_plan.json`, `fixtures/mission_brief_showcase.html`, `templates/README.md`, `references/{design-system,html-css-rules,schemas}.md`, `SKILL.md`, `README.md`
-- [ ] Step 4.1: Author `fixtures/mission_brief_plan.json` (12 slides, original *NORTHSTAR — 2027 Field Launch Plan* topic) and `fixtures/mission_brief_showcase.html` with generated CSS markers and crisp token-colored inline SVGs.
-- [ ] Step 4.2: Extend `pipeline.test.ts` with `mission_brief_showcase.html` validation, CSS parity, QA overflow, extraction (borderless uneven-width tables, native grouped bar shapes, isolated SVG rasters, dark bookends), and PPTX OOXML assertions.
-- [ ] Step 4.3: Update `templates/README.md`, `references/{design-system,html-css-rules,schemas}.md`, `SKILL.md`, and `README.md`.
+- [x] Step 4.1: Author `fixtures/mission_brief_plan.json` (12 slides, original *NORTHSTAR — 2027 Field Launch Plan* topic) and `fixtures/mission_brief_showcase.html` with generated CSS markers and crisp token-colored inline SVGs.
+- [x] Step 4.2: Extend `pipeline.test.ts` with `mission_brief_showcase.html` validation, CSS parity, QA overflow, extraction (borderless uneven-width tables, native grouped bar shapes, isolated SVG rasters, dark bookends), and PPTX OOXML assertions.
+- [x] Step 4.3: Update `templates/README.md`, `references/{design-system,html-css-rules,schemas}.md`, `SKILL.md`, and `README.md`.
 
 ### Task 5: Real-Surface Verification, Preview Assets & Skill Mirror
 - **Consumes:** Task 4
 - **Produces:** Verified QA PNGs, LibreOffice PPTX PNGs, cross-palette swap QA PNGs, `assets/templates/mission-brief-{1..6}.png`, synced `.agents/skills/slide-generator/`
-- [ ] Step 5.1: Run `qa-screenshot` -> `extract-dom` -> `compile-pptx` -> `libreoffice --headless --convert-to pdf` -> `pdftoppm` on `fixtures/mission_brief_showcase.html` in a temporary directory; visually inspect HTML QA PNGs and LibreOffice PPTX PNGs; fix any visual issues and re-verify.
-- [ ] Step 5.2: Generate and visually inspect a `strategic-indigo` (or `broadside`) palette-swapped QA render (plus CLI CSS checks for both) to confirm automatic SVG and tonal-block recoloring without markup edits.
-- [ ] Step 5.3: Save 6 representative showcase PNGs to `assets/templates/mission-brief-{1..6}.png`, update `README.md` gallery references and test badge count, run `npx tsx scripts/install-skill.ts --no-fonts`, verify `diff -rq` parity, run `npm run typecheck && npm test`, clean up temp dir, and commit Slice 4+5.
+- [x] Step 5.1: Run `qa-screenshot` -> `extract-dom` -> `compile-pptx` -> `libreoffice --headless --convert-to pdf` -> `pdftoppm` on `fixtures/mission_brief_showcase.html` in a temporary directory; visually inspect HTML QA PNGs and LibreOffice PPTX PNGs; fix any visual issues and re-verify.
+- [x] Step 5.2: Generate and visually inspect a `strategic-indigo` (or `broadside`) palette-swapped QA render (plus CLI CSS checks for both) to confirm automatic SVG and tonal-block recoloring without markup edits.
+- [x] Step 5.3: Save 6 representative showcase PNGs to `assets/templates/mission-brief-{1..6}.png`, update `README.md` gallery references and test badge count, run `npx tsx scripts/install-skill.ts --no-fonts`, verify `diff -rq` parity, run `npm run typecheck && npm test`, clean up temp dir, and commit Slice 4+5.
 
 ### Task 6: Doc Sync, Independent Code Review & PR
 - **Consumes:** Task 5

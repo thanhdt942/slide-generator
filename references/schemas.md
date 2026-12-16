@@ -145,7 +145,7 @@ Uses a fixed `canvas: { width_px: 1280, height_px: 720 }`. Each slide carries `b
 1. **`shape`**: `{ id, type: "shape", z_index, x, y, w, h, fill_color, border_color, border_width_px, border_radius_px, border_style?, rotation_deg? }`
 2. **`text`**: `{ id, type: "text", z_index, x, y, w, h, text, font_family, font_size_px, font_weight, color, align, line_height_px, italic?, rotation_deg?, runs? }` (each run supports `{ text, color?, background_color?, font_weight?, italic?, font_family? }`)
 3. **`image`**: `{ id, type: "image", z_index, x, y, w, h, src, object_fit }`
-4. **`table`**: `{ id, type: "table", z_index, x, y, w, h, rows, cols, cells: [{ row, col, text, fill_color, text_color, font_size_px, bold }] }`
+4. **`table`**: `{ id, type: "table", z_index, x, y, w, h, rows, cols, cells: [{ row, col, text, fill_color, text_color, font_size_px, bold, font_family? }], col_widths_px?, row_heights_px?, border_color?, border_width_px?, cell_padding_x_px?, cell_padding_y_px? }` (when present, `col_widths_px` and `row_heights_px` must match `cols` and `rows` lengths; `border_color: null` or `border_width_px: 0` emits a borderless native table)
 
 ## 5. `template.json` (`TemplateManifestSchema`)
 

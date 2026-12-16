@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="SKILL.md"><img src="https://img.shields.io/badge/Agent%20Skill-Progressive%20Disclosure-blue.svg" alt="Agent Skill"></a>
-  <a href="scripts/__tests__/pipeline.test.ts"><img src="https://img.shields.io/badge/Tests-16%2F16%20PASS-brightgreen.svg" alt="Tests"></a>
+  <a href="scripts/__tests__/pipeline.test.ts"><img src="https://img.shields.io/badge/Tests-18%2F18%20PASS-brightgreen.svg" alt="Tests"></a>
   <a href="tsconfig.json"><img src="https://img.shields.io/badge/TypeScript-Strict%20ESM-3178C6.svg" alt="TypeScript"></a>
   <a href="scripts/qa-screenshot.ts"><img src="https://img.shields.io/badge/Playwright-Visual%20QA-2EAD33.svg" alt="Playwright Visual QA"></a>
   <a href="scripts/compile-pptx.ts"><img src="https://img.shields.io/badge/Export-PPTX%20%26%20Google%20Slides-F59E0B.svg" alt="PPTX and Google Slides"></a>
@@ -108,8 +108,8 @@ npx tsx scripts/compile-pptx.ts --ir workspace/smoke/layout_ir.json --out worksp
 
 ## Design System, Templates & Schemas
 
-- **Pluggable Templates (Layout + Visual Grammar):** Structural templates live in `templates/<id>/` (`template.json`, `style.css`, `GUIDE.md`) and vary independently from color palettes. Shipped templates: `clean-minimal` (flat hairline corporate style, 10 layouts), `field-notes` (card-free warm-paper editorial handbook with open-bottom hairline rules, `0px` inline `<mark>` highlighter, tilted `-3deg` tape tags, single dark interstitial slide, and full-bleed monochrome photos, 13 layouts), and `neo-tactile` (dot-grid canvas, crisp borders, hard offset shadows, pill chrome, segmented progress pills, takeaway banners, 27 layouts). See [templates/README.md](templates/README.md) or [browse the Template Gallery below](#templates).
-- **Role-Based Palettes:** 7 core tokens (`ground`, `surface`, `dark_ground`, `primary`, `accent`, `text_primary`, `text_muted`) — required when `palette_preset` is omitted, or optionally overridden partially when paired with a preset — plus optional extended tint/ink/semantic tokens derived automatically via `mixHex()` and WCAG 2.1 contrast tokens (`--sg-on-accent`, `--sg-accent-on-dark`). Includes **7 curated cross-template presets** (5 across corporate, editorial, and high-contrast print styles, 1 editorial fieldbook preset, and 1 tactile seminar preset). See [references/design-system.md](references/design-system.md).
+- **Pluggable Templates (Layout + Visual Grammar):** Structural templates live in `templates/<id>/` (`template.json`, `style.css`, `GUIDE.md`) and vary independently from color palettes. Shipped templates: `clean-minimal` (flat hairline corporate style, 10 layouts), `field-notes` (card-free warm-paper editorial handbook with open-bottom hairline rules, `0px` inline `<mark>` highlighter, tilted `-3deg` tape tags, single dark interstitial slide, and full-bleed monochrome photos, 13 layouts), `mission-brief` (photo-free Swiss-technical operational brief with flat borderless `0px` tonal blocks, full-width dark top rail, hairline metadata footer, rectangular signal bars, radial-gauge SVGs, and borderless zebra tables, 13 layouts), and `neo-tactile` (dot-grid canvas, crisp borders, hard offset shadows, pill chrome, segmented progress pills, takeaway banners, 27 layouts). See [templates/README.md](templates/README.md) or [browse the Template Gallery below](#templates).
+- **Role-Based Palettes:** 7 core tokens (`ground`, `surface`, `dark_ground`, `primary`, `accent`, `text_primary`, `text_muted`) — required when `palette_preset` is omitted, or optionally overridden partially when paired with a preset — plus optional extended tint/ink/semantic tokens derived automatically via `mixHex()` and WCAG 2.1 contrast tokens (`--sg-on-accent`, `--sg-accent-on-dark`). Includes **8 curated cross-template presets** (5 across corporate, editorial, and high-contrast print styles, 1 editorial fieldbook preset, 1 technical operational preset, and 1 tactile seminar preset). See [references/design-system.md](references/design-system.md).
 - **Curated Multilingual Typography:** 9 Google Fonts (`Inter`, `Be Vietnam Pro`, `Montserrat`, `Manrope`, `Plus Jakarta Sans`, `Roboto`, `Merriweather`, `Poppins`, `JetBrains Mono`) with English defaults and Vietnamese diacritic support (8 of 9 fonts; `Poppins` is Latin-only).
 - **Strict Contracts:** Authoritative runtime Zod validators in [scripts/lib/schemas.ts](scripts/lib/schemas.ts) paired with Draft 2020-12 JSON Schemas in `schemas/` (`template`, `plan`, `assets`, `qa-report`, `layout-ir`). See [references/schemas.md](references/schemas.md).
 
@@ -117,7 +117,7 @@ npx tsx scripts/compile-pptx.ts --ir workspace/smoke/layout_ir.json --out worksp
 
 ## Templates
 
-Slide Generator ships **3 structural templates** ([neo-tactile](templates/neo-tactile/GUIDE.md), [field-notes](templates/field-notes/GUIDE.md), and [clean-minimal](templates/clean-minimal/GUIDE.md)) and **7 curated cross-template palette presets** defined in [references/design-system.md](references/design-system.md). Any palette preset can be paired with any template via `--palette <id>` or `design_system.palette_preset`.
+Slide Generator ships **4 structural templates** ([neo-tactile](templates/neo-tactile/GUIDE.md), [field-notes](templates/field-notes/GUIDE.md), [mission-brief](templates/mission-brief/GUIDE.md), and [clean-minimal](templates/clean-minimal/GUIDE.md)) and **8 curated cross-template palette presets** defined in [references/design-system.md](references/design-system.md). Any palette preset can be paired with any template via `--palette <id>` or `design_system.palette_preset`.
 
 ### [Neo-Tactile Blueprint — Indigo & Vivid Orange (Default)](templates/neo-tactile/GUIDE.md)
 
@@ -150,6 +150,23 @@ Slide Generator ships **3 structural templates** ([neo-tactile](templates/neo-ta
 </p>
 
 > `template: "field-notes"` · `palette_preset: "acid-lime"` (default) · **13 layouts, 15 components**. Card-free editorial handbook style pairing warm matte paper (`#F5F4EE`), bare `Inter` headlines, razor-sharp `0px` inline `<mark>` highlighter blocks (`#D8FF3E`), natively rotated `-3deg` `Be Vietnam Pro` Black tape labels, open-bottom hairline rules, a single matte olive-charcoal pause slide (`#1A1E19`), and full-bleed monochrome photography (see [fixtures/field_notes_showcase.html](fixtures/field_notes_showcase.html)). Built for user research readouts, interview guides, discovery playbooks, and workshops.
+
+---
+
+### [Mission Brief — Midnight & Signal Orange (Default)](templates/mission-brief/GUIDE.md)
+
+<p>
+  <img src="assets/templates/mission-brief-1.png" width="32.5%" alt="Mission Brief — dark orbital dial cover" />
+  <img src="assets/templates/mission-brief-2.png" width="32.5%" alt="Mission Brief — dark anchor block and stacked KPIs" />
+  <img src="assets/templates/mission-brief-3.png" width="32.5%" alt="Mission Brief — 2x2 tonal positioning matrix" />
+</p>
+<p>
+  <img src="assets/templates/mission-brief-4.png" width="32.5%" alt="Mission Brief — progressive quarter-dial timeline" />
+  <img src="assets/templates/mission-brief-5.png" width="32.5%" alt="Mission Brief — grouped vertical bar chart and KPI spotlight" />
+  <img src="assets/templates/mission-brief-6.png" width="32.5%" alt="Mission Brief — dark HOLD/GO decision gate closing" />
+</p>
+
+> `template: "mission-brief"` · `palette_preset: "midnight-signal"` (default) · **13 layouts, 15 components**. Photo-free Swiss-technical operational brief pairing a cool off-white canvas (`#F4F6FA`), midnight-navy bookends and top rail (`#0E1626`), flat borderless `0px` ice-blue tonal blocks (`#DFE8F6`), surgical signal-orange accents (`#E84B1C`), borderless native zebra tables with custom column widths, flush-paired vertical bar charts, hairline metadata footers, and token-colored radial-gauge SVG instrumentation with `Be Vietnam Pro` (see [fixtures/mission_brief_showcase.html](fixtures/mission_brief_showcase.html)). Built for go-to-market plans, product launches, quarterly rollouts, and readiness reviews.
 
 ---
 
@@ -236,13 +253,13 @@ End-to-end presentations generated with the 6-stage `slide-generator` workflow a
 slide-generator/
 ├── SKILL.md                  # Agent Skill entrypoint (YAML frontmatter + 6-stage workflow)
 ├── assets/                   # Branding logo, bundled fonts, template and example preview screenshots
-├── templates/                # Structural template packages (clean-minimal, field-notes, neo-tactile) & 5 HTML preset previews
+├── templates/                # Structural template packages (clean-minimal, field-notes, mission-brief, neo-tactile) & 5 HTML preset previews
 ├── references/               # Progressive-disclosure guides (design system, HTML/CSS rules, schemas)
 ├── schemas/                  # Draft 2020-12 JSON Schemas for all 5 pipeline contracts
 ├── scripts/                  # MCP-ready TypeScript CLI scripts & shared libraries (incl. templates.ts)
 │   ├── lib/                  # Zod schemas, template loader, color & geometry math, CLI flags, Playwright helper
 │   └── __tests__/            # Automated unit & end-to-end OOXML pipeline test suite
-├── fixtures/                 # Sample clean-minimal, 11-slide field-notes, and 14-slide neo-tactile fixtures + overflow deck
+├── fixtures/                 # Sample clean-minimal, 11-slide field-notes, 12-slide mission-brief, and 14-slide neo-tactile fixtures + overflow deck
 └── docs/paddlr/              # Persistent specifications and implementation plans
 ```
 

@@ -13,6 +13,8 @@ body {
 }
 
 .slide-container {
+  /* Use accent_on_dark so inverted dark-accent presets (broadside, swiss-modern) stay distinct from dark ink blocks and bars */
+  --mb-signal: var(--sg-accent-on-dark);
   width: 1280px;
   height: 720px;
   position: relative;
@@ -156,12 +158,8 @@ body {
 .mb-signal-h {
   width: 78px;
   height: 15px;
-  background-color: var(--sg-accent);
+  background-color: var(--mb-signal);
   flex-shrink: 0;
-}
-
-.mb-slide--dark .mb-signal-h {
-  background-color: var(--sg-accent-on-dark);
 }
 
 .mb-signal-h--full {
@@ -172,12 +170,8 @@ body {
 .mb-signal-v {
   width: 8px;
   height: 106px;
-  background-color: var(--sg-accent);
+  background-color: var(--mb-signal);
   flex-shrink: 0;
-}
-
-.mb-slide--dark .mb-signal-v {
-  background-color: var(--sg-accent-on-dark);
 }
 
 .mb-signal-v--ink {
@@ -211,7 +205,7 @@ body {
   font-family: var(--sg-font-heading);
   font-size: 46px;
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.2;
   letter-spacing: -0.02em;
   color: var(--sg-ink);
 }
@@ -219,7 +213,7 @@ body {
 .mb-title--cover {
   font-size: 80px;
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.12;
   letter-spacing: -0.025em;
   color: var(--sg-dark-text);
 }
@@ -227,7 +221,7 @@ body {
 .mb-title--closing {
   font-size: 74px;
   font-weight: 800;
-  line-height: 1.08;
+  line-height: 1.12;
   letter-spacing: -0.025em;
   color: var(--sg-dark-text);
 }
@@ -235,7 +229,7 @@ body {
 .mb-title--divider {
   font-size: 68px;
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.24;
   letter-spacing: -0.025em;
   max-width: 960px;
 }
@@ -279,7 +273,8 @@ body {
   white-space: pre;
 }
 
-.mb-slide--dark .mb-kicker {
+.mb-slide--dark .mb-kicker,
+.mb-anchor .mb-kicker {
   color: var(--sg-dark-muted);
 }
 
@@ -407,7 +402,7 @@ body {
 }
 
 .mb-kpi-value--accent {
-  color: var(--sg-accent);
+  color: var(--mb-signal);
 }
 
 .mb-kpi-value--lg {
@@ -782,7 +777,7 @@ body {
 }
 
 .mb-legend-swatch--accent {
-  background-color: var(--sg-accent);
+  background-color: var(--mb-signal);
 }
 
 .mb-legend-label {
@@ -889,7 +884,7 @@ body {
 }
 
 .mb-bar--accent {
-  background-color: var(--sg-accent);
+  background-color: var(--mb-signal);
 }
 
 .mb-chart-xlabels {
@@ -1000,8 +995,8 @@ body {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 24px;
-  padding: 20px 24px;
+  gap: 20px;
+  padding: 20px 22px;
   background-color: var(--sg-ground);
 }
 
@@ -1011,13 +1006,13 @@ body {
 
 .mb-agenda-num {
   margin: 0;
-  width: 48px;
+  width: 40px;
   flex-shrink: 0;
   font-family: var(--sg-font-mono);
   font-size: 22px;
   font-weight: 700;
-  line-height: 1.2;
-  color: var(--sg-accent);
+  line-height: 1.25;
+  color: var(--mb-signal);
 }
 
 .mb-agenda-title {
@@ -1025,7 +1020,7 @@ body {
   flex: 1;
   min-width: 0;
   font-family: var(--sg-font-heading);
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 700;
   line-height: 1.25;
   color: var(--sg-ink);
@@ -1033,7 +1028,7 @@ body {
 
 .mb-agenda-meta {
   margin: 0;
-  width: 140px;
+  width: 124px;
   flex-shrink: 0;
   font-size: 16px;
   font-weight: 700;

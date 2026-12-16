@@ -1939,3 +1939,92 @@ test("table fidelity: borderless & bordered tables preserve col widths, row heig
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
+
+test("mission-brief 12-slide showcase passes validation, CSS parity, QA, borderless tables, SVG rasters, and PPTX compilation", async () => {
+  const planPath = path.resolve("fixtures/mission_brief_plan.json");
+  const htmlPath = path.resolve("fixtures/mission_brief_showcase.html");
+  const validation = validatePlanFile(planPath);
+  assert.equal(validation.valid, true, JSON.stringify(validation.errors));
+  assert.equal(validation.template_id, "mission-brief");
+
+  const expectedCss = buildTemplateCssFile({ planPath }).css.trim();
+  const showcaseHtml = fs.readFileSync(htmlPath, "utf-8");
+  const embeddedMatch = showcaseHtml.match(
+    /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
+  );
+  assert.ok(embeddedMatch, "Showcase HTML must wrap generated template CSS in markers");
+  assert.equal(embeddedMatch[1].trim(), expectedCss, "Embedded showcase CSS must match CLI output");
+
+  // Confirm no third-party reference brand names leak into the showcase
+  assert.equal(/dockshift|officedex/i.test(showcaseHtml), false);
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-mb-showcase-"));
+  try {
+    const qaDir = path.join(tmpRoot, "qa");
+    const rasterDir = path.join(tmpRoot, "raster");
+    const irPath = path.join(tmpRoot, "layout_ir.json");
+    const pptxPath = path.join(tmpRoot, "mission-brief.pptx");
+
+    const qa = await runQaScreenshot({ htmlPath, outDir: qaDir });
+    assert.equal(qa.total_slides, 12);
+    assert.deepEqual(qa.overflow_slides, []);
+
+    const ir = await extractDom({ htmlPath, outPath: irPath, rasterDir });
+    assert.equal(ir.slides.length, 12);
+    // Dark bookends (1, 12) and optional dark divider (7) on #0E1626; solid ground everywhere else; zero cached bg patterns
+    for (const darkIdx of [1, 7, 12]) {
+      assert.equal(ir.slides[darkIdx - 1].background_color, "#0E1626");
+    }
+    assert.equal(ir.slides[2].background_color, "#F4F6FA");
+    assert.equal(ir.slides.some((s) => Boolean(s.background_image)), false);
+
+    // Every light content slide opens with a full-width 1280x14 top rail
+    for (const lightIdx of [2, 3, 4, 5, 6, 8, 9, 10, 11]) {
+      const rail = ir.slides[lightIdx - 1].elements.find(
+        (e) => e.type === "shape" && e.x === 0 && e.y === 0 && e.w === 1280 && e.h === 14
+      );
+      assert.ok(rail, `Slide ${lightIdx} must contain a 1280x14 top rail`);
+    }
+
+    // Inline SVG radial instruments rasterized strictly inside the 1280x720 frame
+    assert.equal(ir.slides[0].elements.filter((e) => e.type === "image").length, 1);
+    assert.equal(ir.slides[3].elements.filter((e) => e.type === "image").length, 1);
+    assert.equal(ir.slides[7].elements.filter((e) => e.type === "image").length, 4);
+    assert.equal(ir.slides[11].elements.filter((e) => e.type === "image").length, 1);
+    const coverImg = ir.slides[0].elements.find((e) => e.type === "image")!;
+    assert.ok(coverImg.x >= 0 && coverImg.y >= 0 && coverImg.x + coverImg.w <= 1280 && coverImg.y + coverImg.h <= 720);
+
+    // Slides 5 & 10 extract as borderless native tables with custom column widths (Slide 10 col 3 > col 4)
+    const s5Table = ir.slides[4].elements.find((e): e is Extract<typeof e, { type: "table" }> => e.type === "table");
+    const s10Table = ir.slides[9].elements.find((e): e is Extract<typeof e, { type: "table" }> => e.type === "table");
+    assert.ok(s5Table && s10Table);
+    assert.equal(s5Table.border_color, null);
+    assert.equal(s5Table.border_width_px, 0);
+    assert.equal(s10Table.border_color, null);
+    assert.equal(s10Table.border_width_px, 0);
+    assert.ok(s10Table.col_widths_px && s10Table.col_widths_px[2] > s10Table.col_widths_px[3] * 2);
+
+    // Slide 9 grouped bar chart emits 6 flush-paired sharp 0px-radius native bar shapes (3 ink, 3 accent)
+    const s9Bars = ir.slides[8].elements.filter(
+      (e): e is Extract<typeof e, { type: "shape" }> =>
+        e.type === "shape" && e.w === 88 && e.border_radius_px === 0 && e.h >= 15
+    );
+    assert.equal(s9Bars.length, 6);
+    assert.equal(s9Bars.filter((b) => b.fill_color === "#0E1626").length, 3);
+    assert.equal(s9Bars.filter((b) => b.fill_color === "#E84B1C").length, 3);
+
+    await compilePptx({ irPath, outPath: pptxPath });
+    const zipEntries = readZipEntries(fs.readFileSync(pptxPath));
+    const slide10Xml = zipEntries.get("ppt/slides/slide10.xml")!.toString("utf-8");
+    assert.match(slide10Xml, /<a:lnL[^>]*><a:noFill\/><\/a:lnL>/);
+    assert.equal(slide10Xml.includes("CBD5E1"), false);
+    const s10GridCols = Array.from(slide10Xml.matchAll(/<a:gridCol w="(\d+)"/g)).map((m) =>
+      Number.parseInt(m[1], 10)
+    );
+    assert.equal(s10GridCols.length, 4);
+    assert.equal(s10GridCols.reduce((a, b) => a + b, 0), 1160 * 9525);
+    assert.ok(s10GridCols[2] > s10GridCols[3] * 2);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});

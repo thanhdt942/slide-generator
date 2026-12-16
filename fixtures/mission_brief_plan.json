@@ -1,0 +1,170 @@
+{
+  "meta": {
+    "title": "2027 Field Launch Plan",
+    "language": "en",
+    "total_slides": 12
+  },
+  "design_system": {
+    "template": "mission-brief",
+    "palette_preset": "midnight-signal",
+    "fonts": {
+      "heading": "Be Vietnam Pro",
+      "body": "Be Vietnam Pro",
+      "mono": "JetBrains Mono"
+    },
+    "chrome": {
+      "brand_label": "NORTHSTAR",
+      "show_progress": false
+    }
+  },
+  "slides": [
+    {
+      "index": 1,
+      "role": "cover",
+      "layout_type": "orbital_cover",
+      "title": "2027 Field Launch Plan",
+      "subtitle": "Service scheduling for regional dispatch teams",
+      "key_points": [],
+      "speaker_notes": "Introduce the 2027 regional launch plan for Northstar dispatch scheduling."
+    },
+    {
+      "index": 2,
+      "role": "content",
+      "layout_type": "agenda_rail",
+      "title": "Launch plan overview",
+      "key_points": [
+        "01 First 90-day targets",
+        "02 Pilot qualification criteria",
+        "03 Team messaging and positioning",
+        "04 Twelve-week execution schedule",
+        "05 Readiness checklist and gate"
+      ],
+      "speaker_notes": "Walk through the five sections leading up to the March 31 launch gate."
+    },
+    {
+      "index": 3,
+      "role": "content",
+      "layout_type": "anchor_kpi_stack",
+      "title": "The first 90 days",
+      "key_points": [
+        "Dispatchers can reroute a late crew without calling every branch.",
+        "240 qualified accounts",
+        "$720K pipeline at $15K per site",
+        "$180K new annual recurring revenue"
+      ],
+      "speaker_notes": "Pair the core operational promise with our three headline 90-day targets."
+    },
+    {
+      "index": 4,
+      "role": "content",
+      "layout_type": "criteria_dial_split",
+      "title": "Which branches qualify for a pilot?",
+      "key_points": [
+        "Branch footprint: regional operators running 4 to 15 depots with at least 35 daily dispatches.",
+        "Buyer and operator: the operations director approves budget while a dispatcher runs one shift.",
+        "Adoption trigger: missed arrival windows when a new crew joins or a second shift opens."
+      ],
+      "speaker_notes": "Keep pilot selection strict so field teams see conflict reduction within week one."
+    },
+    {
+      "index": 5,
+      "role": "content",
+      "layout_type": "zebra_table",
+      "title": "What each team needs to see",
+      "key_points": [
+        "Ops director: no delay log, track idle bay time, weekly delay summary",
+        "Dispatcher: overlapping visits, flag double bookings, live conflict demo",
+        "Field tech: last-minute calls, receive updates by SMS, pilot notification",
+        "IT admin: access concerns, limit access by branch, role audit log"
+      ],
+      "speaker_notes": "Tailor each walkthrough to the single proof point that stakeholder requires."
+    },
+    {
+      "index": 6,
+      "role": "content",
+      "layout_type": "positioning_matrix_2x2",
+      "title": "Workflow fit and setup time",
+      "key_points": [
+        "Custom ERP module: field-specific, longer setup",
+        "Northstar: field-specific, faster setup",
+        "Work-order suite: general use, longer setup",
+        "Shared calendar: general use, faster setup"
+      ],
+      "speaker_notes": "Position Northstar as the only field-specific scheduler ready from a single roster import."
+    },
+    {
+      "index": 7,
+      "role": "divider",
+      "layout_type": "section_divider",
+      "eyebrow": "PART 02",
+      "title": "Execution schedule",
+      "subtitle": "Twelve weeks from pilot intake to regional release",
+      "key_points": [],
+      "speaker_notes": "Transition from target positioning to the operational rollout plan."
+    },
+    {
+      "index": 8,
+      "role": "content",
+      "layout_type": "dial_timeline",
+      "title": "12 weeks to release",
+      "subtitle": "Start on January 7, 2027 with 30 pilot branches. Review results one month after release.",
+      "key_points": [
+        "T-60 (Jan 31): Sales recruits five pilot branches.",
+        "T-30 (Mar 2): Product runs a full shift with each pilot team.",
+        "Launch week (Apr 1): Partners host a live demo for dispatchers.",
+        "T+30 (May 1): Sales reviews the first ten opportunities."
+      ],
+      "speaker_notes": "Highlight the four checkpoint dates spaced across the 12-week rollout."
+    },
+    {
+      "index": 9,
+      "role": "content",
+      "layout_type": "grouped_bar_spotlight",
+      "title": "How 240 accounts yield 12 deals",
+      "key_points": [
+        "April: 40 qualified accounts, 8 opportunities",
+        "May: 80 qualified accounts, 16 opportunities",
+        "June: 120 qualified accounts, 24 opportunities",
+        "$720K projected pipeline at $15K each; 25% close rate produces $180K ARR"
+      ],
+      "speaker_notes": "Show the steady 20% account-to-opportunity rate leading to 48 opportunities and 12 deals."
+    },
+    {
+      "index": 10,
+      "role": "content",
+      "layout_type": "zebra_table",
+      "title": "Launch readiness checklist",
+      "key_points": [
+        "Sales lead | Discovery guide | Qualify a branch in one call | Ready",
+        "Product | Pilot sandbox | Resolve a double booking | Ready",
+        "Partner lead | Demo recording | Two partners repeat the demo | Pending",
+        "Support | Escalation guide | Route a failed alert | Ready"
+      ],
+      "speaker_notes": "Only the partner demo recording remains pending before the March 31 gate."
+    },
+    {
+      "index": 11,
+      "role": "content",
+      "layout_type": "three_col_tonal",
+      "title": "Three post-launch priorities",
+      "key_points": [
+        "Onboarding: cut first-shift import below 30 minutes.",
+        "Reliability: keep conflict alert delivery above 99.9%.",
+        "Expansion: convert single-branch pilots to multi-site plans."
+      ],
+      "speaker_notes": "Keep reliability as the single top-priority operational guardrail after April 1."
+    },
+    {
+      "index": 12,
+      "role": "closing",
+      "layout_type": "decision_gate_closing",
+      "eyebrow": "MARCH 31, 2027   /   LAUNCH REVIEW",
+      "title": "Ready to launch?",
+      "key_points": [
+        "HOLD: Keep registration closed until two partners can run the demo without help.",
+        "GO: If both pass, the launch lead opens regional onboarding on April 1."
+      ],
+      "speaker_notes": "Close on the binary hold-or-go decision gate for the March 31 review."
+    }
+  ]
+}
