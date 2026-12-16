@@ -83,33 +83,39 @@ function readZipEntries(zipBuffer: Buffer): Map<string, Buffer> {
 const TINY_PNG_DATA_URI =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
 
+let pngProbeSeq = 0;
+
 async function samplePngPixels(
   tmpRoot: string,
   pngPath: string,
   coords: Array<{ fx: number; fy: number }>
 ): Promise<number[][]> {
-  const probePath = path.join(tmpRoot, `probe_${path.basename(pngPath)}.html`);
+  const probePath = path.join(tmpRoot, `probe_${++pngProbeSeq}_${path.basename(pngPath)}.html`);
   const b64 = fs.readFileSync(pngPath).toString("base64");
   fs.writeFileSync(
     probePath,
     `<!DOCTYPE html><html><body><img id="p" src="data:image/png;base64,${b64}" /></body></html>`,
     "utf-8"
   );
-  return withSlidesPage(probePath, async (page) =>
-    page.evaluate((points: Array<{ fx: number; fy: number }>) => {
-      const img = document.getElementById("p") as HTMLImageElement;
-      const c = document.createElement("canvas");
-      c.width = img.naturalWidth;
-      c.height = img.naturalHeight;
-      const ctx = c.getContext("2d")!;
-      ctx.drawImage(img, 0, 0);
-      return points.map(({ fx, fy }) => {
-        const px = Math.min(c.width - 1, Math.max(0, Math.floor(c.width * fx)));
-        const py = Math.min(c.height - 1, Math.max(0, Math.floor(c.height * fy)));
-        return Array.from(ctx.getImageData(px, py, 1, 1).data);
-      });
-    }, coords)
-  );
+  try {
+    return await withSlidesPage(probePath, async (page) =>
+      page.evaluate((points: Array<{ fx: number; fy: number }>) => {
+        const img = document.getElementById("p") as HTMLImageElement;
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        const ctx = c.getContext("2d")!;
+        ctx.drawImage(img, 0, 0);
+        return points.map(({ fx, fy }) => {
+          const px = Math.min(c.width - 1, Math.max(0, Math.floor(c.width * fx)));
+          const py = Math.min(c.height - 1, Math.max(0, Math.floor(c.height * fy)));
+          return Array.from(ctx.getImageData(px, py, 1, 1).data);
+        });
+      }, coords)
+    );
+  } finally {
+    fs.rmSync(probePath, { force: true });
+  }
 }
 
 test("colors.ts parses CSS rgb/rgba/space/hex and converts to hex & Google RGB float", () => {
@@ -1430,6 +1436,9 @@ test("editorial primitives: inline mark highlight, rotated shape/text, and filte
         .scaled-rot { position: absolute; left: 220px; top: 560px; width: 100px; height: 32px; background: #141714; color: #fff; transform: scale(1.5) rotate(10deg); }
         .rot-3d { position: absolute; left: 420px; top: 560px; width: 100px; height: 32px; background: #141714; color: #fff; transform: perspective(400px) rotateX(45deg); }
         .near-180 { position: absolute; left: 580px; top: 560px; width: 100px; height: 32px; background: #141714; color: #fff; transform: rotate(-179.999deg); }
+        .frac-rot { position: absolute; left: 940px; top: 560px; width: 100px; height: 32px; background: #141714; color: #fff; transform: rotate(-3.1deg); }
+        .skewed { position: absolute; left: 64px; top: 620px; width: 100px; height: 32px; background: #141714; color: #fff; transform: skewX(20deg); }
+        .rot-3d-child { width: 100px; height: 32px; color: #fff; transform: rotate(-3deg); }
         .nested-outer { position: absolute; left: 760px; top: 560px; width: 140px; height: 32px; transform: rotate(-1deg); }
         .nested-inner { width: 140px; height: 32px; background: #D8FF3E; color: #141714; transform: rotate(-2deg); }
         ${renderTemplateCss({ templateId: "field-notes", palettePresetId: "acid-lime" })}
@@ -1450,8 +1459,10 @@ test("editorial primitives: inline mark highlight, rotated shape/text, and filte
           <div class="rot-flex">FLEX</div>
           <div class="flipped">FLIP</div>
           <div class="scaled-rot">SCALE</div>
-          <div class="rot-3d">3D</div>
+          <div class="rot-3d"><div class="rot-3d-child">3D</div></div>
           <div class="near-180">HALF</div>
+          <div class="frac-rot">FRAC</div>
+          <div class="skewed">SKEW</div>
           <div class="nested-outer"><div class="nested-inner">NEST</div></div>
         </section>
         <section class="slide-container fn-slide--divider fn-slide--dark" data-slide-index="2">
@@ -1522,19 +1533,27 @@ test("editorial primitives: inline mark highlight, rotated shape/text, and filte
     assert.equal(flexText.rotation_deg, 2);
     assert.ok(flexText.h > 16 && flexText.h < 28, `Expected unrotated Range height, got ${flexText.h}`);
 
-    // Non-pure-rotation transforms (reflection, non-unit scale, 3D) are rejected; nested & -179.999 normalize cleanly
-    assert.equal(texts.find((t) => t.text === "FLIP")?.rotation_deg, undefined);
-    assert.equal(texts.find((t) => t.text === "SCALE")?.rotation_deg, undefined);
-    assert.equal(texts.find((t) => t.text === "3D")?.rotation_deg, undefined);
+    // Non-pure-rotation transforms (reflection, non-unit scale, 3D ancestor + child, skew) are rejected; nested, -179.999, and fractional -3.1 normalize cleanly
+    for (const label of ["FLIP", "SCALE", "3D", "SKEW"]) {
+      const node = texts.find((t) => t.text === label);
+      assert.ok(node, `Expected node "${label}" to be extracted`);
+      assert.equal(node.rotation_deg, undefined, `Expected "${label}" to omit rotation_deg`);
+    }
     assert.equal(texts.find((t) => t.text === "HALF")?.rotation_deg, 180);
+    assert.equal(texts.find((t) => t.text === "FRAC")?.rotation_deg, -3.1);
     assert.equal(texts.find((t) => t.text === "NEST")?.rotation_deg, -3);
 
-    // Dark section_divider stays vertically centered and adapts lead text/rule polarity automatically
+    // Dark section_divider stays vertically centered and adapts title/lead/rule polarity automatically
     const s2Texts = ir.slides[1].elements.filter((el) => el.type === "text");
+    const s2Shapes = ir.slides[1].elements.filter((el) => el.type === "shape");
+    const divTitle = s2Texts.find((t) => t.text === "Dark divider");
     const divLead = s2Texts.find((t) => t.text === "Readable lead without modifier");
     const divTag = s2Texts.find((t) => t.text === "Part 01");
-    assert.ok(divLead && divTag);
+    const divRule = s2Shapes.find((s) => s.w === 120 && s.h === 2);
+    assert.ok(divTitle && divLead && divTag && divRule);
+    assert.equal(divTitle.color, "#F6F6F2");
     assert.equal(divLead.color, "#F6F6F2");
+    assert.equal(divRule.fill_color, "#D8FF3E");
     assert.ok(divTag.y > 160 && divLead.y < 540, `Expected centered divider (tag=${divTag.y}, lead=${divLead.y})`);
 
     // three_col_ruled (.fn-cols-3) places all 3 columns side-by-side horizontally

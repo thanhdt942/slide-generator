@@ -139,7 +139,8 @@ function round2(n: number): number {
 
 function normalizeNodeRotation(rawDeg: number | undefined): number | undefined {
   if (rawDeg === undefined || !Number.isFinite(rawDeg)) return undefined;
-  const normalized = normalizeRotationDeg(round2(rawDeg));
+  const rounded = round2(normalizeRotationDeg(rawDeg));
+  const normalized = rounded === -180 ? 180 : rounded;
   return Math.abs(normalized) > ROTATION_EPSILON_DEG ? normalized : undefined;
 }
 
@@ -632,7 +633,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
   function extractPureRotationRad(mat) {
     if (!mat.valid) return null;
     const det = mat.a * mat.d - mat.b * mat.c;
-    if (det <= 0) return null;
+    if (!(det > 0)) return null;
     const sx = Math.hypot(mat.a, mat.b);
     const sy = Math.hypot(mat.c, mat.d);
     if (Math.abs(sx - 1) > 0.01 || Math.abs(sy - 1) > 0.01) return null;

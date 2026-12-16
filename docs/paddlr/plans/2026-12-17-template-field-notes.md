@@ -2,12 +2,12 @@
 task_id: "pdl-2026-12-17-01"
 title: "Add field-notes editorial template and native rotation/highlight/filter primitives"
 classification: 2
-status: "in_progress"
+status: "completed"
 playbook: "feature"
-active_phase: "phase_5"
+active_phase: "completed"
 done_predicate: "npm run typecheck, npm test (including WCAG contrast tokens, rotation/highlight/grayscale extraction and PPTX/GSlides compilation, field-notes manifest validation, showcase pipeline + CSS parity, and zero-Vietnamese audit), templates CLI checks, Playwright 2x QA + LibreOffice PPTX visual inspection, broadside palette-swap visual check, install-skill mirror sync, sync-docs, and read-only code-review all pass with zero Critical/Important findings"
 created_at: "2026-12-17T00:29:00+07:00"
-updated_at: "2026-12-17T00:29:00+07:00"
+updated_at: "2026-12-17T01:06:00+07:00"
 ---
 
 # Implementation Plan: `field-notes` Editorial Template & Native Pipeline Primitives
@@ -15,7 +15,7 @@ updated_at: "2026-12-17T00:29:00+07:00"
 - **Date:** 2026-12-17
 - **Specification:** [2026-12-17-template-field-notes.md](../specs/2026-12-17-template-field-notes.md)
 - **ADR:** [ADR-0001](../decisions/0001-separate-templates-from-palettes.md) (extended backward-compatibly; no superseding ADR required)
-- **Status:** in_progress
+- **Status:** completed
 
 ---
 
@@ -75,9 +75,9 @@ Analyze the 9-slide *User Research* reference deck and ship `templates/field-not
 ### Task 6: Doc Sync, Independent Code Review & PR
 - **Consumes:** Task 5
 - **Produces:** Doc-sync check, read-only code review report (zero Critical/Important), completed plan, pushed branch, ready-for-review PR
-- [ ] Step 6.1: Run `sync-docs` comparing `main..HEAD` against the spec and ADR-0001.
-- [ ] Step 6.2: Dispatch independent read-only reviewer subagent using `code-review/code-reviewer.md`; fix any Critical/Important findings and re-verify.
-- [ ] Step 6.3: Update this plan to `completed` with verbatim verification evidence, commit, push `feat/template-field-notes`, and open a ready-for-review PR with `gh pr create`.
+- [x] Step 6.1: Run `sync-docs` comparing `main..HEAD` against the spec and ADR-0001.
+- [x] Step 6.2: Dispatch independent read-only reviewer subagent using `code-review/code-reviewer.md`; fix any Critical/Important findings and re-verify.
+- [x] Step 6.3: Update this plan to `completed` with verbatim verification evidence, commit, push `feat/template-field-notes`, and open a ready-for-review PR with `gh pr create`.
 
 ---
 
@@ -89,11 +89,13 @@ Analyze the 9-slide *User Research* reference deck and ship `templates/field-not
 | Baseline tests | `npm test` | **PASS** | Exit 0 (`tests 13, pass 13, fail 0`, 5501.96ms) |
 | Rotation + highlight prototype | PptxGenJS `rotate: -3` / `357` + `highlight: "D8FF3E"` -> LibreOffice PDF -> PNG | **PASS** | Exit 0; OOXML emitted `rot="-180000"`, `rot="21420000"`, `<a:highlight><a:srgbClr val="D8FF3E"/></a:highlight>`; PNG visually verified crisp rotation and single-box inline highlight |
 | TDD RED (Cycle A & B) | `npm test` before `geometry.ts` and before extractor/compiler updates | **PASS** | Cycle A failed with `ERR_MODULE_NOT_FOUND` for `scripts/lib/geometry.js`; Cycle B failed `14/15` on `AssertionError: Expected single TextNode with runs for 'Is it confirmed?'` |
-| Typecheck & full test suite | `npm run typecheck && npm test` | **PASS** | Exit 0 (`tsc --noEmit`; `tests 16, pass 16, fail 0`, 9679.32ms) |
+| Typecheck & full test suite | `npm run typecheck && npm test` | **PASS** | Exit 0 (`tsc --noEmit`; `tests 16, pass 16, fail 0`, 9777.65ms) |
 | Templates CLI | `list`, `inspect --template field-notes`, `validate --plan fixtures/field_notes_plan.json`, `css --template field-notes --palette broadside`, `css --template field-notes --palette strategic-indigo` | **PASS** | Exit 0; `validate` returned `valid: true, errors: [], warnings: []` |
 | Showcase QA & LibreOffice PPTX | `qa-screenshot` -> `extract-dom` -> `compile-pptx` -> `libreoffice` -> `pdftoppm` on `fixtures/field_notes_showcase.html` | **PASS** | Exit 0 (`total_slides: 11`, `overflow_slides: []`, `elements: 117`, 4 monochrome raster PNGs). Round-1 visual QA caught `scrollHeight > clientHeight` on tight `fn-title` / rotated `fn-header` and LibreOffice wrapping on shrink-wrapped `align-items: flex-start` headings; fixed in `templates/field-notes/style.css` and re-verified cleanly across all 11 slides |
 | Palette-swap visual check | `scripts/templates.ts css --template field-notes --palette broadside` injected into showcase + `qa-screenshot` | **PASS** | Exit 0 (`total_slides: 11`, `overflow_slides: []`); visually inspected Slides 1, 2, 5, 6, 8 confirming black reverse-tape labels with white `--sg-on-accent` text and fire-orange `#E85D26` `--sg-accent-on-dark` kicker on `#111111` |
 | Skill mirror sync | `npx tsx scripts/install-skill.ts --no-fonts` + `diff -rq` | **PASS** | Exit 0 (`files_copied: 34`, `MIRROR_OK`) |
+| Doc sync | `git diff --stat a736e2b..HEAD` + stale-count `grep` vs. spec and ADR-0001 | **PASS** | Aligned (updated 14 -> 15 components, `1.5px` -> `2px` strong rule, `22` -> `24` palette tokens, pure 2D `DOMMatrix` & `el.complete` spec wording, `semantic_warn`, resized JPEG showcase note, `README.md` `scripts/lib/` summary) |
+| Independent code review | Read-only reviewer subagent (Round 1 `a736e2b..d1cc659`, Round 2 `d1cc659..edc5bac`) | **PASS** | Round 1: `Request Changes` (0 Critical, 3 Important, 5 Nits) — all fixed in `edc5bac`. Round 2: `Approve with Nits` (0 Critical, 0 Important, 5 Nits) — all 5 remaining nits fixed and re-verified |
 
 ---
 
