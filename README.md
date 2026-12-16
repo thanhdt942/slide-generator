@@ -271,12 +271,33 @@ Slide Generator ships **2 structural templates** ([clean-minimal](templates/clea
 
 ---
 
+## Example Decks
+
+End-to-end presentations generated with the 6-stage `slide-generator` workflow and committed with their source HTML, plan, and compiled `.pptx` outputs.
+
+### [Observability cho hệ thống Microservices](workspace/observability-microservices/deck.html)
+
+<p>
+  <img src="assets/examples/observability-microservices-1.png" width="32.5%" alt="Observability cho hệ thống Microservices — dark cover (slide 1)" />
+  <img src="assets/examples/observability-microservices-2.png" width="32.5%" alt="Observability cho hệ thống Microservices — five-column agenda (slide 2)" />
+  <img src="assets/examples/observability-microservices-3.png" width="32.5%" alt="Observability cho hệ thống Microservices — OpenTelemetry dashed-boundary diagram (slide 12)" />
+</p>
+<p>
+  <img src="assets/examples/observability-microservices-4.png" width="32.5%" alt="Observability cho hệ thống Microservices — sampling benchmark bar chart (slide 15)" />
+  <img src="assets/examples/observability-microservices-5.png" width="32.5%" alt="Observability cho hệ thống Microservices — chaos test status matrix (slide 16)" />
+  <img src="assets/examples/observability-microservices-6.png" width="32.5%" alt="Observability cho hệ thống Microservices — dark 2x2 key takeaways (slide 17)" />
+</p>
+
+> **18 slides** · Vietnamese (English technical terms) · `template: "neo-tactile"` · `palette_preset: "indigo-orange"` · `Be Vietnam Pro` + `JetBrains Mono`. Highlights question-led titles, bottom takeaway banners on every content slide, dark section dividers, a 3-tab horizontal sub-divider for Part II, a dashed-boundary OpenTelemetry architecture diagram, a grouped benchmark bar chart, a chaos-test status matrix, and a dark 2×2 takeaways grid before closing. Files: [plan.json](workspace/observability-microservices/plan.json) · [deck.html](workspace/observability-microservices/deck.html) · [presentation.pptx](workspace/observability-microservices/presentation.pptx).
+
+---
+
 ## Repository Layout
 
 ```text
 slide-generator/
 ├── SKILL.md                  # Agent Skill entrypoint (YAML frontmatter + 6-stage workflow)
-├── assets/                   # Branding logo, bundled fonts, and template preview screenshots
+├── assets/                   # Branding logo, bundled fonts, template and example preview screenshots
 ├── templates/                # Structural template packages (clean-minimal, neo-tactile) & 15 HTML preset previews
 ├── references/               # Progressive-disclosure guides (design system, HTML/CSS rules, schemas)
 ├── schemas/                  # Draft 2020-12 JSON Schemas for all 5 pipeline contracts
