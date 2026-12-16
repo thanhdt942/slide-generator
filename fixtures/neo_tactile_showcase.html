@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280, initial-scale=1.0" />
+  <title>Resilient Event Pipelines — Neo-Tactile Showcase</title>
+  <style>
+/* BEGIN GENERATED TEMPLATE CSS */
+/* Template: neo-tactile (Neo-Tactile Blueprint) */
+:root {
+  --sg-ground: #FAF9FC;
+  --sg-surface: #FFFFFF;
+  --sg-dark-ground: #1B144B;
+  --sg-dark-surface: #383070;
+  --sg-dark-text: #FFFFFF;
+  --sg-dark-muted: #D4D0E8;
+  --sg-primary: #383070;
+  --sg-accent: #EE7621;
+  --sg-text-primary: #1B144B;
+  --sg-text-muted: #554F73;
+  --sg-ink: #1B144B;
+  --sg-tint-primary: #EEEDF7;
+  --sg-tint-accent: #FDE9D7;
+  --sg-tint-accent-strong: #F9CCA8;
+  --sg-grid-dot: #D6D4E4;
+  --sg-border-subtle: #E2E0EE;
+  --sg-ok: #2E9E44;
+  --sg-ok-bg: #DCF2DF;
+  --sg-warn: #EE7621;
+  --sg-warn-bg: #FDE9D7;
+  --sg-danger: #D63324;
+  --sg-danger-bg: #FDE2DF;
+  --sg-font-heading: "Montserrat", "Be Vietnam Pro", "Inter", Arial, sans-serif;
+  --sg-font-body: "Montserrat", "Be Vietnam Pro", "Inter", Arial, sans-serif;
+  --sg-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --sg-border-w: 2.5px;
+  --sg-shadow-x: 6px;
+  --sg-shadow-y: 6px;
+  --sg-radius-card: 18px;
+  --sg-radius-badge: 14px;
+  --sg-radius-pill: 999px;
+  --sg-pattern-image: radial-gradient(circle, var(--sg-grid-dot) 1.5px, transparent 1.5px);
+  --sg-pattern-size: 24px 24px;
+}
+
+/* Neo-Tactile Blueprint — token-driven base, chrome, and component stylesheet */
+body {
+  margin: 0;
+  padding: 0;
+  background: #1e293b;
+  font-family: var(--sg-font-body);
+  color: var(--sg-text-primary);
+}
+
+.slide-container,
+.slide-container * {
+  box-sizing: border-box;
+}
+
+.slide-container {
+  width: 1280px;
+  height: 720px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 42px 64px 56px 64px;
+  background-color: var(--sg-ground);
+  color: var(--sg-text-primary);
+}
+
+/* Light canvas pattern (dot_grid / ruled_grid / solid) */
+.nt-slide--dots {
+  background-color: var(--sg-ground);
+  background-image: var(--sg-pattern-image);
+  background-size: var(--sg-pattern-size);
+  background-position: 12px 12px;
+}
+
+/* Dark anchor canvas (cover, divider, interstitial, takeaways, closing) */
+.nt-slide--dark {
+  background-color: var(--sg-dark-ground);
+  background-image: none;
+  color: var(--sg-dark-text);
+}
+
+.nt-slide--content {
+  gap: 20px;
+}
+
+.nt-slide--center {
+  justify-content: center;
+  align-items: center;
+}
+
+/* Typography helpers (0,2,0 specificity so utilities win over single-class slide selectors) */
+.slide-container .nt-accent { color: var(--sg-accent); }
+.slide-container .nt-ink { color: var(--sg-ink); }
+.slide-container .nt-muted { color: var(--sg-text-muted); }
+.slide-container .nt-dark-muted { color: var(--sg-dark-muted); }
+.slide-container .nt-ok { color: var(--sg-ok); }
+.slide-container .nt-danger { color: var(--sg-danger); }
+.slide-container .nt-mono { font-family: var(--sg-font-mono); }
+
+/* Header chrome */
+.nt-header {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.nt-top-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.nt-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  min-width: 196px;
+  padding: 9px 26px;
+  background-color: var(--sg-tint-accent);
+  border: 2px solid var(--sg-ink);
+  border-radius: var(--sg-radius-pill);
+  font-family: var(--sg-font-heading);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sg-ink);
+  line-height: 1.1;
+  text-align: center;
+}
+
+.nt-eyebrow--dark {
+  background-color: var(--sg-dark-surface);
+  border: 1.5px solid var(--sg-dark-text);
+  color: var(--sg-dark-text);
+}
+
+.nt-eyebrow--accent {
+  background-color: var(--sg-accent);
+  border: 1.5px solid var(--sg-dark-text);
+  color: var(--sg-dark-text);
+  min-width: 120px;
+}
+
+.nt-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--sg-font-heading);
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--sg-ink);
+  line-height: 1;
+}
+
+.nt-brand--dark {
+  color: var(--sg-dark-text);
+}
+
+.nt-brand--float {
+  position: absolute;
+  top: 40px;
+  right: 64px;
+  z-index: 5;
+}
+
+.nt-brand-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--sg-accent);
+}
+
+.nt-title {
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+  color: var(--sg-ink);
+}
+
+.nt-title--dark {
+  color: var(--sg-dark-text);
+}
+
+.nt-subtitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--sg-text-muted);
+}
+
+/* Main body containers */
+.nt-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding-top: 2px;
+  padding-right: 6px;
+  padding-bottom: 6px;
+}
+
+.nt-row {
+  display: flex;
+  flex-direction: row;
+  gap: 24px;
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.nt-row--tight {
+  gap: 16px;
+}
+
+.nt-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+}
+
+.nt-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 22px 24px;
+  flex: 1;
+  min-height: 0;
+}
+
+.nt-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  flex: 1;
+  min-height: 0;
+}
+
+.nt-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  flex: 1;
+  min-height: 0;
+}
+
+.nt-grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 18px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Offset-shadow cards */
+.nt-card {
+  position: relative;
+  background-color: var(--sg-surface);
+  border: var(--sg-border-w) solid var(--sg-ink);
+  border-radius: var(--sg-radius-card);
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-ink);
+}
+
+.nt-card--tint {
+  background-color: var(--sg-tint-primary);
+}
+
+.nt-card--tint-a {
+  background-color: var(--sg-tint-accent);
+}
+
+.nt-card--tint-a-strong {
+  background-color: var(--sg-tint-accent-strong);
+}
+
+.nt-card--tint-ok {
+  background-color: var(--sg-ok-bg);
+}
+
+.nt-card--tint-danger {
+  background-color: var(--sg-danger-bg);
+}
+
+.nt-card--dark {
+  background-color: var(--sg-dark-ground);
+  border: var(--sg-border-w) solid var(--sg-dark-ground);
+  color: var(--sg-dark-text);
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-accent);
+}
+
+.nt-card--dark-elevated {
+  background-color: var(--sg-dark-surface);
+  border: 1.5px solid var(--sg-dark-text);
+  color: var(--sg-dark-text);
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-accent);
+}
+
+/* Placed after dark/tint card variants so explicit shadow modifiers always override defaults */
+.nt-card--shadow-ink {
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-ink);
+}
+
+.nt-card--shadow-accent {
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-accent);
+}
+
+.nt-card--shadow-cream {
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-tint-accent);
+}
+
+.nt-card--shadow-danger {
+  border-color: var(--sg-danger);
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-danger);
+}
+
+.nt-card--shadow-ok {
+  border-color: var(--sg-ok);
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-ok);
+}
+
+.nt-card--headered {
+  padding: 0;
+  gap: 0;
+}
+
+.nt-card-head {
+  margin: calc(var(--sg-border-w) * -1) calc(var(--sg-border-w) * -1) 0 calc(var(--sg-border-w) * -1);
+  padding: 15px 24px;
+  border: var(--sg-border-w) solid var(--sg-ink);
+  border-radius: var(--sg-radius-card);
+  background-color: var(--sg-tint-primary);
+  font-family: var(--sg-font-heading);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--sg-ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nt-card-head--accent {
+  background-color: var(--sg-tint-accent);
+}
+
+.nt-card-head--danger {
+  background-color: var(--sg-danger-bg);
+}
+
+.nt-card-head--center {
+  justify-content: center;
+  text-align: center;
+}
+
+.nt-card-body {
+  flex: 1;
+  padding: 20px 24px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+.nt-card-title {
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--sg-ink);
+}
+
+.nt-card-title--dark {
+  color: var(--sg-dark-text);
+}
+
+.nt-card-text {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--sg-text-primary);
+}
+
+.nt-kicker {
+  font-family: var(--sg-font-heading);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sg-accent);
+}
+
+/* Badges & indicators */
+.nt-badge-square {
+  width: 66px;
+  height: 66px;
+  border-radius: var(--sg-radius-badge);
+  border: 2px solid var(--sg-ink);
+  background-color: var(--sg-accent);
+  color: var(--sg-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sg-font-heading);
+  font-size: 24px;
+  font-weight: 900;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.nt-badge-square--tint {
+  background-color: var(--sg-tint-primary);
+}
+
+.nt-badge-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--sg-ink);
+  background-color: var(--sg-accent);
+  color: var(--sg-dark-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sg-font-heading);
+  font-size: 18px;
+  font-weight: 800;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.nt-badge-circle--sm {
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+}
+
+.nt-badge-circle--ink {
+  background-color: var(--sg-ink);
+}
+
+.nt-badge-circle--tint {
+  background-color: var(--sg-tint-primary);
+  color: var(--sg-ink);
+}
+
+.nt-badge-circle--tint-a {
+  background-color: var(--sg-tint-accent);
+  color: var(--sg-ink);
+}
+
+.nt-badge-circle--light-border {
+  border: 1.5px solid var(--sg-dark-text);
+}
+
+.nt-badge-circle--ok {
+  background-color: var(--sg-ok);
+}
+
+.nt-badge-circle--danger {
+  background-color: var(--sg-danger);
+}
+
+.nt-dot-bullet {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--sg-ink);
+  background-color: var(--sg-tint-primary);
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.nt-dot-bullet--accent {
+  background-color: var(--sg-accent);
+}
+
+.nt-list-item {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 14px;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--sg-text-primary);
+}
+
+/* Giant divider tile */
+.nt-divider-tile {
+  width: 210px;
+  height: 210px;
+  border-radius: 26px;
+  border: 3px solid var(--sg-ink);
+  background-color: var(--sg-accent);
+  color: var(--sg-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sg-font-heading);
+  font-size: 82px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  text-align: center;
+  flex-shrink: 0;
+  box-shadow: 8px 8px 0 0 var(--sg-tint-accent);
+}
+
+.nt-divider-tile--ink-shadow {
+  width: 260px;
+  height: 260px;
+  font-size: 92px;
+  box-shadow: 8px 8px 0 0 var(--sg-ink);
+}
+
+/* Horizontal sub-section stepper */
+.nt-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  flex-shrink: 0;
+}
+
+.nt-step-tab {
+  padding: 13px 18px;
+  border-radius: var(--sg-radius-pill);
+  border: 1.5px solid var(--sg-ink);
+  background-color: var(--sg-surface);
+  color: var(--sg-text-muted);
+  font-family: var(--sg-font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nt-step-tab--active {
+  background-color: var(--sg-accent);
+  border: 2px solid var(--sg-ink);
+  color: var(--sg-dark-text);
+  font-weight: 800;
+}
+
+/* Pills & status badges */
+.nt-pill-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.nt-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border-radius: var(--sg-radius-pill);
+  border: 1.5px solid var(--sg-ink);
+  background-color: var(--sg-surface);
+  color: var(--sg-ink);
+  font-family: var(--sg-font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.nt-pill--tint { background-color: var(--sg-tint-primary); }
+.nt-pill--tint-a { background-color: var(--sg-tint-accent); }
+.nt-pill--ok { background-color: var(--sg-ok-bg); }
+.nt-pill--danger { background-color: var(--sg-danger-bg); }
+.nt-pill--dark {
+  background-color: var(--sg-dark-surface);
+  border: 1.5px solid var(--sg-dark-text);
+  color: var(--sg-dark-text);
+  padding: 12px 18px;
+  border-radius: 16px;
+}
+
+.nt-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-family: var(--sg-font-heading);
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.nt-status--ok { background-color: var(--sg-ok-bg); color: var(--sg-ok); }
+.nt-status--warn { background-color: var(--sg-warn-bg); color: var(--sg-warn); }
+.nt-status--danger { background-color: var(--sg-danger-bg); color: var(--sg-danger); }
+
+/* Guiding-question bottom inset */
+.nt-prompt {
+  margin-top: auto;
+  min-height: 98px;
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  border-radius: 12px;
+  background-color: var(--sg-tint-accent);
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.38;
+  color: var(--sg-text-primary);
+}
+
+.nt-prompt--tint {
+  background-color: var(--sg-tint-primary);
+}
+
+/* Takeaway banner & callback strip */
+.nt-banner {
+  flex-shrink: 0;
+  width: 100%;
+  padding: 20px 32px;
+  border-radius: 14px;
+  background-color: var(--sg-tint-accent);
+  color: var(--sg-ink);
+  font-family: var(--sg-font-heading);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.nt-banner--dark {
+  background-color: var(--sg-dark-ground);
+  color: var(--sg-dark-text);
+}
+
+.nt-callback {
+  flex-shrink: 0;
+  width: 100%;
+  padding: 20px 28px;
+  border-radius: 14px;
+  background-color: var(--sg-tint-primary);
+  color: var(--sg-ink);
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+/* Pill-track progress bars */
+.nt-track {
+  position: relative;
+  height: 44px;
+  border-radius: var(--sg-radius-pill);
+  border: 2px solid var(--sg-ink);
+  background-color: var(--sg-tint-primary);
+  display: flex;
+  align-items: center;
+  padding: 0;
+  overflow: hidden;
+}
+
+.nt-track--dark {
+  height: 30px;
+  border: none;
+  background-color: var(--sg-dark-surface);
+}
+
+.nt-track-fill {
+  height: 100%;
+  border-radius: var(--sg-radius-pill);
+  background-color: var(--sg-primary);
+  border: 1.5px solid var(--sg-ink);
+}
+
+.nt-track-fill--accent {
+  background-color: var(--sg-accent);
+}
+
+.nt-track-fill--light {
+  background-color: var(--sg-tint-primary);
+  border: none;
+}
+
+.nt-track-fill--accent-flat {
+  background-color: var(--sg-accent);
+  border: none;
+}
+
+/* Grouped vertical bar chart */
+.nt-chart {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+.nt-chart-legend {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  gap: 24px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sg-text-primary);
+}
+
+.nt-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nt-legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+/* Dark terminal code block */
+.nt-terminal {
+  background-color: var(--sg-dark-ground);
+  color: var(--sg-dark-text);
+  border-radius: 12px;
+  padding: 18px 20px;
+  font-family: var(--sg-font-mono);
+  font-size: 15px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+
+/* Stepped / escalating layer bar */
+.nt-layer-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 24px;
+  padding: 20px 28px;
+  border-radius: 16px;
+  border: var(--sg-border-w) solid var(--sg-ink);
+  background-color: var(--sg-surface);
+  box-shadow: 4px 5px 0 0 var(--sg-ink);
+}
+
+.nt-layer-bar--l1 { background-color: var(--sg-tint-primary); }
+.nt-layer-bar--l2 { background-color: var(--sg-surface); }
+.nt-layer-bar--l3 { background-color: var(--sg-tint-accent); }
+.nt-layer-bar--l4 { background-color: var(--sg-tint-accent-strong); }
+.nt-layer-bar--accent { background-color: var(--sg-accent); }
+
+/* Diagrams & dashed zones */
+.nt-dashed-zone {
+  position: relative;
+  border: 2.5px dashed var(--sg-ink);
+  border-radius: 20px;
+  padding: 18px;
+  background-color: transparent;
+}
+
+.nt-dashed-zone--accent { border-color: var(--sg-accent); }
+.nt-dashed-zone--danger { border-color: var(--sg-danger); }
+
+.nt-node {
+  background-color: var(--sg-surface);
+  border: var(--sg-border-w) solid var(--sg-ink);
+  border-radius: 16px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 5px 5px 0 0 var(--sg-ink);
+}
+
+.nt-node--dark {
+  background-color: var(--sg-dark-ground);
+  color: var(--sg-dark-text);
+  box-shadow: 5px 5px 0 0 var(--sg-accent);
+}
+
+.nt-node--ok {
+  background-color: var(--sg-ok-bg);
+  border-color: var(--sg-ok);
+  box-shadow: 5px 5px 0 0 var(--sg-ok);
+}
+
+.nt-node--danger {
+  background-color: var(--sg-danger-bg);
+  border-color: var(--sg-danger);
+  box-shadow: 5px 5px 0 0 var(--sg-danger);
+}
+
+.nt-node--warn {
+  background-color: var(--sg-warn-bg);
+  border-color: var(--sg-warn);
+  box-shadow: 5px 5px 0 0 var(--sg-warn);
+}
+
+/* Annotated screenshot frame */
+.nt-shot-frame {
+  position: relative;
+  border: var(--sg-border-w) solid var(--sg-ink);
+  border-radius: 14px;
+  box-shadow: 6px 6px 0 0 var(--sg-ink);
+  background-color: var(--sg-dark-ground);
+}
+
+.nt-shot-box {
+  position: absolute;
+  border: 2.5px solid var(--sg-accent);
+  border-radius: 8px;
+}
+
+/* Cover & divider decorative motifs */
+.nt-cover-bar {
+  width: 280px;
+  height: 10px;
+  border-radius: var(--sg-radius-pill);
+  background-color: var(--sg-accent);
+}
+
+.nt-cover-meta {
+  display: inline-flex;
+  align-items: center;
+  padding: 14px 24px;
+  min-width: 440px;
+  border-radius: 14px;
+  border: 1.5px solid var(--sg-dark-text);
+  background-color: var(--sg-dark-surface);
+  color: var(--sg-dark-text);
+  font-family: var(--sg-font-heading);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.nt-cover-motif {
+  position: absolute;
+  right: 52px;
+  top: 86px;
+  width: 380px;
+  height: 520px;
+}
+
+.nt-dot-motif {
+  position: absolute;
+  left: 72px;
+  bottom: 78px;
+  width: 96px;
+  height: 96px;
+}
+
+/* Footer chrome: citation + segmented progress strip */
+.nt-citation {
+  position: absolute;
+  left: 64px;
+  bottom: 20px;
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 500;
+  color: var(--sg-text-muted);
+  max-width: 780px;
+}
+
+.nt-progress {
+  position: absolute;
+  right: 64px;
+  bottom: 18px;
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  align-items: center;
+}
+
+.nt-progress-pill {
+  min-width: 42px;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: var(--sg-radius-pill);
+  background-color: var(--sg-tint-primary);
+  color: var(--sg-text-muted);
+  font-family: var(--sg-font-heading);
+  font-size: 10px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.03em;
+  text-align: center;
+}
+
+.nt-progress-pill--dark {
+  background-color: var(--sg-dark-surface);
+  color: var(--sg-dark-text);
+}
+
+.nt-progress-pill--active {
+  background-color: var(--sg-accent);
+  color: var(--sg-dark-text);
+}
+
+/* Oversized metrics */
+.nt-stat-xl {
+  font-family: var(--sg-font-heading);
+  font-size: 72px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--sg-accent);
+}
+
+.nt-stat-lg {
+  font-family: var(--sg-font-heading);
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--sg-ink);
+}
+/* END GENERATED TEMPLATE CSS */
+
+/* Showcase slide-specific layouts */
+.sc-cover { justify-content: center; padding: 64px 72px; }
+.sc-cover-stack { display: flex; flex-direction: column; gap: 24px; max-width: 740px; }
+.sc-cover-title { margin: 0; font-family: var(--sg-font-heading); font-size: 54px; font-weight: 900; line-height: 1.1; letter-spacing: -0.02em; color: var(--sg-dark-text); }
+.sc-cover-sub { margin: 0; font-size: 21px; font-weight: 500; line-height: 1.4; color: var(--sg-dark-muted); }
+.sc-cover-meta-wrap { position: absolute; left: 72px; bottom: 76px; }
+
+.sc-statement-card { width: 1020px; padding: 76px 84px; align-items: center; text-align: center; gap: 38px; }
+.sc-statement-lead { margin: 0; font-family: var(--sg-font-heading); font-size: 32px; font-weight: 800; color: var(--sg-primary); }
+.sc-statement-main { margin: 0; font-family: var(--sg-font-heading); font-size: 40px; font-weight: 900; line-height: 1.25; color: var(--sg-ink); }
+
+.sc-divider { justify-content: center; padding: 64px 96px; }
+.sc-divider-row { display: flex; flex-direction: row; align-items: center; gap: 44px; }
+.sc-divider-copy { display: flex; flex-direction: column; gap: 22px; flex: 1; }
+.sc-divider-title { margin: 0; font-family: var(--sg-font-heading); font-size: 46px; font-weight: 900; line-height: 1.16; color: var(--sg-dark-text); }
+
+.sc-sub-row { flex: 1; display: flex; flex-direction: row; align-items: center; gap: 48px; padding-top: 8px; }
+.sc-sub-kicker { font-family: var(--sg-font-heading); font-size: 16px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--sg-accent); }
+.sc-sub-title { margin: 0; font-family: var(--sg-font-heading); font-size: 48px; font-weight: 900; line-height: 1.14; color: var(--sg-ink); max-width: 720px; }
+
+.sc-chart-plot { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; position: relative; padding: 8px 16px 0 46px; }
+.sc-chart-gridline { position: absolute; left: 46px; right: 16px; height: 1px; background-color: var(--sg-border-subtle); }
+.sc-chart-ylabel { position: absolute; left: 0; width: 38px; text-align: right; font-size: 12px; font-weight: 600; color: var(--sg-text-muted); }
+.sc-chart-groups { position: relative; z-index: 2; display: flex; flex-direction: row; justify-content: space-around; align-items: flex-end; height: 320px; border-bottom: 1.5px solid var(--sg-border-subtle); }
+.sc-bar-group { display: flex; flex-direction: row; align-items: flex-end; gap: 8px; }
+.sc-bar-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.sc-bar-top-val { font-size: 12px; font-weight: 800; color: var(--sg-ink); }
+.sc-bar { width: 68px; border-radius: 6px 6px 0 0; display: flex; justify-content: center; align-items: flex-start; padding-top: 8px; font-size: 12px; font-weight: 700; color: var(--sg-dark-text); }
+.sc-bar--accent { background-color: var(--sg-accent); }
+.sc-bar--primary { background-color: var(--sg-primary); }
+.sc-chart-xlabels { display: flex; flex-direction: row; justify-content: space-around; padding-left: 46px; padding-right: 16px; font-size: 13px; font-weight: 700; color: var(--sg-text-primary); }
+.sc-chart-xlabel { width: 150px; text-align: center; }
+
+.sc-prog-row { display: flex; flex-direction: row; align-items: center; gap: 28px; }
+.sc-prog-label { width: 230px; font-family: var(--sg-font-heading); font-size: 19px; font-weight: 800; color: var(--sg-ink); }
+.sc-prog-pct { width: 160px; font-family: var(--sg-font-heading); font-size: 42px; font-weight: 900; color: var(--sg-primary); }
+
+.sc-matrix-row { display: flex; flex-direction: row; align-items: center; padding: 14px 24px; border-bottom: 1px solid var(--sg-border-subtle); }
+.sc-matrix-name { flex: 1; font-family: var(--sg-font-heading); font-size: 17px; font-weight: 800; color: var(--sg-ink); }
+.sc-matrix-cell { width: 92px; display: flex; justify-content: center; }
+
+.sc-dark-bar-row { display: flex; flex-direction: row; align-items: center; gap: 16px; }
+.sc-dark-bar-key { width: 38px; font-family: var(--sg-font-heading); font-size: 19px; font-weight: 800; color: var(--sg-dark-text); }
+.sc-dark-bar-val { width: 58px; font-family: var(--sg-font-heading); font-size: 15px; font-weight: 800; color: var(--sg-dark-text); text-align: right; }
+
+.sc-diag-stage { position: relative; flex: 1; min-height: 0; }
+.sc-diag-label { position: absolute; font-family: var(--sg-font-heading); font-size: 13px; font-weight: 800; line-height: 1.2; }
+
+  </style>
+</head>
+<body>
+  <!-- SLIDE 1: Hero Cover (Dark) -->
+  <section class="slide-container nt-slide--dark sc-cover" data-slide-index="1">
+    <div class="nt-brand nt-brand--dark nt-brand--float"><div class="nt-brand-dot"></div><span>KOVA</span></div>
+    <div class="sc-cover-stack">
+      <div class="nt-eyebrow nt-eyebrow--accent"><span>TECH SEMINAR · 12/2026</span></div>
+      <h1 class="sc-cover-title">RESILIENT EVENT<br />PIPELINES</h1>
+      <div class="nt-cover-bar"></div>
+      <p class="sc-cover-sub">From Fragile Queues to Enforceable Isolation Boundaries</p>
+    </div>
+    <div class="sc-cover-meta-wrap">
+      <div class="nt-cover-meta"><span>Alex Rivera · Mina Park</span></div>
+    </div>
+    <div class="nt-cover-motif">
+    <div style="position:absolute;left:50px;top:0;width:300px;height:300px;border-radius:50%;border:2.5px solid var(--sg-tint-accent);"></div>
+    <div style="position:absolute;left:180px;top:248px;width:152px;height:152px;border-radius:50%;background-color:var(--sg-accent);"></div>
+    <div style="position:absolute;left:0;top:308px;width:90px;height:90px;border-radius:50%;background-color:var(--sg-tint-accent);"></div>
+    <div style="position:absolute;left:104px;top:430px;width:54px;height:54px;border-radius:50%;background-color:var(--sg-dark-text);"></div>
+  </div>
+  </section>
+
+  <!-- SLIDE 2: Hero Statement Card -->
+  <section class="slide-container nt-slide--dots nt-slide--center" data-slide-index="2">
+    <div class="nt-brand nt-brand--float"><div class="nt-brand-dot"></div><span>KOVA</span></div>
+    <div class="nt-card nt-card--shadow-accent sc-statement-card">
+      <p class="sc-statement-lead">When every service emits events...</p>
+      <h2 class="sc-statement-main">how do we stop one bad message<br />from stalling the <span class="nt-accent">whole platform</span>?</h2>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill nt-progress-pill--active"><span>OPEN</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill"><span>II</span></div><div class="nt-progress-pill"><span>III</span></div><div class="nt-progress-pill"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 3: 5-Column Agenda Cards -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="3">
+    <div class="nt-header">
+    <div class="nt-top-row">
+      <div class="nt-eyebrow"><span>SEMINAR AGENDA</span></div>
+      <div class="nt-brand"><div class="nt-brand-dot"></div><span>KOVA</span></div>
+    </div>
+    <h2 class="nt-title">Five parts, one question</h2>
+  </div>
+    <div class="nt-body">
+      <div class="nt-grid-5">
+        <div class="nt-card nt-card--shadow-accent">
+          <div class="nt-badge-square"><span>I</span></div>
+          <h3 class="nt-card-title">Understanding Pipeline Failure Modes</h3>
+          <div class="nt-prompt"><span>Where do queues break?</span></div>
+        </div>
+        <div class="nt-card nt-card--shadow-ink">
+          <div class="nt-badge-square nt-badge-square--tint"><span>II</span></div>
+          <h3 class="nt-card-title">Isolation &amp; Backpressure Control</h3>
+          <div class="nt-prompt nt-prompt--tint"><span>How do we contain slow workers?</span></div>
+        </div>
+        <div class="nt-card nt-card--shadow-accent">
+          <div class="nt-badge-square"><span>III</span></div>
+          <h3 class="nt-card-title">Defense in Depth for Replay</h3>
+          <div class="nt-prompt"><span>Is every retry safe?</span></div>
+        </div>
+        <div class="nt-card nt-card--shadow-ink">
+          <div class="nt-badge-square nt-badge-square--tint"><span>IV</span></div>
+          <h3 class="nt-card-title">From Theory to Chaos Runs</h3>
+          <div class="nt-prompt nt-prompt--tint"><span>Do limits hold under load?</span></div>
+        </div>
+        <div class="nt-card nt-card--shadow-accent">
+          <div class="nt-badge-square"><span>V</span></div>
+          <h3 class="nt-card-title">Conclusion</h3>
+          <div class="nt-prompt"><span>So — what is the answer?</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill nt-progress-pill--active"><span>OPEN</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill"><span>II</span></div><div class="nt-progress-pill"><span>III</span></div><div class="nt-progress-pill"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 4: Major Section Divider (Dark) -->
+  <section class="slide-container nt-slide--dark sc-divider" data-slide-index="4">
+    <div class="nt-brand nt-brand--dark nt-brand--float"><div class="nt-brand-dot"></div><span>KOVA</span></div>
+    <div class="sc-divider-row">
+      <div class="nt-divider-tile"><span>01</span></div>
+      <div class="sc-divider-copy">
+        <div class="nt-eyebrow nt-eyebrow--dark"><span>PART I · FAILURE MODES</span></div>
+        <h2 class="sc-divider-title">Where do event pipelines<br />break?</h2>
+      </div>
+    </div>
+    <div class="nt-dot-motif">
+    <div style="position:absolute;left:0;bottom:0;width:28px;height:28px;border-radius:50%;background-color:var(--sg-accent);"></div>
+    <div style="position:absolute;left:24px;bottom:28px;width:22px;height:22px;border-radius:50%;background-color:var(--sg-accent);"></div>
+    <div style="position:absolute;left:44px;bottom:52px;width:16px;height:16px;border-radius:50%;background-color:var(--sg-tint-accent);"></div>
+    <div style="position:absolute;left:60px;bottom:70px;width:11px;height:11px;border-radius:50%;background-color:var(--sg-tint-accent);"></div>
+  </div>
+    <div class="nt-progress"><div class="nt-progress-pill nt-progress-pill--dark"><span>OPEN</span></div><div class="nt-progress-pill nt-progress-pill--dark nt-progress-pill--active"><span>I</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>II</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>III</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>IV</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 5: Sub-Section Divider with Horizontal Stepper -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="5">
+    <div class="nt-top-row">
+      <div class="nt-eyebrow"><span>PART II · ISOLATION &amp; RECOVERY</span></div>
+      <div class="nt-brand"><div class="nt-brand-dot"></div><span>KOVA</span></div>
+    </div>
+    <div class="nt-stepper">
+      <div class="nt-step-tab nt-step-tab--active"><span>2.1 Ingestion</span></div>
+      <div class="nt-step-tab"><span>2.2 Ordering</span></div>
+      <div class="nt-step-tab"><span>2.3 Backpressure</span></div>
+      <div class="nt-step-tab"><span>2.4 Replay</span></div>
+    </div>
+    <div class="sc-sub-row">
+      <div class="nt-divider-tile nt-divider-tile--ink-shadow"><span>2.1</span></div>
+      <div class="sc-divider-copy">
+        <div class="sc-sub-kicker">INGESTION &amp; RETRY SAFETY</div>
+        <h2 class="sc-sub-title">Can one slow consumer<br />block everyone?</h2>
+      </div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill"><span>OPEN</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill nt-progress-pill--active"><span>II</span></div><div class="nt-progress-pill"><span>III</span></div><div class="nt-progress-pill"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 6: Two-Column Headered Comparison + Chips + Terminal -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="6">
+    <div class="nt-header">
+    <div class="nt-top-row">
+      <div class="nt-eyebrow"><span>2.1 · POISON PILLS &amp; RETRIES</span></div>
+      <div class="nt-brand"><div class="nt-brand-dot"></div><span>KOVA</span></div>
+    </div>
+    <h2 class="nt-title">Why do naive retries amplify outages?</h2>
+  </div>
+    <div class="nt-body">
+      <div class="nt-row">
+        <div class="nt-card nt-card--headered nt-card--shadow-ink" style="flex:1;">
+          <div class="nt-card-head"><span>Retry storm</span></div>
+          <div class="nt-card-body" style="gap:20px;">
+            <div class="nt-pill-row">
+              <div class="nt-pill nt-pill--tint-a"><span>HTTP</span></div>
+              <div class="nt-pill nt-pill--tint-a"><span>gRPC</span></div>
+              <div class="nt-pill nt-pill--tint-a"><span>Kafka</span></div>
+              <div class="nt-pill nt-pill--tint-a"><span>SQS</span></div>
+              <div class="nt-pill nt-pill--tint-a"><span>Webhooks</span></div>
+            </div>
+            <div class="nt-list-item"><div class="nt-dot-bullet"></div><span>No jitter or backoff cap</span></div>
+            <div class="nt-list-item"><div class="nt-dot-bullet"></div><span>Shared worker pool exhaustion</span></div>
+            <div class="nt-list-item"><div class="nt-dot-bullet"></div><span>Healthy tenants starved</span></div>
+          </div>
+        </div>
+        <div class="nt-card nt-card--headered nt-card--shadow-accent" style="flex:1;">
+          <div class="nt-card-head nt-card-head--accent"><span>Poison message</span></div>
+          <div class="nt-card-body" style="justify-content:space-between;">
+            <div class="nt-terminal"><span class="nt-accent">$</span> worker consume --topic orders
+  offset=84921 schema=v1
+  -&gt; parse error: <span class="nt-accent">null amount</span>
+  -&gt; requeued at head (loop #412)</div>
+            <p class="nt-card-text" style="font-size:18px;">No traffic surge needed — <span class="nt-accent" style="font-weight:800;">one malformed payload stalls the partition.</span></p>
+          </div>
+        </div>
+      </div>
+      <div class="nt-banner">Blind retries turn isolated faults into <span class="nt-accent">shared outages</span>.</div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill"><span>OPEN</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill nt-progress-pill--active"><span>II</span></div><div class="nt-progress-pill"><span>III</span></div><div class="nt-progress-pill"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 7: Grouped Vertical Bar Chart + 2 Stacked KPI Cards -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="7">
+    <div class="nt-header">
+    <div class="nt-top-row">
+      <div class="nt-eyebrow"><span>2.2 · BENCHMARK: ISOLATION VS. LATENCY</span></div>
+      <div class="nt-brand"><div class="nt-brand-dot"></div><span>KOVA</span></div>
+    </div>
+    <h2 class="nt-title">How fast does isolation limit blast radius?</h2>
+  </div>
+    <div class="nt-body">
+      <div class="nt-row">
+        <div class="nt-card nt-card--shadow-ink" style="flex:1.65;">
+          <div class="nt-chart">
+            <div class="nt-chart-legend">
+              <div class="nt-legend-item"><div class="nt-legend-dot" style="background-color:var(--sg-accent);"></div><span>Failure spillover</span></div>
+              <div class="nt-legend-item"><div class="nt-legend-dot" style="background-color:var(--sg-primary);"></div><span>Healthy throughput</span></div>
+            </div>
+            <div class="sc-chart-plot">
+              <div class="sc-chart-gridline" style="bottom:320px;"></div>
+              <div class="sc-chart-ylabel" style="bottom:312px;">100%</div>
+              <div class="sc-chart-gridline" style="bottom:240px;"></div>
+              <div class="sc-chart-ylabel" style="bottom:232px;">75%</div>
+              <div class="sc-chart-gridline" style="bottom:160px;"></div>
+              <div class="sc-chart-ylabel" style="bottom:152px;">50%</div>
+              <div class="sc-chart-gridline" style="bottom:80px;"></div>
+              <div class="sc-chart-ylabel" style="bottom:72px;">25%</div>
+              <div class="sc-chart-ylabel" style="bottom:-4px;">0%</div>
+              <div class="sc-chart-groups">
+                <div class="sc-bar-group">
+                  <div class="sc-bar sc-bar--accent" style="height:205px;"><span>64.0</span></div>
+                  <div class="sc-bar sc-bar--primary" style="height:176px;"><span>55.0</span></div>
+                </div>
+                <div class="sc-bar-group">
+                  <div class="sc-bar-wrap">
+                    <span class="sc-bar-top-val">4.2</span>
+                    <div class="sc-bar sc-bar--accent" style="height:13px;padding-top:0;"></div>
+                  </div>
+                  <div class="sc-bar sc-bar--primary" style="height:308px;"><span>96.2</span></div>
+                </div>
+                <div class="sc-bar-group">
+                  <div class="sc-bar-wrap">
+                    <span class="sc-bar-top-val">7.5</span>
+                    <div class="sc-bar sc-bar--accent" style="height:24px;padding-top:0;"></div>
+                  </div>
+                  <div class="sc-bar sc-bar--primary" style="height:282px;"><span>88.1</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="sc-chart-xlabels">
+              <div class="sc-chart-xlabel">Shared queue</div>
+              <div class="sc-chart-xlabel">Per-tenant</div>
+              <div class="sc-chart-xlabel">Circuit breaker</div>
+            </div>
+          </div>
+        </div>
+        <div class="nt-col" style="flex:0.95;">
+          <div class="nt-card nt-card--tint-a nt-card--shadow-accent" style="flex:1;justify-content:center;padding:28px;">
+            <div style="font-family:var(--sg-font-heading);font-size:18px;font-weight:800;color:var(--sg-accent);">Per-tenant lanes</div>
+            <div class="nt-stat-lg">64.0% → 4.2%</div>
+            <p class="nt-card-text">spillover drops, throughput rises</p>
+          </div>
+          <div class="nt-card nt-card--shadow-ink" style="flex:1;justify-content:center;padding:28px;">
+            <div style="font-family:var(--sg-font-heading);font-size:18px;font-weight:800;color:var(--sg-primary);">Healthy throughput</div>
+            <div class="nt-stat-lg">96.2%</div>
+            <p class="nt-card-text">sustained during noisy-neighbor fault</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="nt-citation">Synthetic lab benchmark · 10k msg/s · 3 fault profiles</div>
+    <div class="nt-progress"><div class="nt-progress-pill"><span>OPEN</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill nt-progress-pill--active"><span>II</span></div><div class="nt-progress-pill"><span>III</span></div><div class="nt-progress-pill"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 8: Pill Progress Bars + Wide Hero Stat Card -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="8">
+    <div class="nt-header">
+    <div class="nt-top-row">
+      <div class="nt-eyebrow"><span>2.3 · BACKPRESSURE RECOVERY</span></div>
+      <div class="nt-brand"><div class="nt-brand-dot"></div><span>KOVA</span></div>
+    </div>
+    <h2 class="nt-title">Are bounded queues holding under burst?</h2>
+  </div>
+    <div class="nt-body" style="justify-content:space-between;padding-top:10px;">
+      <p class="nt-subtitle">Safe completion rate — simulated 10x traffic burst</p>
+      <div class="nt-col" style="gap:34px;">
+        <div class="sc-prog-row">
+          <div class="sc-prog-label">Bounded buffer</div>
+          <div class="nt-track" style="flex:1;"><div class="nt-track-fill" style="width:92.4%;"></div></div>
+          <div class="sc-prog-pct">92.4%</div>
+        </div>
+        <div class="sc-prog-row">
+          <div class="sc-prog-label">Unbounded queue</div>
+          <div class="nt-track" style="flex:1;"><div class="nt-track-fill nt-track-fill--accent" style="width:18.6%;"></div></div>
+          <div class="sc-prog-pct nt-accent">18.6%</div>
+        </div>
+      </div>
+      <div class="nt-card nt-card--tint-a nt-card--shadow-accent" style="flex-direction:row;align-items:center;justify-content:space-between;padding:42px 48px;">
+        <div style="font-family:var(--sg-font-heading);font-size:48px;font-weight:900;color:var(--sg-accent);">4.8x faster</div>
+        <div style="font-family:var(--sg-font-heading);font-size:24px;font-weight:800;color:var(--sg-ink);max-width:660px;">median recovery time once burst traffic subsides</div>
+      </div>
+    </div>
+    <div class="nt-citation">Simulated 10x traffic burst · 15-minute steady soak</div>
+    <div class="nt-progress"><div class="nt-progress-pill"><span>OPEN</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill nt-progress-pill--active"><span>II</span></div><div class="nt-progress-pill"><span>III</span></div><div class="nt-progress-pill"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 9: Dashed Trust-Boundary Architecture Diagram (with overlaid HTML labels) -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="9">
+    <div class="nt-header">
+    <div class="nt-top-row">
+      <div class="nt-eyebrow"><span>3.1 · ISOLATED WORKER TOPOLOGY</span></div>
+      <div class="nt-brand"><div class="nt-brand-dot"></div><span>KOVA</span></div>
+    </div>
+    <h2 class="nt-title">How do we enforce limits outside consumers?</h2>
+  </div>
+    <div class="nt-body" style="gap:14px;">
+      <div class="sc-diag-stage">
+        <!-- SVG connectors only: strictly zero <text> tags; isolated during rasterization -->
+        <svg data-rasterize="true" width="1146" height="400" viewBox="0 0 1146 400" style="position:absolute;left:0;top:0;width:1146px;height:400px;">
+          <line x1="205" y1="120" x2="296" y2="180" stroke="var(--sg-text-muted)" stroke-width="2.5" />
+          <polygon points="292,171 304,185 286,184" fill="var(--sg-text-muted)" />
+          <line x1="205" y1="270" x2="296" y2="212" stroke="var(--sg-text-muted)" stroke-width="2.5" />
+          <polygon points="286,208 304,207 292,221" fill="var(--sg-text-muted)" />
+
+          <line x1="518" y1="168" x2="584" y2="108" stroke="var(--sg-ok)" stroke-width="2.5" />
+          <polygon points="576,105 592,101 585,116" fill="var(--sg-ok)" />
+          <line x1="518" y1="224" x2="584" y2="268" stroke="var(--sg-ok)" stroke-width="2.5" />
+          <polygon points="585,260 592,275 576,271" fill="var(--sg-ok)" />
+
+          <line x1="772" y1="98" x2="960" y2="98" stroke="var(--sg-ok)" stroke-width="2.5" />
+          <polygon points="956,90 970,98 956,106" fill="var(--sg-ok)" />
+
+          <line x1="772" y1="276" x2="960" y2="276" stroke="var(--sg-danger)" stroke-width="2.5" />
+          <polygon points="956,268 970,276 956,284" fill="var(--sg-danger)" />
+
+          <line x1="518" y1="196" x2="808" y2="196" stroke="var(--sg-accent)" stroke-width="2.5" />
+          <polygon points="804,188 818,196 804,204" fill="var(--sg-accent)" />
+        </svg>
+
+        <div class="nt-dashed-zone" style="position:absolute;left:264px;top:16px;width:540px;height:368px;">
+          <div style="font-family:var(--sg-font-heading);font-size:14px;font-weight:800;color:var(--sg-text-muted);">Private lane · bounded quota</div>
+          <div class="nt-pill-row" style="position:absolute;left:24px;bottom:14px;gap:12px;">
+            <div class="nt-pill nt-pill--tint"><span>max-inflight</span></div>
+            <div class="nt-pill nt-pill--tint"><span>read-only fs</span></div>
+            <div class="nt-pill nt-pill--tint"><span>no raw creds</span></div>
+          </div>
+        </div>
+
+        <div class="nt-node" style="position:absolute;left:0;top:74px;width:206px;height:86px;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;">
+          <div class="nt-card-title" style="font-size:17px;">Producer</div>
+          <div class="nt-muted" style="font-size:13px;">order service</div>
+        </div>
+        <div class="nt-node" style="position:absolute;left:0;top:226px;width:206px;height:86px;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;">
+          <div class="nt-card-title" style="font-size:17px;">Control plane</div>
+          <div class="nt-muted" style="font-size:13px;">pause · drain</div>
+        </div>
+
+        <div class="nt-node nt-node--dark" style="position:absolute;left:304px;top:140px;width:214px;height:112px;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;">
+          <div class="nt-card-title nt-card-title--dark" style="font-size:19px;">Tenant worker</div>
+          <div class="nt-dark-muted" style="font-size:13px;">Isolated pool · timeout</div>
+        </div>
+
+        <div class="nt-node nt-node--ok" style="position:absolute;left:592px;top:58px;width:180px;height:80px;justify-content:center;">
+          <div class="nt-card-title" style="font-size:17px;">Schema gate</div>
+        </div>
+        <div class="nt-node nt-node--ok" style="position:absolute;left:592px;top:234px;width:180px;height:80px;justify-content:center;">
+          <div class="nt-card-title" style="font-size:17px;">Dead-letter</div>
+        </div>
+
+        <div class="nt-node nt-node--warn" style="position:absolute;left:818px;top:154px;width:166px;height:84px;flex-direction:column;justify-content:center;gap:2px;">
+          <div class="nt-card-title" style="font-size:16px;">Quota policy</div>
+          <div class="nt-muted" style="font-size:12px;">allow / throttle</div>
+        </div>
+        <div class="nt-node nt-node--ok" style="position:absolute;left:970px;top:58px;width:170px;height:84px;justify-content:center;">
+          <div class="nt-card-title" style="font-size:17px;">Storage</div>
+        </div>
+        <div class="nt-node nt-node--danger" style="position:absolute;left:970px;top:250px;width:170px;height:84px;justify-content:center;">
+          <div class="nt-card-title" style="font-size:17px;">Quarantine</div>
+        </div>
+
+        <div class="sc-diag-label nt-ok" style="left:820px;top:74px;">valid commit</div>
+        <div class="sc-diag-label nt-danger" style="left:826px;top:288px;">quarantine</div>
+      </div>
+
+      <div class="nt-card nt-card--dark" style="padding:16px 26px;flex-direction:row;align-items:center;justify-content:space-between;flex-shrink:0;">
+        <div style="font-family:var(--sg-font-heading);font-size:17px;font-weight:800;">Telemetry bus: every retry, throttle, and dead-letter move is logged</div>
+        <div class="nt-mono nt-dark-muted" style="font-size:13px;">trace_id · tenant_id · offset</div>
+      </div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill"><span>OPEN</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill"><span>II</span></div><div class="nt-progress-pill nt-progress-pill--active"><span>III</span></div><div class="nt-progress-pill"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 10: Stepped Indented Layers + Dark Formula Sidebar -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="10">
+    <div class="nt-header">
+    <div class="nt-top-row">
+      <div class="nt-eyebrow"><span>3.2 · DEFENSE IN DEPTH</span></div>
+      <div class="nt-brand"><div class="nt-brand-dot"></div><span>KOVA</span></div>
+    </div>
+    <h2 class="nt-title">Does schema validation mean safe replay?</h2>
+  </div>
+    <div class="nt-body">
+      <div class="nt-row" style="align-items:stretch;">
+        <div class="nt-col" style="flex:1.95;justify-content:space-between;padding:4px 0;">
+          <div class="nt-layer-bar nt-layer-bar--l1" style="margin-left:0;">
+            <div style="width:240px;font-family:var(--sg-font-heading);font-size:19px;font-weight:800;">Transport check</div>
+            <div style="font-size:17px;">Did the frame arrive intact and authenticated?</div>
+          </div>
+          <div class="nt-layer-bar nt-layer-bar--l2" style="margin-left:44px;">
+            <div style="width:240px;font-family:var(--sg-font-heading);font-size:19px;font-weight:800;">Schema validation</div>
+            <div style="font-size:17px;">Do required fields match the contract version?</div>
+          </div>
+          <div class="nt-layer-bar nt-layer-bar--l3" style="margin-left:88px;">
+            <div style="width:240px;font-family:var(--sg-font-heading);font-size:19px;font-weight:800;">Idempotency key</div>
+            <div style="font-size:17px;">Was this exact event already applied?</div>
+          </div>
+          <div class="nt-layer-bar nt-layer-bar--accent" style="margin-left:132px;">
+            <div style="width:240px;font-family:var(--sg-font-heading);font-size:19px;font-weight:800;">Business invariant</div>
+            <div style="font-size:17px;">Is the transition still valid for current state?</div>
+          </div>
+        </div>
+        <div class="nt-card nt-card--dark" style="flex:0.85;justify-content:center;padding:34px;gap:14px;">
+          <div style="font-family:var(--sg-font-heading);font-size:26px;font-weight:800;line-height:1.25;">Valid JSON</div>
+          <div style="font-family:var(--sg-font-heading);font-size:48px;font-weight:900;color:var(--sg-accent);line-height:1;">≠</div>
+          <div style="font-family:var(--sg-font-heading);font-size:26px;font-weight:800;line-height:1.25;">safe to replay<br />every side effect</div>
+        </div>
+      </div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill"><span>OPEN</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill"><span>II</span></div><div class="nt-progress-pill nt-progress-pill--active"><span>III</span></div><div class="nt-progress-pill"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 11: Status Matrix + Dark Progress-Bar Sidebar -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="11">
+    <div class="nt-header">
+    <div class="nt-top-row">
+      <div class="nt-eyebrow"><span>4.1 · CHAOS SUITE RESULTS</span></div>
+      <div class="nt-brand"><div class="nt-brand-dot"></div><span>KOVA</span></div>
+    </div>
+    <h2 class="nt-title">Does it hold across repeated fault runs?</h2>
+  </div>
+    <div class="nt-body">
+      <div class="nt-row">
+        <div class="nt-card nt-card--headered nt-card--shadow-ink" style="flex:1.45;">
+          <div class="nt-card-head">
+            <span style="font-size:17px;">Injected faults · 10 runs each</span>
+            <div style="display:flex;flex-direction:row;">
+              <div style="width:92px;text-align:center;font-size:18px;">C0</div>
+              <div style="width:92px;text-align:center;font-size:18px;">C1</div>
+              <div style="width:92px;text-align:center;font-size:18px;color:var(--sg-accent);">C2</div>
+            </div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:space-evenly;">
+            <div class="sc-matrix-row">
+              <div class="sc-matrix-name">Partition stalled</div>
+              <div class="sc-matrix-cell"><div class="nt-status nt-status--danger"><span>10/10</span></div></div>
+              <div class="sc-matrix-cell"><div class="nt-status nt-status--ok"><span>0/10</span></div></div>
+              <div class="sc-matrix-cell"><div class="nt-status nt-status--ok"><span>0/10</span></div></div>
+            </div>
+            <div class="sc-matrix-row">
+              <div class="sc-matrix-name">Duplicate charge</div>
+              <div class="sc-matrix-cell"><div class="nt-status nt-status--danger"><span>10/10</span></div></div>
+              <div class="sc-matrix-cell"><div class="nt-status nt-status--danger"><span>8/10</span></div></div>
+              <div class="sc-matrix-cell"><div class="nt-status nt-status--ok"><span>0/10</span></div></div>
+            </div>
+            <div class="sc-matrix-row">
+              <div class="sc-matrix-name">Fault injected</div>
+              <div class="sc-matrix-cell"><div class="nt-status nt-status--warn"><span>10/10</span></div></div>
+              <div class="sc-matrix-cell"><div class="nt-status nt-status--warn"><span>10/10</span></div></div>
+              <div class="sc-matrix-cell"><div class="nt-status nt-status--warn"><span>10/10</span></div></div>
+            </div>
+            <div class="sc-matrix-row" style="border-bottom:none;">
+              <div class="sc-matrix-name">Healthy orders ok</div>
+              <div class="sc-matrix-cell"><div class="nt-status nt-status--ok"><span>10/10</span></div></div>
+              <div class="sc-matrix-cell"><div class="nt-status nt-status--ok"><span>10/10</span></div></div>
+              <div class="sc-matrix-cell"><div class="nt-status nt-status--ok"><span>10/10</span></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="nt-card nt-card--dark" style="flex:0.95;padding:28px;justify-content:space-between;">
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div style="font-family:var(--sg-font-heading);font-size:18px;font-weight:800;">Probe suite · 40 checks</div>
+            <div class="nt-dark-muted" style="font-size:13px;">contained / 40 automated boundary probes</div>
+          </div>
+          <div class="nt-col" style="gap:28px;">
+            <div class="sc-dark-bar-row">
+              <div class="sc-dark-bar-key">C0</div>
+              <div class="nt-track nt-track--dark" style="flex:1;"><div class="nt-track-fill nt-track-fill--light" style="width:45%;"></div></div>
+              <div class="sc-dark-bar-val">18/40</div>
+            </div>
+            <div class="sc-dark-bar-row">
+              <div class="sc-dark-bar-key">C1</div>
+              <div class="nt-track nt-track--dark" style="flex:1;"><div class="nt-track-fill nt-track-fill--light" style="width:72.5%;"></div></div>
+              <div class="sc-dark-bar-val">29/40</div>
+            </div>
+            <div class="sc-dark-bar-row">
+              <div class="sc-dark-bar-key nt-accent">C2</div>
+              <div class="nt-track nt-track--dark" style="flex:1;"><div class="nt-track-fill nt-track-fill--accent-flat" style="width:100%;"></div></div>
+              <div class="sc-dark-bar-val">40/40</div>
+            </div>
+          </div>
+          <div class="nt-dark-muted" style="font-size:12px;font-style:italic;">C2 adds per-tenant quotas plus idempotency keys</div>
+        </div>
+      </div>
+      <div class="nt-banner">The same faults fired every time. <span class="nt-accent">Enforced limits made the difference.</span></div>
+    </div>
+    <div class="nt-citation">10 repeated runs per config · 40 automated boundary probes</div>
+    <div class="nt-progress"><div class="nt-progress-pill"><span>OPEN</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill"><span>II</span></div><div class="nt-progress-pill"><span>III</span></div><div class="nt-progress-pill nt-progress-pill--active"><span>IV</span></div><div class="nt-progress-pill"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 12: Dark 2x2 Key Takeaways -->
+  <section class="slide-container nt-slide--dark nt-slide--content" data-slide-index="12">
+    <div class="nt-header">
+    <div class="nt-top-row">
+      <div class="nt-eyebrow nt-eyebrow--dark"><span>KEY TAKEAWAYS</span></div>
+      <div class="nt-brand nt-brand--dark"><div class="nt-brand-dot"></div><span>KOVA</span></div>
+    </div>
+    <h2 class="nt-title nt-title--dark">Four lessons</h2>
+  </div>
+    <div class="nt-body" style="padding-top:12px;">
+      <div class="nt-grid-2">
+        <div class="nt-card nt-card--dark-elevated" style="padding:30px;gap:20px;justify-content:center;">
+          <div style="display:flex;flex-direction:row;align-items:center;gap:16px;">
+            <div class="nt-badge-circle nt-badge-circle--light-border"><span>1</span></div>
+            <h3 class="nt-card-title nt-card-title--dark" style="font-size:22px;">Map every boundary</h3>
+          </div>
+          <p class="nt-dark-muted" style="margin:0;font-size:18px;">Ingress, schema gate, worker lane, downstream sink</p>
+        </div>
+        <div class="nt-card nt-card--dark-elevated" style="padding:30px;gap:20px;justify-content:center;">
+          <div style="display:flex;flex-direction:row;align-items:center;gap:16px;">
+            <div class="nt-badge-circle nt-badge-circle--light-border"><span>2</span></div>
+            <h3 class="nt-card-title nt-card-title--dark" style="font-size:22px;">Bound retries &amp; queues</h3>
+          </div>
+          <p class="nt-dark-muted" style="margin:0;font-size:18px;">Never let one slow consumer starve peers</p>
+        </div>
+        <div class="nt-card nt-card--dark-elevated" style="padding:30px;gap:20px;justify-content:center;">
+          <div style="display:flex;flex-direction:row;align-items:center;gap:16px;">
+            <div class="nt-badge-circle nt-badge-circle--light-border"><span>3</span></div>
+            <h3 class="nt-card-title nt-card-title--dark" style="font-size:22px;">Quarantine poison fast</h3>
+          </div>
+          <p class="nt-dark-muted" style="margin:0;font-size:18px;">Route deterministic failures straight to dead-letter</p>
+        </div>
+        <div class="nt-card nt-card--dark-elevated" style="padding:30px;gap:20px;justify-content:center;">
+          <div style="display:flex;flex-direction:row;align-items:center;gap:16px;">
+            <div class="nt-badge-circle nt-badge-circle--light-border"><span>4</span></div>
+            <h3 class="nt-card-title nt-card-title--dark" style="font-size:22px;">Verify under chaos</h3>
+          </div>
+          <p class="nt-dark-muted" style="margin:0;font-size:18px;">Measure spillover, latency, and recovery together</p>
+        </div>
+      </div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill nt-progress-pill--dark"><span>OPEN</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>I</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>II</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>III</span></div><div class="nt-progress-pill nt-progress-pill--dark"><span>IV</span></div><div class="nt-progress-pill nt-progress-pill--dark nt-progress-pill--active"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 13: Full-Circle Thesis & 4 Pillars Closing -->
+  <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="13">
+    <div class="nt-top-row">
+      <div class="nt-eyebrow"><span>ANSWERING THE OPENING QUESTION</span></div>
+      <div class="nt-brand"><div class="nt-brand-dot"></div><span>KOVA</span></div>
+    </div>
+    <div class="nt-body" style="justify-content:space-between;padding-top:6px;">
+      <div class="nt-callback"><strong>We asked:</strong> <em>how do we stop one bad message from stalling the whole platform?</em></div>
+      <h2 style="margin:0;text-align:center;font-family:var(--sg-font-heading);font-size:34px;font-weight:900;color:var(--sg-ink);">Don't make consumers perfect. <span class="nt-accent">Make the pipeline bounded.</span></h2>
+      <div class="nt-grid-4" style="flex:0 0 180px;">
+        <div class="nt-card nt-card--tint-a nt-card--shadow-ink" style="align-items:center;justify-content:center;text-align:center;gap:6px;">
+          <div style="font-family:var(--sg-font-heading);font-size:24px;font-weight:900;color:var(--sg-accent);">Validate</div>
+          <div class="nt-card-text">at ingress</div>
+        </div>
+        <div class="nt-card nt-card--shadow-accent" style="align-items:center;justify-content:center;text-align:center;gap:6px;">
+          <div style="font-family:var(--sg-font-heading);font-size:24px;font-weight:900;color:var(--sg-accent);">Isolate</div>
+          <div class="nt-card-text">worker lanes</div>
+        </div>
+        <div class="nt-card nt-card--tint-a nt-card--shadow-ink" style="align-items:center;justify-content:center;text-align:center;gap:6px;">
+          <div style="font-family:var(--sg-font-heading);font-size:24px;font-weight:900;color:var(--sg-accent);">Buffer</div>
+          <div class="nt-card-text">with hard caps</div>
+        </div>
+        <div class="nt-card nt-card--shadow-accent" style="align-items:center;justify-content:center;text-align:center;gap:6px;">
+          <div style="font-family:var(--sg-font-heading);font-size:24px;font-weight:900;color:var(--sg-accent);">Replay</div>
+          <div class="nt-card-text">idempotently</div>
+        </div>
+      </div>
+      <div class="nt-banner nt-banner--dark" style="padding:28px 36px;font-size:21px;">“The goal is not pipelines that never see bad data —<br />but systems where bad data cannot stall healthy work.”</div>
+    </div>
+    <div class="nt-progress"><div class="nt-progress-pill"><span>OPEN</span></div><div class="nt-progress-pill"><span>I</span></div><div class="nt-progress-pill"><span>II</span></div><div class="nt-progress-pill"><span>III</span></div><div class="nt-progress-pill"><span>IV</span></div><div class="nt-progress-pill nt-progress-pill--active"><span>V</span></div></div>
+  </section>
+
+  <!-- SLIDE 14: Thank You / Q&A Closing (Dark Mirror of Cover) -->
+  <section class="slide-container nt-slide--dark sc-cover" data-slide-index="14">
+    <div class="nt-brand nt-brand--dark nt-brand--float"><div class="nt-brand-dot"></div><span>KOVA</span></div>
+    <div class="sc-cover-stack">
+      <div class="nt-eyebrow nt-eyebrow--accent"><span>Q&amp;A</span></div>
+      <h1 class="sc-cover-title" style="font-size:64px;">Thank you!</h1>
+      <p class="sc-cover-sub" style="font-size:30px;font-weight:800;color:var(--sg-tint-accent);">Questions?</p>
+    </div>
+    <div class="sc-cover-meta-wrap">
+      <div class="nt-cover-meta"><span>Alex Rivera · Mina Park</span></div>
+    </div>
+    <div class="nt-cover-motif">
+    <div style="position:absolute;left:50px;top:0;width:300px;height:300px;border-radius:50%;border:2.5px solid var(--sg-tint-accent);"></div>
+    <div style="position:absolute;left:180px;top:248px;width:152px;height:152px;border-radius:50%;background-color:var(--sg-accent);"></div>
+    <div style="position:absolute;left:0;top:308px;width:90px;height:90px;border-radius:50%;background-color:var(--sg-tint-accent);"></div>
+    <div style="position:absolute;left:104px;top:430px;width:54px;height:54px;border-radius:50%;background-color:var(--sg-dark-text);"></div>
+  </div>
+  </section>
+</body>
+</html>

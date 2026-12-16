@@ -4,10 +4,20 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import zlib from "node:zlib";
-import { cleanHex, cssColorToHex, hexToRgbFloat, parseCssColor } from "../lib/colors.js";
+import { cleanHex, cssColorToHex, hexToRgbFloat, mixHex, parseCssColor } from "../lib/colors.js";
 import { CliUsageError, getFlag, requireFlag } from "../lib/cli.js";
 import { DeckPlanSchema, LayoutIRSchema, type LayoutIR } from "../lib/schemas.js";
 import { fetchAssets, fetchAssetsForPlan } from "../fetch-assets.js";
+import { installSkill } from "../install-skill.js";
+import {
+  listTemplates,
+  loadTemplate,
+  renderCssForPlan,
+  renderTemplateCss,
+  resolvePalette,
+  validatePlanAgainstTemplate,
+} from "../lib/templates.js";
+import { buildTemplateCssFile, getTemplatesList, inspectTemplate, validatePlanFile } from "../templates.js";
 import { runQaScreenshot } from "../qa-screenshot.js";
 import { extractDom } from "../extract-dom.js";
 import { PX_TO_IN, PX_TO_PT, compilePptx, compilePptxFromIR } from "../compile-pptx.js";
@@ -73,6 +83,12 @@ test("colors.ts parses CSS rgb/rgba/space/hex and converts to hex & Google RGB f
   assert.equal(cleanHex("#fff"), "FFFFFF");
   assert.deepEqual(hexToRgbFloat("#FF0000"), { red: 1, green: 0, blue: 0 });
   assert.throws(() => cleanHex("not-a-color"), /Invalid hex color/);
+  assert.equal(mixHex("#000000", "#FFFFFF", 0.5), "#808080");
+  assert.equal(mixHex("#1B144B", "#FFFFFF", 1), "#1B144B");
+  assert.equal(mixHex("#1B144B", "#FFFFFF", 0), "#FFFFFF");
+  assert.equal(mixHex("#EE7621", "#FFFFFF", 0.2), "#FCE4D3");
+  assert.throws(() => mixHex("#000000", "#FFFFFF", Number.NaN), RangeError);
+  assert.throws(() => mixHex("#000000", "#FFFFFF", Number.POSITIVE_INFINITY), RangeError);
 });
 
 test("cli.ts parses flags safely without returning argv[0] when missing", () => {
@@ -389,13 +405,17 @@ test("compileGslides cleans up partial Drive uploads on mid-loop failure and sup
   }
 });
 
-test("all 5 CLI scripts export pure/reusable async functions for MCP integration", () => {
+test("all 6 CLI scripts export pure/reusable functions for MCP integration", () => {
   assert.equal(typeof fetchAssets, "function");
   assert.equal(typeof runQaScreenshot, "function");
   assert.equal(typeof extractDom, "function");
   assert.equal(typeof compilePptx, "function");
   assert.equal(typeof compilePptxFromIR, "function");
   assert.equal(typeof compileGslides, "function");
+  assert.equal(typeof getTemplatesList, "function");
+  assert.equal(typeof inspectTemplate, "function");
+  assert.equal(typeof buildTemplateCssFile, "function");
+  assert.equal(typeof validatePlanFile, "function");
 });
 
 test("schemas/ directory contains valid JSON Schema files and DeckPlanSchema rejects empty plans", () => {
@@ -404,6 +424,7 @@ test("schemas/ directory contains valid JSON Schema files and DeckPlanSchema rej
     "assets.schema.json",
     "qa-report.schema.json",
     "layout-ir.schema.json",
+    "template.schema.json",
   ];
   for (const file of expectedFiles) {
     const fullPath = path.resolve("schemas", file);
@@ -429,7 +450,7 @@ test("skill suite is authored in English, SKILL.md links resolve, and schema lan
   // Every concrete reference, schema, and script path cited in SKILL.md must exist
   const refPaths = new Set(
     Array.from(
-      skillMd.matchAll(/\b((?:references|schemas|scripts)\/[a-zA-Z0-9._/-]+\.(?:md|json|ts))\b/g)
+      skillMd.matchAll(/\b((?:references|schemas|scripts|templates)\/[a-zA-Z0-9._/-]+\.(?:md|json|ts|css))\b/g)
     ).map((m) => m[1])
   );
   assert.ok(refPaths.size >= 8, `Expected at least 8 skill paths in SKILL.md, found ${refPaths.size}`);
@@ -464,12 +485,26 @@ test("skill suite is authored in English, SKILL.md links resolve, and schema lan
       .filter((entry) => entry.isFile() && (!suffix || entry.name.endsWith(suffix)))
       .map((entry) => path.join(dir, entry.name));
 
+  const listFilesRecursive = (dir: string, suffix?: string): string[] => {
+    const out: string[] = [];
+    for (const entry of fs.readdirSync(path.resolve(dir), { withFileTypes: true })) {
+      const rel = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        out.push(...listFilesRecursive(rel, suffix));
+      } else if (entry.isFile() && (!suffix || entry.name.endsWith(suffix))) {
+        out.push(rel);
+      }
+    }
+    return out;
+  };
+
   const filesToAudit = [
     "SKILL.md",
     "README.md",
     "package.json",
     ...listFiles("references"),
     ...listFiles("schemas"),
+    ...listFilesRecursive("templates"),
     ...listFiles("fixtures"),
     ...listFiles("scripts", ".ts"),
     ...listFiles("scripts/lib", ".ts"),
@@ -609,6 +644,533 @@ test("end-to-end pipeline: sample_deck.html -> QA -> LayoutIR -> PPTX OOXML geom
     const edgeTable = edgeIr.slides[1].elements.find((el) => el.type === "table");
     assert.ok(edgeTable && edgeTable.type === "table");
     assert.equal(edgeTable.cells[0].fill_color, "#1E40AF");
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("tactile primitives: cached background, hard box-shadow, dashed border, SVG isolation, pill/ellipse/runs in PPTX & GSlides", async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-tactile-"));
+  try {
+    const htmlPath = path.join(tmpRoot, "tactile.html");
+    const irPath = path.join(tmpRoot, "ir.json");
+    const rasterDir = path.join(tmpRoot, "raster");
+    const pptxPath = path.join(tmpRoot, "tactile.pptx");
+
+    fs.writeFileSync(
+      htmlPath,
+      `<!DOCTYPE html><html><head><style>
+        body { margin: 0; font-family: Arial, sans-serif; }
+        .slide-container { width: 1280px; height: 720px; position: relative; overflow: hidden; box-sizing: border-box; padding: 48px; }
+        .dots {
+          background-color: #FAF9FC;
+          background-image: radial-gradient(circle, #D6D4E4 1.5px, transparent 1.5px);
+          background-size: 24px 24px;
+        }
+        .card {
+          box-sizing: border-box;
+          width: 300px; height: 120px; background: #FFFFFF; border: 3px solid #1B144B;
+          border-radius: 18px; box-shadow: 6px 6px 0 0 #EE7621, 0 4px 12px #000000, inset 2px 2px 0 #1B144B;
+        }
+        .pill { box-sizing: border-box; width: 200px; height: 40px; background: #FDE9D7; border: 2px solid #1B144B; border-radius: 999px; }
+        .circle { box-sizing: border-box; width: 48px; height: 48px; background: #EE7621; border: 2px solid #1B144B; border-radius: 50%; }
+        .zone { box-sizing: border-box; width: 240px; height: 100px; border: 2px dashed #D63324; border-radius: 16px; }
+        .dotted-zone { box-sizing: border-box; width: 140px; height: 60px; border: 2px dotted #2E9E44; border-radius: 10px; }
+        .flex-tile {
+          position: absolute; left: 600px; top: 100px; width: 210px; height: 210px;
+          display: flex; align-items: center; justify-content: center; text-align: center;
+          font-size: 72px; font-weight: 700; color: #1B144B; background: #EE7621;
+        }
+        .shadow-img { width: 40px; height: 40px; box-shadow: 5px 5px 0 0 #1B144B; display: block; }
+        .empty-img { width: 40px; height: 40px; box-shadow: 5px 5px 0 0 #2E9E44; display: block; }
+        .headline { font-size: 28px; font-weight: 700; color: #1B144B; margin: 0; }
+        .accent { color: #EE7621; font-style: italic; }
+        .note { font-size: 16px; font-style: italic; color: #554F73; margin: 0; }
+        .svg-box { position: relative; width: 160px; height: 80px; background: #FFFFFF; color: #1B144B; }
+        .overlay-label { position: absolute; left: 20px; top: 20px; font-size: 28px; font-weight: 900; color: #00FF00; }
+      </style></head><body>
+        <section class="slide-container dots" data-slide-index="1">
+          <div class="card"></div>
+          <div class="pill"></div>
+          <div class="circle"></div>
+          <div class="zone"></div>
+          <div class="dotted-zone"></div>
+          <div class="flex-tile">01</div>
+          <img class="shadow-img" src="${TINY_PNG_DATA_URI}" />
+          <img class="empty-img" />
+          <p class="headline">Make it <span class="accent">bounded</span> now</p>
+          <p class="note">Source citation</p>
+          <div class="svg-box">
+            <svg data-rasterize="true" width="160" height="80" viewBox="0 0 160 80" style="color: inherit;">
+              <rect x="0" y="0" width="160" height="80" fill="currentColor" />
+            </svg>
+            <div class="overlay-label">OVERLAY</div>
+          </div>
+        </section>
+        <section class="slide-container dots" data-slide-index="2">
+          <p class="note">Second dot-grid slide</p>
+          <svg data-rasterize="true" width="160" height="80" viewBox="0 0 160 80">
+            <rect x="0" y="0" width="160" height="80" fill="#1B144B" />
+          </svg>
+        </section>
+      </body></html>`,
+      "utf-8"
+    );
+
+    const ir = await extractDom({ htmlPath, outPath: irPath, rasterDir });
+    assert.equal(ir.slides.length, 2);
+
+    // 1. Both dot-grid slides share a single cached background PNG
+    assert.ok(ir.slides[0].background_image);
+    assert.equal(ir.slides[0].background_image, ir.slides[1].background_image);
+    assert.ok(fs.existsSync(ir.slides[0].background_image!));
+    const bgFiles = fs.readdirSync(rasterDir).filter((f) => f.startsWith("bg_pattern_"));
+    assert.equal(bgFiles.length, 1);
+
+    const s1Shapes = ir.slides[0].elements.filter((el) => el.type === "shape");
+    // 2. Zero-blur orange hard shadow emitted directly before card; blurred & inset shadows ignored
+    const cardIdx = s1Shapes.findIndex((s) => s.fill_color === "#FFFFFF" && s.w === 300);
+    assert.ok(cardIdx >= 1, "Card shape must follow its hard shadow shape");
+    const shadow = s1Shapes[cardIdx - 1];
+    assert.equal(shadow.fill_color, "#EE7621");
+    assert.equal(shadow.x, s1Shapes[cardIdx].x + 6);
+    assert.equal(shadow.y, s1Shapes[cardIdx].y + 6);
+    assert.equal(shadow.border_width_px, 0);
+    assert.ok(!s1Shapes.some((s) => s.fill_color === "#000000"), "Blurred shadow must be skipped");
+
+    // 3. Dashed & dotted borders extracted
+    const zone = s1Shapes.find((s) => s.border_color === "#D63324");
+    assert.ok(zone);
+    assert.equal(zone.border_style, "dashed");
+    const dottedZone = s1Shapes.find((s) => s.border_color === "#2E9E44");
+    assert.ok(dottedZone);
+    assert.equal(dottedZone.border_style, "dotted");
+
+    // 3b. IMG hard shadow emitted for valid src, skipped for empty src
+    const imgShadow = s1Shapes.find((s) => s.fill_color === "#1B144B" && s.w === 40 && s.h === 40);
+    assert.ok(imgShadow, "Valid <img> must emit its hard box-shadow shape");
+    assert.ok(
+      !s1Shapes.some((s) => s.fill_color === "#2E9E44" && s.w === 40 && s.h === 40),
+      "Empty-src <img> must not emit an orphan shadow shape"
+    );
+
+    // 3c. Bare text inside flex-centered tile uses Range rect (vertically centered, not top-pinned at y=100)
+    const s1Texts = ir.slides[0].elements.filter((el) => el.type === "text");
+    const tileText = s1Texts.find((t) => t.text === "01");
+    assert.ok(tileText, "Bare text inside flex-centered tile must be extracted");
+    assert.ok(tileText.y > 140 && tileText.y < 185, `Expected centered y, got ${tileText.y}`);
+    assert.ok(tileText.h < 120, `Expected glyph-height range box, got ${tileText.h}`);
+
+    // 4. Inline styled runs & italic extracted and strictly match text
+    const headline = s1Texts.find((t) => t.text === "Make it bounded now");
+    assert.ok(headline && headline.runs);
+    assert.equal(headline.runs.length, 3);
+    assert.equal(headline.runs.map((r) => r.text).join(""), headline.text);
+    assert.equal(headline.runs[1].color, "#EE7621");
+    assert.equal(headline.runs[1].italic, true);
+    const note = s1Texts.find((t) => t.text === "Source citation");
+    assert.ok(note);
+    assert.equal(note.italic, true);
+
+    // 5. Overlap-safe SVG isolation (including style="color: inherit" + currentColor)
+    const svg1 = ir.slides[0].elements.find((el) => el.type === "image" && el.w === 160);
+    const svg2 = ir.slides[1].elements.find((el) => el.type === "image" && el.w === 160);
+    assert.ok(svg1 && svg1.type === "image" && svg2 && svg2.type === "image");
+    assert.deepEqual(fs.readFileSync(svg1.src), fs.readFileSync(svg2.src));
+    assert.ok(s1Texts.some((t) => t.text === "OVERLAY"), "Overlaid HTML label remains editable TextNode");
+
+    // 6. PPTX compilation: background blipFill, ellipse, exact pill adj=50000, dash/sysDot, exact <a:r> italic & color
+    await compilePptx({ irPath, outPath: pptxPath });
+    const zipEntries = readZipEntries(fs.readFileSync(pptxPath));
+    const slide1Xml = zipEntries.get("ppt/slides/slide1.xml")!.toString("utf-8");
+    assert.match(slide1Xml, /<p:bg><p:bgPr><a:blipFill/);
+    assert.ok(slide1Xml.includes('prst="ellipse"'), "Circle div must emit OOXML ellipse");
+    assert.ok(slide1Xml.includes('fmla="val 50000"'), "Full pill must emit OOXML adj=50000");
+    assert.ok(slide1Xml.includes('val="dash"'), "Dashed border must emit OOXML dashType");
+    assert.ok(slide1Xml.includes('val="sysDot"'), "Dotted border must emit OOXML sysDot");
+    const boundedRun = slide1Xml.match(/<a:r>(?:(?!<\/a:r>).)*?<a:t>bounded<\/a:t><\/a:r>/);
+    assert.ok(boundedRun, "Expected dedicated <a:r> for inline run 'bounded'");
+    assert.ok(boundedRun[0].includes('i="1"'), "'bounded' run must be italic");
+    assert.ok(boundedRun[0].includes('val="EE7621"'), "'bounded' run must be colored #EE7621");
+    const noteRun = slide1Xml.match(/<a:r>(?:(?!<\/a:r>).)*?<a:t>Source citation<\/a:t><\/a:r>/);
+    assert.ok(noteRun && noteRun[0].includes('i="1"'), "Node-level italic must apply to 'Source citation'");
+
+    // Missing background_image fails loudly in compilePptxFromIR
+    await assert.rejects(
+      () =>
+        compilePptxFromIR(
+          {
+            ...ir,
+            slides: [{ ...ir.slides[0], background_image: path.join(tmpRoot, "missing-bg.png") }],
+          },
+          path.join(tmpRoot, "bad.pptx")
+        ),
+      /Background image missing/
+    );
+
+    // Mismatched runs/text fails loudly in buildPresentationRequests
+    assert.throws(
+      () =>
+        buildPresentationRequests({
+          canvas: { width_px: 1280, height_px: 720 },
+          slides: [
+            {
+              index: 1,
+              background_color: "#FFFFFF",
+              elements: [
+                {
+                  id: "bad_runs",
+                  type: "text",
+                  z_index: 1,
+                  x: 0,
+                  y: 0,
+                  w: 200,
+                  h: 40,
+                  text: "Hello world",
+                  font_family: "Inter",
+                  font_size_px: 18,
+                  font_weight: 400,
+                  color: "#000000",
+                  align: "LEFT",
+                  line_height_px: 22,
+                  runs: [{ text: "Hello" }],
+                },
+              ],
+            },
+          ],
+        }),
+      /runs concatenation/
+    );
+
+    // 7. Google Slides compilation: structured checks for 2 stretchedPictureFill slides, ELLIPSE, DASH/DOT, FIXED_RANGE
+    const uploaded: string[] = [];
+    const deleted: string[] = [];
+    const allReqs: Array<Record<string, any>> = [];
+    let counter = 0;
+    await compileGslides({
+      irPath,
+      title: "Tactile GSlides Test",
+      clients: {
+        driveApi: {
+          files: {
+            async create({ requestBody }) {
+              counter++;
+              uploaded.push(requestBody.name);
+              return { data: { id: `f_${counter}` } };
+            },
+            async delete({ fileId }) {
+              deleted.push(fileId);
+            },
+          },
+          permissions: {
+            async create() {
+              return {};
+            },
+          },
+        },
+        slidesApi: {
+          presentations: {
+            async create() {
+              return { data: { presentationId: "p_tactile", slides: [{ objectId: "init" }] } };
+            },
+            async batchUpdate({ requestBody }) {
+              allReqs.push(...(requestBody.requests as Array<Record<string, any>>));
+              return {};
+            },
+          },
+        },
+      },
+    });
+    // 1 shared bg_pattern + 1 data-URI shadow-img + 2 SVG raster files = 4 uploads total
+    assert.equal(uploaded.length, 4);
+    assert.equal(deleted.length, 4);
+    const bgPictureReqs = allReqs.filter(
+      (r) => r.updatePageProperties?.pageProperties?.pageBackgroundFill?.stretchedPictureFill
+    );
+    assert.equal(bgPictureReqs.length, 2, "Both dot-grid slides must use stretchedPictureFill");
+    assert.ok(allReqs.some((r) => r.createShape?.shapeType === "ELLIPSE"));
+    assert.ok(allReqs.some((r) => r.updateShapeProperties?.shapeProperties?.outline?.dashStyle === "DASH"));
+    assert.ok(allReqs.some((r) => r.updateShapeProperties?.shapeProperties?.outline?.dashStyle === "DOT"));
+    const fixedRangeReq = allReqs.find(
+      (r) =>
+        r.updateTextStyle?.textRange?.type === "FIXED_RANGE" &&
+        r.updateTextStyle?.textRange?.startIndex === 8 &&
+        r.updateTextStyle?.textRange?.endIndex === 15
+    );
+    assert.ok(fixedRangeReq, "Expected FIXED_RANGE updateTextStyle for 'bounded' [8,15)");
+    assert.equal(fixedRangeReq.updateTextStyle.style.italic, true);
+    assert.ok(fixedRangeReq.updateTextStyle.style.foregroundColor?.opaqueColor?.rgbColor);
+    const fields = String(fixedRangeReq.updateTextStyle.fields).split(",");
+    assert.ok(fields.includes("foregroundColor") && fields.includes("italic"));
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("templates registry decouples layout style from palette, derives extended roles, and enforces reveal_group", () => {
+  const summaries = listTemplates();
+  const ids = summaries.map((t) => t.id);
+  assert.deepEqual(ids, ["clean-minimal", "neo-tactile"]);
+
+  const clean = loadTemplate("clean-minimal");
+  const tactile = loadTemplate("neo-tactile");
+  assert.equal(clean.manifest.layouts.length, 10);
+  assert.equal(clean.manifest.palettes.length, 15);
+  assert.equal(tactile.manifest.layouts.length, 27);
+  assert.equal(tactile.manifest.palettes.length, 3);
+  assert.notEqual(clean.manifest.grammar.card_style, tactile.manifest.grammar.card_style);
+  assert.notEqual(clean.manifest.grammar.canvas_pattern, tactile.manifest.grammar.canvas_pattern);
+  assert.notEqual(clean.manifest.chrome.footer_style, tactile.manifest.chrome.footer_style);
+
+  // Any 7-role palette resolves deterministically to all 22 tokens
+  const resolved = resolvePalette({
+    ground: "#FFFFFF",
+    surface: "#FFFFFF",
+    dark_ground: "#0F766E",
+    primary: "#0F766E",
+    accent: "#F59E0B",
+    text_primary: "#111827",
+    text_muted: "#4B5563",
+  });
+  assert.equal(resolved.ink, "#0F766E");
+  assert.match(resolved.grid_dot, /^#[0-9A-F]{6}$/);
+  assert.match(resolved.tint_accent, /^#[0-9A-F]{6}$/);
+  assert.match(resolved.dark_surface, /^#[0-9A-F]{6}$/);
+
+  // Cross-template palette preset works without errors
+  const crossCss = renderTemplateCss({
+    templateId: "neo-tactile",
+    palettePresetId: "executive-teal-slate",
+  });
+  assert.ok(crossCss.includes("--sg-primary: #0F766E;"));
+  assert.ok(crossCss.includes("--sg-accent: #F59E0B;"));
+  assert.ok(crossCss.includes(".nt-card"));
+
+  // Existing sample_plan.json defaults to clean-minimal and validates cleanly
+  const samplePlan = DeckPlanSchema.parse(
+    JSON.parse(fs.readFileSync(path.resolve("fixtures/sample_plan.json"), "utf-8"))
+  );
+  assert.equal(samplePlan.design_system.template, "clean-minimal");
+  assert.equal(validatePlanAgainstTemplate(samplePlan).valid, true);
+
+  // Unknown template, consecutive duplicates, and reveal_group exception
+  assert.equal(
+    validatePlanAgainstTemplate({
+      ...samplePlan,
+      design_system: { ...samplePlan.design_system, template: "does-not-exist" },
+    }).errors[0]?.code,
+    "UNKNOWN_TEMPLATE"
+  );
+
+  const dupPlan = {
+    ...samplePlan,
+    design_system: { ...samplePlan.design_system, template: "neo-tactile" },
+    slides: [
+      { ...samplePlan.slides[0], layout_type: "hero_cover" },
+      { ...samplePlan.slides[1], layout_type: "annotated_diagram_split", reveal_group: "rg1" },
+      { ...samplePlan.slides[2], layout_type: "annotated_diagram_split", reveal_group: "rg1" },
+    ],
+  };
+  assert.equal(validatePlanAgainstTemplate(dupPlan).valid, true);
+
+  const ungroupedDup = {
+    ...dupPlan,
+    slides: dupPlan.slides.map((s) => ({ ...s, reveal_group: undefined })),
+  };
+  assert.ok(
+    validatePlanAgainstTemplate(ungroupedDup).errors.some(
+      (e) => e.code === "CONSECUTIVE_DUPLICATE_LAYOUT"
+    )
+  );
+
+  // reveal_group must be rejected when the layout itself has progressive_reveal: false
+  const nonRevealDup = {
+    ...dupPlan,
+    slides: [
+      { ...samplePlan.slides[0], layout_type: "hero_cover", reveal_group: "rg2" },
+      { ...samplePlan.slides[1], layout_type: "hero_cover", reveal_group: "rg2" },
+      { ...samplePlan.slides[2], layout_type: "two_col_comparison" },
+    ],
+  };
+  assert.ok(
+    validatePlanAgainstTemplate(nonRevealDup).errors.some(
+      (e) => e.code === "LAYOUT_NOT_PROGRESSIVE_REVEAL"
+    )
+  );
+
+  // Preset-only plan (no palette object) passes schema and renders all preset tokens
+  const ntPlan = DeckPlanSchema.parse(
+    JSON.parse(fs.readFileSync(path.resolve("fixtures/neo_tactile_plan.json"), "utf-8"))
+  );
+  assert.equal(ntPlan.design_system.palette, undefined);
+  const forestPlanCss = renderCssForPlan({
+    ...ntPlan,
+    design_system: { ...ntPlan.design_system, palette_preset: "forest-amber" },
+  });
+  assert.ok(forestPlanCss.includes("--sg-dark-ground: #102D22;"));
+  assert.ok(forestPlanCss.includes("--sg-dark-surface: #1F513E;"));
+  assert.ok(forestPlanCss.includes("--sg-accent: #E59017;"));
+  assert.ok(forestPlanCss.includes("--sg-tint-accent: #FDF0D5;"));
+
+  // Partial core override over a preset clears and re-derives dependent extended tints
+  const partialOverrideCss = renderCssForPlan({
+    ...ntPlan,
+    design_system: {
+      ...ntPlan.design_system,
+      palette_preset: "indigo-orange",
+      palette: { accent: "#2563EB" },
+    },
+  });
+  assert.ok(partialOverrideCss.includes("--sg-accent: #2563EB;"));
+  assert.ok(
+    !partialOverrideCss.includes("--sg-tint-accent: #FDE9D7;"),
+    "Overriding accent must not leak the preset's old orange tint_accent"
+  );
+  assert.ok(partialOverrideCss.includes("--sg-dark-ground: #1B144B;"));
+
+  // Omitting both palette_preset and full 7-role palette is rejected by DeckPlanSchema
+  assert.throws(() =>
+    DeckPlanSchema.parse({
+      ...ntPlan,
+      design_system: { template: "neo-tactile", fonts: ntPlan.design_system.fonts },
+    })
+  );
+
+  // Invalid color string is caught by validatePlanAgainstTemplate
+  const badColorRes = validatePlanAgainstTemplate({
+    ...ntPlan,
+    design_system: { ...ntPlan.design_system, palette: { accent: "not-a-color" } },
+  });
+  assert.equal(badColorRes.valid, false);
+  assert.ok(badColorRes.errors.some((e) => e.code === "INVALID_COLOR"));
+
+  // Full 7-role override alongside a differing palette_preset emits a warning
+  const allCoreWarnRes = validatePlanAgainstTemplate({
+    ...samplePlan,
+    design_system: {
+      ...samplePlan.design_system,
+      palette_preset: "executive-teal-slate",
+    },
+  });
+  assert.ok(allCoreWarnRes.warnings.some((w) => w.code === "PALETTE_OVERRIDES_ALL_CORE_ROLES"));
+
+  // CLI helper rejects mutually exclusive --plan with --palette or --template
+  assert.throws(
+    () => buildTemplateCssFile({ planPath: "fixtures/neo_tactile_plan.json", palettePresetId: "forest-amber" }),
+    CliUsageError
+  );
+  assert.throws(
+    () => buildTemplateCssFile({ planPath: "fixtures/neo_tactile_plan.json", templateId: "clean-minimal" }),
+    CliUsageError
+  );
+
+  // loadTemplate error paths & path traversal protection
+  assert.throws(() => loadTemplate("../etc"), /Invalid template id/);
+  assert.throws(() => loadTemplate("missing-template"), /not found/);
+  const tmpTpl = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-tpl-err-"));
+  try {
+    const validBase = JSON.parse(
+      fs.readFileSync(path.resolve("templates/clean-minimal/template.json"), "utf-8")
+    );
+    const makeTpl = (dirName: string, manifest: unknown, opts: { css?: boolean; guide?: boolean } = {}) => {
+      const d = path.join(tmpTpl, dirName);
+      fs.mkdirSync(d, { recursive: true });
+      fs.writeFileSync(path.join(d, "template.json"), JSON.stringify(manifest));
+      if (opts.css !== false) fs.writeFileSync(path.join(d, "style.css"), "/* ok */");
+      if (opts.guide !== false) fs.writeFileSync(path.join(d, "GUIDE.md"), "# ok");
+    };
+    makeTpl("no-css", { ...validBase, id: "no-css" }, { css: false });
+    assert.throws(() => loadTemplate("no-css", tmpTpl), /missing required stylesheet/);
+    makeTpl("no-guide", { ...validBase, id: "no-guide" }, { guide: false });
+    assert.throws(() => loadTemplate("no-guide", tmpTpl), /missing required guide/);
+    makeTpl("id-mismatch", { ...validBase, id: "other-id" });
+    assert.throws(() => loadTemplate("id-mismatch", tmpTpl), /does not match manifest id/);
+    makeTpl("bad-def", { ...validBase, id: "bad-def", default_palette_id: "nope" });
+    assert.throws(() => loadTemplate("bad-def", tmpTpl), /default_palette_id/);
+    makeTpl("dup-pal", { ...validBase, id: "dup-pal", palettes: [validBase.palettes[0], validBase.palettes[0]] });
+    assert.throws(() => loadTemplate("dup-pal", tmpTpl), /duplicate palette id/);
+    makeTpl("dup-comp", { ...validBase, id: "dup-comp", components: [validBase.components[0], validBase.components[0]] });
+    assert.throws(() => loadTemplate("dup-comp", tmpTpl), /duplicate component id/);
+    makeTpl("dup-lay", { ...validBase, id: "dup-lay", layouts: [validBase.layouts[0], validBase.layouts[0]] });
+    assert.throws(() => loadTemplate("dup-lay", tmpTpl), /duplicate layout id/);
+    makeTpl("bad-comp-ref", {
+      ...validBase,
+      id: "bad-comp-ref",
+      layouts: [{ ...validBase.layouts[0], components: ["ghost"] }],
+    });
+    assert.throws(() => loadTemplate("bad-comp-ref", tmpTpl), /unknown component/);
+    makeTpl("bad-color", {
+      ...validBase,
+      id: "bad-color",
+      palettes: [{ ...validBase.palettes[0], palette: { ...validBase.palettes[0].palette, accent: "nope" } }],
+    });
+    assert.throws(() => loadTemplate("bad-color", tmpTpl), /Invalid color/);
+
+    // installSkill copies templates/ and scripts/templates.ts cleanly into an isolated target
+    const installTarget = path.join(tmpTpl, "installed-skill");
+    const installed = installSkill({ targetDir: installTarget, installFonts: false });
+    assert.equal(installed.status, "ok");
+    assert.ok(fs.existsSync(path.join(installTarget, "templates", "neo-tactile", "template.json")));
+    assert.ok(fs.existsSync(path.join(installTarget, "templates", "clean-minimal", "style.css")));
+    assert.ok(fs.existsSync(path.join(installTarget, "templates", "README.md")));
+    assert.equal(
+      fs.existsSync(path.join(installTarget, "templates", "signal.html")),
+      false,
+      "Standalone gallery preview HTML files must not be copied into installed skill bundle"
+    );
+    assert.ok(fs.existsSync(path.join(installTarget, "scripts", "templates.ts")));
+  } finally {
+    fs.rmSync(tmpTpl, { recursive: true, force: true });
+  }
+});
+
+test("neo-tactile 14-slide showcase passes validation, QA, cached-bg extraction, and multi-run newline PPTX compilation", async () => {
+  const planPath = path.resolve("fixtures/neo_tactile_plan.json");
+  const htmlPath = path.resolve("fixtures/neo_tactile_showcase.html");
+  const validation = validatePlanFile(planPath);
+  assert.equal(validation.valid, true, JSON.stringify(validation.errors));
+  assert.equal(validation.template_id, "neo-tactile");
+  const expectedCss = buildTemplateCssFile({ planPath }).css.trim();
+  const showcaseHtml = fs.readFileSync(htmlPath, "utf-8");
+  const embeddedMatch = showcaseHtml.match(
+    /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
+  );
+  assert.ok(embeddedMatch, "Showcase HTML must wrap generated template CSS in markers");
+  assert.equal(embeddedMatch[1].trim(), expectedCss, "Embedded showcase CSS must match CLI output");
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-nt-showcase-"));
+  try {
+    const qaDir = path.join(tmpRoot, "qa");
+    const rasterDir = path.join(tmpRoot, "raster");
+    const irPath = path.join(tmpRoot, "layout_ir.json");
+    const pptxPath = path.join(tmpRoot, "showcase.pptx");
+
+    const qa = await runQaScreenshot({ htmlPath, outDir: qaDir });
+    assert.equal(qa.total_slides, 14);
+    assert.deepEqual(qa.overflow_slides, []);
+
+    const ir = await extractDom({ htmlPath, outPath: irPath, rasterDir });
+    assert.equal(ir.slides.length, 14);
+    // 10 light dot-grid slides share one cached background_image; 4 dark slides (1,4,12,14) omit it
+    const bgSet = new Set(ir.slides.map((s) => s.background_image).filter(Boolean));
+    assert.equal(bgSet.size, 1);
+    for (const darkIdx of [1, 4, 12, 14]) {
+      assert.equal(ir.slides[darkIdx - 1].background_image, undefined);
+    }
+
+    await compilePptx({ irPath, outPath: pptxPath });
+    const zipEntries = readZipEntries(fs.readFileSync(pptxPath));
+    // Slide 2 regression: trailing text after \n ("from stalling the ") must stay in the same <a:p> as "whole platform"
+    const slide2Xml = zipEntries.get("ppt/slides/slide2.xml")!.toString("utf-8");
+    const between = slide2Xml.match(/from stalling the [\s\S]*?whole platform/);
+    assert.ok(between, "Slide 2 must contain inline highlighted phrase");
+    assert.equal(between[0].includes("</a:p>"), false, "Inline run must not be split across paragraphs");
+
+    // Slide 6 regression: "parse error: " and "null amount" must stay in the same <a:p>
+    const slide6Xml = zipEntries.get("ppt/slides/slide6.xml")!.toString("utf-8");
+    const termBetween = slide6Xml.match(/parse error:[\s\S]*?null amount/);
+    assert.ok(termBetween);
+    assert.equal(termBetween[0].includes("</a:p>"), false);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

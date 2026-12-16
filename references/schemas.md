@@ -1,10 +1,11 @@
 # Data Schemas Reference
 
-This document summarizes the 4 intermediate JSON contracts in the `slide-generator` pipeline.
+This document summarizes the 5 JSON contracts in the `slide-generator` pipeline.
 Authoritative runtime Zod validators live in `scripts/lib/schemas.ts`, paired with Draft 2020-12 JSON Schemas in `schemas/`.
 
-| Workspace File | Zod Schema (`scripts/lib/schemas.ts`) | JSON Schema (`schemas/`) | Produced At |
+| File | Zod Schema (`scripts/lib/schemas.ts`) | JSON Schema (`schemas/`) | Produced / Used At |
 |---|---|---|---|
+| `templates/<id>/template.json` | `TemplateManifestSchema` | `schemas/template.schema.json` | Stages 1 & 3 |
 | `plan.json` | `DeckPlanSchema` | `schemas/plan.schema.json` | Stage 1 |
 | `assets.json` | `AssetsManifestSchema` | `schemas/assets.schema.json` | Stage 2 |
 | `qa/qa_report.json` | `QaReportSchema` | `schemas/qa-report.schema.json` | Stage 4 |
@@ -22,6 +23,8 @@ Authoritative runtime Zod validators live in `scripts/lib/schemas.ts`, paired wi
     "total_slides": 2
   },
   "design_system": {
+    "template": "clean-minimal",
+    "palette_preset": "modern-tech-blue",
     "palette": {
       "ground": "#F8FAFC",
       "surface": "#FFFFFF",
@@ -35,6 +38,11 @@ Authoritative runtime Zod validators live in `scripts/lib/schemas.ts`, paired wi
       "heading": "Inter",
       "body": "Inter",
       "mono": "JetBrains Mono"
+    },
+    "chrome": {
+      "brand_label": "ACME",
+      "sections": ["OPEN", "I", "II"],
+      "show_progress": true
     }
   },
   "slides": [
@@ -132,9 +140,13 @@ Each item in `assets` is a discriminated union keyed on `status`:
 
 ## 4. `layout_ir.json` (`LayoutIRSchema`)
 
-Uses a fixed `canvas: { width_px: 1280, height_px: 720 }`. Each slide carries `background_color` (`#RRGGBB`) and paint-order `elements` (ascending `z_index`) across 4 node types:
+Uses a fixed `canvas: { width_px: 1280, height_px: 720 }`. Each slide carries `background_color` (`#RRGGBB`), optional `background_image` (cached raster PNG path for patterned canvases), and paint-order `elements` (ascending `z_index`) across 4 node types:
 
-1. **`shape`**: `{ id, type: "shape", z_index, x, y, w, h, fill_color, border_color, border_width_px, border_radius_px }`
-2. **`text`**: `{ id, type: "text", z_index, x, y, w, h, text, font_family, font_size_px, font_weight, color, align, line_height_px }`
+1. **`shape`**: `{ id, type: "shape", z_index, x, y, w, h, fill_color, border_color, border_width_px, border_radius_px, border_style? }`
+2. **`text`**: `{ id, type: "text", z_index, x, y, w, h, text, font_family, font_size_px, font_weight, color, align, line_height_px, italic?, runs? }`
 3. **`image`**: `{ id, type: "image", z_index, x, y, w, h, src, object_fit }`
 4. **`table`**: `{ id, type: "table", z_index, x, y, w, h, rows, cols, cells: [{ row, col, text, fill_color, text_color, font_size_px, bold }] }`
+
+## 5. `template.json` (`TemplateManifestSchema`)
+
+Declares a directory-based template under `templates/<id>/`: `id` (kebab-case matching folder), `name`, `description`, `default_palette_id`, `palettes[]`, `default_fonts`, `grammar` (`canvas_pattern`, `card_style`, `border_width_px`, `shadow_offset_px`, `alternating_rhythm`, `radius`), `chrome` (`header_style`, `title_style`, `footer_style`, `brand_slot`, `dark_roles`, `decorative_motif`, `sub_section_nav`, `takeaway_banner`), `density`, `components[]`, and `layouts[]`. Every layout's `components` list must reference declared `components[].id` entries.

@@ -44,8 +44,24 @@ function addNodeToSlide(
 
   switch (el.type) {
     case "shape": {
-      const shapeType =
-        el.border_radius_px >= 8 ? pptx.ShapeType.roundRect : pptx.ShapeType.rect;
+      const minSide = Math.min(el.w, el.h);
+      const isEllipse =
+        Math.abs(el.w - el.h) <= 1 && el.border_radius_px >= minSide / 2 - 0.5 && minSide > 0;
+      const isRounded = !isEllipse && el.border_radius_px >= 2 && minSide > 0;
+      const shapeType = isEllipse
+        ? pptx.ShapeType.ellipse
+        : isRounded
+          ? pptx.ShapeType.roundRect
+          : pptx.ShapeType.rect;
+      const dashType =
+        el.border_style === "dashed"
+          ? "dash"
+          : el.border_style === "dotted"
+            ? "sysDot"
+            : undefined;
+      // PptxGenJS converts rectRadius as inches: adj = round(rectRadius * EMU * 100000 / min(cx, cy))
+      const clampedRadiusIn = isRounded ? Math.min(el.border_radius_px, minSide / 2) * PX_TO_IN : 0;
+
       slide.addShape(shapeType, {
         x,
         y,
@@ -57,9 +73,10 @@ function addNodeToSlide(
             ? {
                 color: cleanHex(el.border_color),
                 width: Math.max(0.5, el.border_width_px * PX_TO_PT),
+                ...(dashType ? { dashType } : {}),
               }
             : { type: "none" },
-        rectRadius: el.border_radius_px >= 8 ? 0.1 : 0,
+        ...(isRounded ? { rectRadius: clampedRadiusIn } : {}),
       });
       return;
     }
@@ -80,7 +97,7 @@ function addNodeToSlide(
             ? Math.max(0, x - w * 0.04)
             : x;
 
-      slide.addText(el.text, {
+      const boxOpts = {
         x: adjustedX,
         y,
         w: bufferedW,
@@ -88,11 +105,49 @@ function addNodeToSlide(
         fontFace: el.font_family,
         fontSize: el.font_size_px * PX_TO_PT,
         bold: el.font_weight >= 600,
+        italic: Boolean(el.italic),
         color: cleanHex(el.color),
         align: alignMap[el.align],
-        valign: "top",
+        valign: "top" as const,
         margin: 0,
-      });
+      };
+
+      if (el.runs && el.runs.length > 0) {
+        // Split embedded newlines manually because PptxGenJS closes </a:p> after the trailing
+        // segment of any multi-run item containing "\n", causing spurious line breaks.
+        const textItems: Array<{
+          text: string;
+          options: {
+            fontFace: string;
+            fontSize: number;
+            bold: boolean;
+            italic: boolean;
+            color: string;
+            breakLine?: boolean;
+          };
+        }> = [];
+        for (const run of el.runs) {
+          const baseRunOpts = {
+            fontFace: run.font_family ?? el.font_family,
+            fontSize: el.font_size_px * PX_TO_PT,
+            bold: (run.font_weight ?? el.font_weight) >= 600,
+            italic: run.italic ?? Boolean(el.italic),
+            color: cleanHex(run.color ?? el.color),
+          };
+          const parts = run.text.split(/\r?\n/);
+          parts.forEach((part, idx) => {
+            const hasBreakAfter = idx < parts.length - 1;
+            if (part.length === 0 && !hasBreakAfter) return;
+            textItems.push({
+              text: part,
+              options: hasBreakAfter ? { ...baseRunOpts, breakLine: true } : baseRunOpts,
+            });
+          });
+        }
+        slide.addText(textItems, boxOpts);
+      } else {
+        slide.addText(el.text, boxOpts);
+      }
       return;
     }
 
@@ -172,7 +227,17 @@ export async function compilePptxFromIR(
 
   for (const s of ir.slides) {
     const slide = pptx.addSlide();
-    slide.background = { color: cleanHex(s.background_color) };
+    if (s.background_image) {
+      const isDataUri = s.background_image.startsWith("data:");
+      const isHttpUrl =
+        s.background_image.startsWith("http://") || s.background_image.startsWith("https://");
+      if (!isDataUri && !isHttpUrl && !fs.existsSync(s.background_image)) {
+        throw new Error(`Background image missing for slide ${s.index}: ${s.background_image}`);
+      }
+      slide.background = isDataUri ? { data: s.background_image } : { path: s.background_image };
+    } else {
+      slide.background = { color: cleanHex(s.background_color) };
+    }
 
     const sortedElements = [...s.elements].sort((a, b) => a.z_index - b.z_index);
     for (const el of sortedElements) {

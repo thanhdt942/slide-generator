@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="SKILL.md"><img src="https://img.shields.io/badge/Agent%20Skill-Progressive%20Disclosure-blue.svg" alt="Agent Skill"></a>
-  <a href="scripts/__tests__/pipeline.test.ts"><img src="https://img.shields.io/badge/Tests-10%2F10%20PASS-brightgreen.svg" alt="Tests"></a>
+  <a href="scripts/__tests__/pipeline.test.ts"><img src="https://img.shields.io/badge/Tests-13%2F13%20PASS-brightgreen.svg" alt="Tests"></a>
   <a href="tsconfig.json"><img src="https://img.shields.io/badge/TypeScript-Strict%20ESM-3178C6.svg" alt="TypeScript"></a>
   <a href="scripts/qa-screenshot.ts"><img src="https://img.shields.io/badge/Playwright-Visual%20QA-2EAD33.svg" alt="Playwright Visual QA"></a>
   <a href="scripts/compile-pptx.ts"><img src="https://img.shields.io/badge/Export-PPTX%20%26%20Google%20Slides-F59E0B.svg" alt="PPTX and Google Slides"></a>
@@ -53,7 +53,7 @@ npx playwright install chromium
 
 ### 2. Install as a Workspace Agent Skill
 
-Copy the runtime skill bundle (`SKILL.md`, `references/`, `schemas/`, `scripts/`) into `.agents/skills/slide-generator` (or a custom directory) and install bundled fonts from `assets/fonts/` into the user's system font directory:
+Copy the runtime skill bundle (`SKILL.md`, `references/`, `schemas/`, `templates/`, `scripts/`) into `.agents/skills/slide-generator` (or a custom directory) and install bundled fonts from `assets/fonts/` into the user's system font directory:
 
 ```bash
 npm run install:skill
@@ -86,7 +86,7 @@ Follow the workflow in [SKILL.md](SKILL.md), or invoke individual pipeline scrip
 
 | Stage | Script / NPM Command | Input | Output | Purpose |
 |---|---|---|---|---|
-| **1. Plan** | Agent + [design-system.md](references/design-system.md) | Prompt / source doc | `plan.json` | Select 7-role palette, fonts, and non-repeating layouts |
+| **1. Plan** | Agent + `npm run templates` (`scripts/templates.ts`) | Prompt / source doc | `plan.json` | Pick template + palette + fonts, validate layouts |
 | **2. Assets** | `npm run fetch-assets` (`scripts/fetch-assets.ts`) | `plan.json` | `assets.json` | Parallel Unsplash lookup with HTTP 200 verification |
 | **3. Author** | Agent + [html-css-rules.md](references/html-css-rules.md) | `plan.json`, `assets.json` | `deck.html` | Single-file `1280×720px` HTML/CSS presentation |
 | **4. Visual QA** | `npm run qa` (`scripts/qa-screenshot.ts`) | `deck.html` | `qa/*.png`, `qa_report.json` | 2× Retina screenshots + DOM overflow detection |
@@ -106,18 +106,18 @@ npx tsx scripts/compile-pptx.ts --ir workspace/smoke/layout_ir.json --out worksp
 
 ---
 
-## Design System & Schemas
+## Design System, Templates & Schemas
 
-- **Role-Based Palettes:** 7 semantic tokens (`ground`, `surface`, `dark_ground`, `primary`, `accent`, `text_primary`, `text_muted`) with **15 curated presets** across corporate, institutional, editorial, and high-contrast print styles. See [references/design-system.md](references/design-system.md) or [browse the Template Gallery below](#templates).
+- **Pluggable Templates (Layout + Visual Grammar):** Structural templates live in `templates/<id>/` (`template.json`, `style.css`, `GUIDE.md`) and vary independently from color palettes. Shipped templates: `clean-minimal` (flat hairline corporate style, 10 layouts) and `neo-tactile` (dot-grid canvas, crisp borders, hard offset shadows, pill chrome, segmented progress pills, takeaway banners, 27 layouts). See [templates/README.md](templates/README.md) or [browse the Template Gallery below](#templates).
+- **Role-Based Palettes:** 7 core tokens (`ground`, `surface`, `dark_ground`, `primary`, `accent`, `text_primary`, `text_muted`) — required when `palette_preset` is omitted, or optionally overridden partially when paired with a preset — plus optional extended tint/ink/semantic tokens derived automatically via `mixHex()`. Includes **18 curated cross-template presets** (15 across corporate, institutional, editorial, and high-contrast print styles plus 3 tactile seminar presets). See [references/design-system.md](references/design-system.md).
 - **Curated Multilingual Typography:** 9 Google Fonts (`Inter`, `Be Vietnam Pro`, `Montserrat`, `Manrope`, `Plus Jakarta Sans`, `Roboto`, `Merriweather`, `Poppins`, `JetBrains Mono`) with English defaults and Vietnamese diacritic support (8 of 9 fonts; `Poppins` is Latin-only).
-- **10 Structured Layouts:** `hero_cover`, `section_divider`, `split_image_text`, `three_card_grid`, `two_col_comparison`, `big_stat_highlight`, `horizontal_timeline`, `data_bar_chart`, `structured_table`, and `quote_callout` — with zero consecutive duplicates.
-- **Strict Contracts:** Authoritative runtime Zod validators in [scripts/lib/schemas.ts](scripts/lib/schemas.ts) paired with Draft 2020-12 JSON Schemas in `schemas/` (`plan`, `assets`, `qa-report`, `layout-ir`). See [references/schemas.md](references/schemas.md).
+- **Strict Contracts:** Authoritative runtime Zod validators in [scripts/lib/schemas.ts](scripts/lib/schemas.ts) paired with Draft 2020-12 JSON Schemas in `schemas/` (`template`, `plan`, `assets`, `qa-report`, `layout-ir`). See [references/schemas.md](references/schemas.md).
 
 ---
 
 ## Templates
 
-Slide Generator includes **15 curated design system presets** defined in [references/design-system.md](references/design-system.md) — 3 core tech/corporate presets plus 12 high-contrast palettes adapted from [zarazhangrui/frontend-slides](https://github.com/zarazhangrui/frontend-slides) & `beautiful-html-templates` (MIT License). Three screenshots per template show how each visual system renders across our `1280×720px` layouts before compiling into natively editable PowerPoint and Google Slides decks. Click any template name to inspect its HTML source.
+Slide Generator ships **2 structural templates** ([clean-minimal](templates/clean-minimal/GUIDE.md) and [neo-tactile](templates/neo-tactile/GUIDE.md) — see [fixtures/neo_tactile_showcase.html](fixtures/neo_tactile_showcase.html) for its 14-slide showcase) and **18 curated cross-template palette presets** defined in [references/design-system.md](references/design-system.md). Below are visual previews for the 15 `clean-minimal` palette presets — 3 core tech/corporate presets plus 12 high-contrast palettes adapted from [zarazhangrui/frontend-slides](https://github.com/zarazhangrui/frontend-slides) & `beautiful-html-templates` (MIT License). Any preset can also be applied to `neo-tactile` via `--palette <id>` or `design_system.palette_preset`. Click any preset name to inspect its HTML source.
 
 ### [Modern Tech Blue](templates/modern-tech-blue.html)
 
@@ -277,13 +277,13 @@ Slide Generator includes **15 curated design system presets** defined in [refere
 slide-generator/
 ├── SKILL.md                  # Agent Skill entrypoint (YAML frontmatter + 6-stage workflow)
 ├── assets/                   # Branding logo, bundled fonts, and template preview screenshots
-├── templates/                # Ready-to-inspect 16:9 HTML showcase templates for each preset
+├── templates/                # Structural template packages (clean-minimal, neo-tactile) & 15 HTML preset previews
 ├── references/               # Progressive-disclosure guides (design system, HTML/CSS rules, schemas)
-├── schemas/                  # Draft 2020-12 JSON Schemas for all 4 pipeline contracts
-├── scripts/                  # MCP-ready TypeScript CLI scripts & shared libraries
-│   ├── lib/                  # Zod schemas, color math, CLI flags, Playwright browser helper
+├── schemas/                  # Draft 2020-12 JSON Schemas for all 5 pipeline contracts
+├── scripts/                  # MCP-ready TypeScript CLI scripts & shared libraries (incl. templates.ts)
+│   ├── lib/                  # Zod schemas, template loader, color math, CLI flags, Playwright helper
 │   └── __tests__/            # Automated unit & end-to-end OOXML pipeline test suite
-├── fixtures/                 # Sample 3-slide deck, overflow regression deck, and sample plan
+├── fixtures/                 # Sample clean-minimal and 14-slide neo-tactile fixtures + overflow deck
 └── docs/paddlr/              # Persistent specifications and implementation plans
 ```
 

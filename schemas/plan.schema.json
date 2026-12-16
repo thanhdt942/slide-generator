@@ -17,29 +17,11 @@
     },
     "design_system": {
       "type": "object",
-      "required": ["palette", "fonts"],
+      "required": ["fonts"],
       "properties": {
-        "palette": {
-          "type": "object",
-          "required": [
-            "ground",
-            "surface",
-            "dark_ground",
-            "primary",
-            "accent",
-            "text_primary",
-            "text_muted"
-          ],
-          "properties": {
-            "ground": { "type": "string" },
-            "surface": { "type": "string" },
-            "dark_ground": { "type": "string" },
-            "primary": { "type": "string" },
-            "accent": { "type": "string" },
-            "text_primary": { "type": "string" },
-            "text_muted": { "type": "string" }
-          }
-        },
+        "template": { "type": "string", "minLength": 1, "default": "clean-minimal" },
+        "palette_preset": { "type": "string", "minLength": 1 },
+        "palette": { "$ref": "#/$defs/PaletteOverride" },
         "fonts": {
           "type": "object",
           "required": ["heading", "body"],
@@ -48,6 +30,24 @@
             "body": { "type": "string" },
             "mono": { "type": "string" }
           }
+        },
+        "chrome": {
+          "type": "object",
+          "properties": {
+            "brand_label": { "type": "string" },
+            "sections": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "show_progress": { "type": "boolean" },
+            "canvas_pattern": { "type": "string", "enum": ["solid", "dot_grid", "ruled_grid"] }
+          }
+        }
+      },
+      "if": {
+        "not": { "required": ["palette_preset"] }
+      },
+      "then": {
+        "required": ["palette"],
+        "properties": {
+          "palette": { "$ref": "#/$defs/Palette" }
         }
       }
     },
@@ -59,10 +59,18 @@
         "required": ["index", "role", "layout_type", "title"],
         "properties": {
           "index": { "type": "integer", "minimum": 1 },
-          "role": { "type": "string", "enum": ["cover", "divider", "content", "closing"] },
+          "role": {
+            "type": "string",
+            "enum": ["cover", "divider", "sub_divider", "content", "interstitial", "closing"]
+          },
           "layout_type": { "type": "string" },
           "title": { "type": "string" },
           "subtitle": { "type": "string" },
+          "eyebrow": { "type": "string" },
+          "section": { "type": "string" },
+          "reveal_group": { "type": "string" },
+          "takeaway": { "type": "string" },
+          "citation": { "type": "string" },
           "key_points": {
             "type": "array",
             "items": { "type": "string" },
@@ -89,6 +97,51 @@
           "speaker_notes": { "type": "string", "default": "" }
         }
       }
+    }
+  },
+  "$defs": {
+    "PaletteOverride": {
+      "type": "object",
+      "properties": {
+        "ground": { "type": "string" },
+        "surface": { "type": "string" },
+        "dark_ground": { "type": "string" },
+        "primary": { "type": "string" },
+        "accent": { "type": "string" },
+        "text_primary": { "type": "string" },
+        "text_muted": { "type": "string" },
+        "ink": { "type": "string" },
+        "dark_surface": { "type": "string" },
+        "dark_text": { "type": "string" },
+        "dark_muted": { "type": "string" },
+        "tint_primary": { "type": "string" },
+        "tint_accent": { "type": "string" },
+        "tint_accent_strong": { "type": "string" },
+        "grid_dot": { "type": "string" },
+        "border_subtle": { "type": "string" },
+        "semantic_ok": { "type": "string" },
+        "semantic_ok_bg": { "type": "string" },
+        "semantic_warn": { "type": "string" },
+        "semantic_warn_bg": { "type": "string" },
+        "semantic_danger": { "type": "string" },
+        "semantic_danger_bg": { "type": "string" }
+      }
+    },
+    "Palette": {
+      "allOf": [
+        { "$ref": "#/$defs/PaletteOverride" },
+        {
+          "required": [
+            "ground",
+            "surface",
+            "dark_ground",
+            "primary",
+            "accent",
+            "text_primary",
+            "text_muted"
+          ]
+        }
+      ]
     }
   }
 }

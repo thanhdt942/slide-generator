@@ -1,0 +1,364 @@
+{
+  "id": "clean-minimal",
+  "name": "Clean Minimal",
+  "description": "Flat, high-clarity corporate layout system with hairline borders, solid backgrounds, inline uppercase eyebrows, and dark contrast reserved for cover and closing slides.",
+  "default_palette_id": "modern-tech-blue",
+  "palettes": [
+    {
+      "id": "modern-tech-blue",
+      "name": "Modern Tech Blue",
+      "palette": {
+        "ground": "#F8FAFC",
+        "surface": "#FFFFFF",
+        "dark_ground": "#0F172A",
+        "primary": "#2563EB",
+        "accent": "#0EA5E9",
+        "text_primary": "#0F172A",
+        "text_muted": "#475569",
+        "border_subtle": "#CBD5E1"
+      }
+    },
+    {
+      "id": "executive-teal-slate",
+      "name": "Executive Teal Slate",
+      "palette": {
+        "ground": "#FFFFFF",
+        "surface": "#F1F5F9",
+        "dark_ground": "#111827",
+        "primary": "#0F766E",
+        "accent": "#F59E0B",
+        "text_primary": "#111827",
+        "text_muted": "#4B5563",
+        "border_subtle": "#CBD5E1"
+      }
+    },
+    {
+      "id": "strategic-indigo",
+      "name": "Strategic Indigo",
+      "palette": {
+        "ground": "#F8FAFC",
+        "surface": "#FFFFFF",
+        "dark_ground": "#0F172A",
+        "primary": "#4F46E5",
+        "accent": "#10B981",
+        "text_primary": "#0F172A",
+        "text_muted": "#475569",
+        "border_subtle": "#CBD5E1"
+      }
+    },
+    {
+      "id": "signal",
+      "name": "Signal",
+      "palette": {
+        "ground": "#F0ECE3",
+        "surface": "#FFFFFF",
+        "dark_ground": "#1C2644",
+        "primary": "#1C2644",
+        "accent": "#C8A870",
+        "text_primary": "#1A2030",
+        "text_muted": "#5A6270"
+      }
+    },
+    {
+      "id": "blue-professional",
+      "name": "Blue Professional",
+      "palette": {
+        "ground": "#FDFAE7",
+        "surface": "#FFFFFF",
+        "dark_ground": "#111827",
+        "primary": "#1E2BFA",
+        "accent": "#059669",
+        "text_primary": "#111111",
+        "text_muted": "#525252"
+      }
+    },
+    {
+      "id": "vellum",
+      "name": "Vellum",
+      "palette": {
+        "ground": "#F6F7FB",
+        "surface": "#FFFFFF",
+        "dark_ground": "#1F2858",
+        "primary": "#2A3870",
+        "accent": "#3A7878",
+        "text_primary": "#1A2242",
+        "text_muted": "#4B5578"
+      }
+    },
+    {
+      "id": "emerald-editorial",
+      "name": "Emerald Editorial",
+      "palette": {
+        "ground": "#F1E9D6",
+        "surface": "#FFFFFF",
+        "dark_ground": "#0F1A5C",
+        "primary": "#0F1A5C",
+        "accent": "#25B377",
+        "text_primary": "#0F1A5C",
+        "text_muted": "#3A4593"
+      }
+    },
+    {
+      "id": "editorial-forest",
+      "name": "Editorial Forest",
+      "palette": {
+        "ground": "#EFE7D4",
+        "surface": "#FAF7F0",
+        "dark_ground": "#243A21",
+        "primary": "#2E4A2A",
+        "accent": "#C46D85",
+        "text_primary": "#1A1A17",
+        "text_muted": "#4F544B"
+      }
+    },
+    {
+      "id": "grove",
+      "name": "Grove",
+      "palette": {
+        "ground": "#E8E4D6",
+        "surface": "#F7F5EE",
+        "dark_ground": "#192B1B",
+        "primary": "#192B1B",
+        "accent": "#C8524A",
+        "text_primary": "#192B1B",
+        "text_muted": "#4B574C"
+      }
+    },
+    {
+      "id": "mat",
+      "name": "Mat",
+      "palette": {
+        "ground": "#EDE6D0",
+        "surface": "#F8F4EA",
+        "dark_ground": "#232E26",
+        "primary": "#2E3D30",
+        "accent": "#C07030",
+        "text_primary": "#1E2820",
+        "text_muted": "#525C54"
+      }
+    },
+    {
+      "id": "cartesian",
+      "name": "Cartesian",
+      "palette": {
+        "ground": "#EDE8E0",
+        "surface": "#F7F4EF",
+        "dark_ground": "#1A1A1A",
+        "primary": "#2D2A26",
+        "accent": "#8A8178",
+        "text_primary": "#1A1A1A",
+        "text_muted": "#5A5A5A"
+      }
+    },
+    {
+      "id": "broadside",
+      "name": "Broadside",
+      "palette": {
+        "ground": "#F0ECE5",
+        "surface": "#FFFFFF",
+        "dark_ground": "#111111",
+        "primary": "#E85D26",
+        "accent": "#1A1A18",
+        "text_primary": "#111111",
+        "text_muted": "#505048"
+      }
+    },
+    {
+      "id": "swiss-modern",
+      "name": "Swiss Modern",
+      "palette": {
+        "ground": "#FFFFFF",
+        "surface": "#F4F4F5",
+        "dark_ground": "#0A0A0A",
+        "primary": "#FF3300",
+        "accent": "#111111",
+        "text_primary": "#0A0A0A",
+        "text_muted": "#52525B"
+      }
+    },
+    {
+      "id": "paper-and-ink",
+      "name": "Paper & Ink",
+      "palette": {
+        "ground": "#FAF9F7",
+        "surface": "#FFFFFF",
+        "dark_ground": "#1A1A1A",
+        "primary": "#C41E3A",
+        "accent": "#8C1D30",
+        "text_primary": "#1A1A1A",
+        "text_muted": "#57534E"
+      }
+    },
+    {
+      "id": "long-table",
+      "name": "Long Table",
+      "palette": {
+        "ground": "#FAF1E2",
+        "surface": "#FFFFFF",
+        "dark_ground": "#2B1814",
+        "primary": "#B53D2A",
+        "accent": "#8E2D1F",
+        "text_primary": "#2B1814",
+        "text_muted": "#6E4B42"
+      }
+    }
+  ],
+  "default_fonts": {
+    "heading": "Inter",
+    "body": "Inter",
+    "mono": "JetBrains Mono"
+  },
+  "grammar": {
+    "canvas_pattern": "solid",
+    "card_style": "flat_hairline",
+    "border_width_px": 1,
+    "shadow_offset_px": { "x": 0, "y": 0 },
+    "alternating_rhythm": "none",
+    "radius": {
+      "card_px": 12,
+      "badge_px": 8,
+      "pill_px": 999
+    }
+  },
+  "chrome": {
+    "header_style": "inline_eyebrow",
+    "title_style": "action_statement",
+    "footer_style": "none",
+    "brand_slot": "none",
+    "dark_roles": ["cover", "closing"],
+    "decorative_motif": "accent_rule",
+    "sub_section_nav": "none",
+    "takeaway_banner": "none"
+  },
+  "density": {
+    "title_max_words": 10,
+    "content_max_words": 50,
+    "min_whitespace_pct": 30,
+    "allow_consecutive_layout_for_reveal": false
+  },
+  "components": [
+    { "id": "inline_eyebrow", "name": "Inline Eyebrow", "role": "Uppercase primary section label above the title", "css_class": "cm-eyebrow" },
+    { "id": "cover_badge", "name": "Cover Badge", "role": "Solid pill topic tag on dark cover and closing slides", "css_class": "cm-cover-badge" },
+    { "id": "accent_bar", "name": "Accent Bar", "role": "Short horizontal rule anchoring cover or divider titles", "css_class": "cm-accent-bar" },
+    { "id": "card", "name": "Hairline Card", "role": "Flat surface container with subtle 1px border", "css_class": "cm-card" },
+    { "id": "top_rule_card", "name": "Top-Rule Column Card", "role": "Comparison column distinguished by a thick colored top border", "css_class": "cm-card--top-primary" },
+    { "id": "callout", "name": "Left-Rule Callout", "role": "Highlighted quote or takeaway panel with thick left accent border", "css_class": "cm-callout" },
+    { "id": "kpi_block", "name": "KPI Stat Block", "role": "Oversized numeric metric paired with short label and caption", "css_class": "cm-kpi" },
+    { "id": "timeline_node", "name": "Timeline Node", "role": "Horizontal milestone track item with phase badge", "css_class": "cm-timeline-step" },
+    { "id": "bar_track", "name": "Native Bar Chart", "role": "Flexbox div bars that compile to editable shapes", "css_class": "cm-bar" },
+    { "id": "data_table", "name": "Structured Table", "role": "Semantic table with primary header and zebra rows", "css_class": "cm-table" },
+    { "id": "cover_footer", "name": "Cover Footer", "role": "Top-ruled presenter and date metadata bar", "css_class": "cm-cover-footer" }
+  ],
+  "layouts": [
+    {
+      "id": "hero_cover",
+      "name": "Hero Cover / Closing",
+      "roles": ["cover", "closing"],
+      "category": "opener",
+      "composition": "Dark full-bleed canvas, top pill badge, centered-left 48px headline with accent bar, bottom metadata rule",
+      "summary": "Dark ground anchor slide for opening title and closing wrap-up.",
+      "components": ["cover_badge", "accent_bar", "cover_footer"],
+      "supports_dark": true,
+      "progressive_reveal": false
+    },
+    {
+      "id": "section_divider",
+      "name": "Section Divider",
+      "roles": ["divider"],
+      "category": "navigation",
+      "composition": "Light ground, oversized section number, primary accent rule, section title, and one short lead-in line",
+      "summary": "Clean typographic pause between major presentation sections.",
+      "components": ["accent_bar", "inline_eyebrow"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "split_image_text",
+      "name": "Split Image & Text",
+      "roles": ["content"],
+      "category": "media",
+      "composition": "Two-column split (50/50 or 55/45): verified image or rasterized SVG on one side, 2-4 key point cards on the other",
+      "summary": "Pairs visual evidence or a simple diagram with concise supporting bullets.",
+      "components": ["inline_eyebrow", "card"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "three_card_grid",
+      "name": "Three-Card Grid",
+      "roles": ["content"],
+      "category": "grid",
+      "composition": "Three equal hairline cards in a single horizontal row",
+      "summary": "Presents three parallel pillars, metrics, or initiatives.",
+      "components": ["inline_eyebrow", "card", "kpi_block"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "two_col_comparison",
+      "name": "Two-Column Comparison",
+      "roles": ["content"],
+      "category": "comparison",
+      "composition": "Two equal side-by-side cards with primary vs. accent top rules",
+      "summary": "Contrasts Before/After, Option A/B, or Pros/Cons.",
+      "components": ["inline_eyebrow", "top_rule_card"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "big_stat_highlight",
+      "name": "Big Stat Highlight",
+      "roles": ["content"],
+      "category": "data",
+      "composition": "1-3 oversized 48-64px KPI metrics paired with concise labels and impact copy",
+      "summary": "Spotlights headline numbers with generous open whitespace.",
+      "components": ["inline_eyebrow", "card", "kpi_block"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "horizontal_timeline",
+      "name": "Horizontal Timeline",
+      "roles": ["content"],
+      "category": "process",
+      "composition": "3-5 chronological milestones connected by a horizontal rule track",
+      "summary": "Shows phased roadmaps, delivery schedules, or sequential history.",
+      "components": ["inline_eyebrow", "timeline_node", "card"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "data_bar_chart",
+      "name": "Data Bar Chart",
+      "roles": ["content"],
+      "category": "data",
+      "composition": "Horizontal or vertical Flexbox div bars inside a clean surface panel",
+      "summary": "Displays editable bar comparisons without baking labels into SVG.",
+      "components": ["inline_eyebrow", "card", "bar_track"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "structured_table",
+      "name": "Structured Table",
+      "roles": ["content"],
+      "category": "comparison",
+      "composition": "Semantic HTML table (max 5x6) with optional two-column callout row underneath",
+      "summary": "Compares structured criteria cleanly with alternating zebra rows.",
+      "components": ["inline_eyebrow", "data_table", "callout"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    },
+    {
+      "id": "quote_callout",
+      "name": "Quote Callout",
+      "roles": ["content"],
+      "category": "statement",
+      "composition": "Centered or full-width highlighted quote block with thick left accent border and attribution",
+      "summary": "Emphasizes a core quote, customer insight, or executive thesis.",
+      "components": ["inline_eyebrow", "callout"],
+      "supports_dark": false,
+      "progressive_reveal": false
+    }
+  ]
+}

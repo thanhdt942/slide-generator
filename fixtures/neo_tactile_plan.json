@@ -1,0 +1,167 @@
+{
+  "meta": {
+    "title": "Resilient Event Pipelines",
+    "language": "en",
+    "total_slides": 14
+  },
+  "design_system": {
+    "template": "neo-tactile",
+    "palette_preset": "indigo-orange",
+    "fonts": {
+      "heading": "Montserrat",
+      "body": "Montserrat",
+      "mono": "JetBrains Mono"
+    },
+    "chrome": {
+      "brand_label": "KOVA",
+      "sections": ["OPEN", "I", "II", "III", "IV", "V"],
+      "show_progress": true
+    }
+  },
+  "slides": [
+    {
+      "index": 1,
+      "role": "cover",
+      "layout_type": "hero_cover",
+      "title": "RESILIENT EVENT PIPELINES",
+      "subtitle": "From Fragile Queues to Enforceable Isolation Boundaries",
+      "eyebrow": "TECH SEMINAR · 12/2026",
+      "key_points": [],
+      "speaker_notes": "Introduce the topic and speakers."
+    },
+    {
+      "index": 2,
+      "role": "content",
+      "layout_type": "quote_callout",
+      "section": "OPEN",
+      "title": "How do we stop one bad message from stalling the whole platform?",
+      "key_points": ["When every service emits events, one fault can cascade."],
+      "speaker_notes": "Pose the single guiding question answered at the end."
+    },
+    {
+      "index": 3,
+      "role": "content",
+      "layout_type": "multi_col_cards",
+      "section": "OPEN",
+      "eyebrow": "SEMINAR AGENDA",
+      "title": "Five parts, one question",
+      "key_points": ["Failure modes", "Isolation", "Defense in depth", "Chaos tests", "Takeaways"],
+      "speaker_notes": "Walk through the five-part structure."
+    },
+    {
+      "index": 4,
+      "role": "divider",
+      "layout_type": "section_divider",
+      "section": "I",
+      "eyebrow": "PART I · FAILURE MODES",
+      "title": "Where do event pipelines break?",
+      "key_points": [],
+      "speaker_notes": "Transition into Part I."
+    },
+    {
+      "index": 5,
+      "role": "sub_divider",
+      "layout_type": "sub_section_divider",
+      "section": "II",
+      "eyebrow": "PART II · ISOLATION & RECOVERY",
+      "title": "Can one slow consumer block everyone?",
+      "key_points": ["2.1 Ingestion", "2.2 Ordering", "2.3 Backpressure", "2.4 Replay"],
+      "speaker_notes": "Introduce sub-section 2.1."
+    },
+    {
+      "index": 6,
+      "role": "content",
+      "layout_type": "two_col_comparison",
+      "section": "II",
+      "eyebrow": "2.1 · POISON PILLS & RETRIES",
+      "title": "Why do naive retries amplify outages?",
+      "takeaway": "Blind retries turn isolated faults into shared outages.",
+      "key_points": ["Retry storms saturate workers", "Poison payloads loop forever"],
+      "speaker_notes": "Contrast retry storms and poison messages."
+    },
+    {
+      "index": 7,
+      "role": "content",
+      "layout_type": "data_bar_chart",
+      "section": "II",
+      "eyebrow": "2.2 · BENCHMARK: ISOLATION VS. LATENCY",
+      "title": "How fast does isolation limit blast radius?",
+      "citation": "Synthetic lab benchmark · 10k msg/s · 3 fault profiles",
+      "key_points": ["Shared queue 64% spillover", "Per-tenant 4% spillover"],
+      "speaker_notes": "Compare spillover vs healthy throughput."
+    },
+    {
+      "index": 8,
+      "role": "content",
+      "layout_type": "progress_bars_highlight",
+      "section": "II",
+      "eyebrow": "2.3 · BACKPRESSURE RECOVERY",
+      "title": "Are bounded queues holding under burst?",
+      "citation": "Simulated 10x traffic burst · 15-minute steady soak",
+      "key_points": ["Bounded 92.4%", "Unbounded 18.6%"],
+      "speaker_notes": "Highlight the gap between bounded and unbounded queues."
+    },
+    {
+      "index": 9,
+      "role": "content",
+      "layout_type": "architecture_diagram",
+      "section": "III",
+      "eyebrow": "3.1 · ISOLATED WORKER TOPOLOGY",
+      "title": "How do we enforce limits outside consumers?",
+      "key_points": ["Schema gate", "Dead-letter lane", "Policy check", "Telemetry bar"],
+      "speaker_notes": "Trace how messages cross the dashed isolation zone."
+    },
+    {
+      "index": 10,
+      "role": "content",
+      "layout_type": "stepped_layers_sidebar",
+      "section": "III",
+      "eyebrow": "3.2 · DEFENSE IN DEPTH",
+      "title": "Does schema validation mean safe replay?",
+      "key_points": ["Transport", "Schema", "Idempotency", "Business invariant"],
+      "speaker_notes": "Walk down the four escalating checks."
+    },
+    {
+      "index": 11,
+      "role": "content",
+      "layout_type": "status_matrix_bars",
+      "section": "IV",
+      "eyebrow": "4.1 · CHAOS SUITE RESULTS",
+      "title": "Does it hold across repeated fault runs?",
+      "takeaway": "The same faults fired every time. Enforced limits made the difference.",
+      "citation": "10 repeated runs per config · 40 automated boundary probes",
+      "key_points": ["C0 baseline", "C1 retries capped", "C2 bounded lane"],
+      "speaker_notes": "Compare C0, C1, and C2 side by side."
+    },
+    {
+      "index": 12,
+      "role": "content",
+      "layout_type": "dark_takeaways_grid",
+      "section": "V",
+      "eyebrow": "KEY TAKEAWAYS",
+      "title": "Four lessons",
+      "key_points": ["Map boundaries", "Cap retries", "Quarantine poison", "Verify under chaos"],
+      "speaker_notes": "Recap the four core lessons."
+    },
+    {
+      "index": 13,
+      "role": "content",
+      "layout_type": "thesis_pillars_closing",
+      "section": "V",
+      "eyebrow": "ANSWERING THE OPENING QUESTION",
+      "title": "Don't make consumers perfect. Make the pipeline bounded.",
+      "key_points": ["Validate", "Isolate", "Buffer", "Replay"],
+      "speaker_notes": "Close the loop back to Slide 2."
+    },
+    {
+      "index": 14,
+      "role": "closing",
+      "layout_type": "hero_cover",
+      "eyebrow": "Q&A",
+      "title": "Thank you!",
+      "subtitle": "Questions?",
+      "key_points": [],
+      "speaker_notes": "Open the floor for questions."
+    }
+  ]
+}

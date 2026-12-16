@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://slide-generator.local/schemas/template.schema.json",
+  "title": "TemplateManifest",
+  "description": "Slide template manifest separating surface grammar, chrome, layout catalog, and component definitions from color palettes (mirrors TemplateManifestSchema in scripts/lib/schemas.ts).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "description",
+    "default_palette_id",
+    "palettes",
+    "default_fonts",
+    "grammar",
+    "chrome",
+    "density",
+    "components",
+    "layouts"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "default_palette_id": { "type": "string", "minLength": 1 },
+    "palettes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "palette"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "palette": { "$ref": "plan.schema.json#/$defs/Palette" }
+        }
+      }
+    },
+    "default_fonts": {
+      "type": "object",
+      "required": ["heading", "body", "mono"],
+      "properties": {
+        "heading": { "type": "string", "minLength": 1 },
+        "body": { "type": "string", "minLength": 1 },
+        "mono": { "type": "string", "minLength": 1 }
+      }
+    },
+    "grammar": {
+      "type": "object",
+      "required": [
+        "canvas_pattern",
+        "card_style",
+        "border_width_px",
+        "shadow_offset_px",
+        "alternating_rhythm",
+        "radius"
+      ],
+      "properties": {
+        "canvas_pattern": { "type": "string", "enum": ["solid", "dot_grid", "ruled_grid"] },
+        "card_style": { "type": "string", "enum": ["flat_hairline", "hard_offset", "borderless_rule"] },
+        "border_width_px": { "type": "number", "minimum": 0 },
+        "shadow_offset_px": {
+          "type": "object",
+          "required": ["x", "y"],
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" }
+          }
+        },
+        "alternating_rhythm": { "type": "string", "enum": ["none", "shadow_only", "fill_and_shadow"] },
+        "radius": {
+          "type": "object",
+          "required": ["card_px", "badge_px", "pill_px"],
+          "properties": {
+            "card_px": { "type": "number", "minimum": 0 },
+            "badge_px": { "type": "number", "minimum": 0 },
+            "pill_px": { "type": "number", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "chrome": {
+      "type": "object",
+      "required": [
+        "header_style",
+        "title_style",
+        "footer_style",
+        "brand_slot",
+        "dark_roles",
+        "decorative_motif",
+        "sub_section_nav",
+        "takeaway_banner"
+      ],
+      "properties": {
+        "header_style": { "type": "string", "enum": ["inline_eyebrow", "pill_eyebrow_brand", "editorial_bar"] },
+        "title_style": { "type": "string", "enum": ["action_statement", "question_led", "editorial_headline"] },
+        "footer_style": { "type": "string", "enum": ["none", "segmented_progress_pills", "minimal_counter"] },
+        "brand_slot": { "type": "string", "enum": ["none", "top_right", "bottom_left"] },
+        "dark_roles": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/SlideRole" }
+        },
+        "decorative_motif": { "type": "string", "enum": ["accent_rule", "geometric_circles_and_dots", "none"] },
+        "sub_section_nav": { "type": "string", "enum": ["none", "top_pill_tabs"] },
+        "takeaway_banner": { "type": "string", "enum": ["none", "bottom_full_width"] }
+      }
+    },
+    "density": {
+      "type": "object",
+      "required": ["title_max_words", "content_max_words", "min_whitespace_pct"],
+      "properties": {
+        "title_max_words": { "type": "integer", "minimum": 1 },
+        "content_max_words": { "type": "integer", "minimum": 1 },
+        "min_whitespace_pct": { "type": "integer", "minimum": 10, "maximum": 70 },
+        "allow_consecutive_layout_for_reveal": { "type": "boolean", "default": false }
+      }
+    },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "role", "css_class"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "role": { "type": "string", "minLength": 1 },
+          "css_class": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "layouts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "roles", "category", "composition", "summary", "components"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "roles": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/SlideRole" } },
+          "category": {
+            "type": "string",
+            "enum": [
+              "opener",
+              "navigation",
+              "comparison",
+              "grid",
+              "diagram",
+              "data",
+              "process",
+              "statement",
+              "media",
+              "reference"
+            ]
+          },
+          "composition": { "type": "string", "minLength": 1 },
+          "summary": { "type": "string", "minLength": 1 },
+          "components": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+          "supports_dark": { "type": "boolean", "default": false },
+          "progressive_reveal": { "type": "boolean", "default": false }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "SlideRole": {
+      "type": "string",
+      "enum": ["cover", "divider", "sub_divider", "content", "interstitial", "closing"]
+    }
+  }
+}
