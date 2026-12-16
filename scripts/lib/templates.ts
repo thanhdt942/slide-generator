@@ -173,7 +173,7 @@ const DEPENDENT_EXTENDED_KEYS: Readonly<Record<string, ReadonlyArray<keyof Palet
   ground: ["grid_dot", "border_subtle"],
   primary: ["tint_primary"],
   accent: ["tint_accent", "tint_accent_strong", "semantic_warn", "semantic_warn_bg"],
-  surface: ["tint_primary", "tint_accent", "tint_accent_strong"],
+  surface: ["tint_primary", "tint_accent", "tint_accent_strong", "semantic_warn_bg"],
 };
 
 function mergePaletteWithPreset(preset: Palette, override: PaletteOverride): Palette {
@@ -347,16 +347,17 @@ function findPalettePreset(
   const absRoot = path.resolve(templatesDir);
   for (const name of listTemplateIds(absRoot)) {
     if (name === template.id) continue;
+    let parsed: TemplateManifest;
     try {
       const raw = JSON.parse(fs.readFileSync(path.join(absRoot, name, "template.json"), "utf-8"));
-      const parsed = TemplateManifestSchema.parse(raw);
-      const match = parsed.palettes.find((p) => p.id === presetId);
-      if (match) {
-        validatePaletteColors(match.palette, `template "${name}" palette "${presetId}"`);
-        return match.palette;
-      }
+      parsed = TemplateManifestSchema.parse(raw);
     } catch {
       continue;
+    }
+    const match = parsed.palettes.find((p) => p.id === presetId);
+    if (match) {
+      validatePaletteColors(match.palette, `template "${name}" palette "${presetId}"`);
+      return match.palette;
     }
   }
 
@@ -406,8 +407,12 @@ export function renderTemplateCss(options: RenderTemplateCssOptions): string {
   const loaded = loadTemplate(options.templateId, templatesDir);
   const { manifest } = loaded;
 
+  const hasDefinedOverride =
+    options.paletteOverride !== undefined &&
+    Object.values(options.paletteOverride).some((v) => v !== undefined);
+
   let effectivePaletteInput: Palette;
-  if (options.paletteOverride && Object.keys(options.paletteOverride).length > 0) {
+  if (hasDefinedOverride && options.paletteOverride) {
     if (options.palettePresetId) {
       const preset = findPalettePreset(manifest, options.palettePresetId, templatesDir);
       effectivePaletteInput = mergePaletteWithPreset(preset, options.paletteOverride);
