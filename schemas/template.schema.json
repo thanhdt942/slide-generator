@@ -31,7 +31,7 @@
         "properties": {
           "id": { "type": "string", "minLength": 1 },
           "name": { "type": "string", "minLength": 1 },
-          "palette": { "$ref": "plan.schema.json#/properties/design_system/properties/palette" }
+          "palette": { "$ref": "plan.schema.json#/$defs/Palette" }
         }
       }
     },

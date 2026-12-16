@@ -41,7 +41,7 @@ A soft neo-brutalist seminar and technical deck template distilled from a 51-sli
 | Comparison | `structured_table` | `content` | Wide headered card with hairline-separated rows (optional centered circular `+` connector badge between columns) + bottom banner. |
 | Process | `comparison_flow_combo` | `content` | Two compact headered cards above a 4-step color-escalating arrow flow + bottom banner. |
 | Data | `progression_curve` | `content` | SVG 2-axis arrow chart + rising curve + 3 colored circular nodes, positioned HTML node callouts, 3 semantic pill tags under X-axis. |
-| Data | `data_bar_chart` | `content` | Left 62% card holding grouped vertical Flexbox bars + legend + direct labels; right 35% two stacked alternating KPI cards; citation. |
+| Data | `data_bar_chart` | `content` | Left 62% card holding grouped vertical Flexbox bars (`.nt-chart`) + legend + direct labels; right 35% two stacked alternating KPI cards; citation. |
 | Data | `progress_bars_highlight` | `content` | Subtitle, 2–4 horizontal `nt-track` pill bars with large right percentages, wide tinted hero KPI card below; citation. |
 | Data | `big_stat_highlight` | `content` | Two wide alternating cards (white vs. `nt-card--tint-a`) with `nt-stat-xl` metrics + dark banner + citation. |
 | Data | `status_matrix_bars` | `content` | Left 58% headered card with `nt-status--ok/warn/danger` score pills; right 38% `nt-card--dark` with `nt-track--dark` progress bars; banner + citation. |
@@ -78,8 +78,8 @@ npx tsx scripts/templates.ts css --template neo-tactile --palette charcoal-coral
 <section class="slide-container nt-slide--dots nt-slide--content" data-slide-index="2">
   <div class="nt-header">
     <div class="nt-top-row">
-      <div class="nt-eyebrow">1.1 · CORE CONCEPT</div>
-      <div class="nt-brand"><span class="nt-brand-dot"></span><span>ACME</span></div>
+      <div class="nt-eyebrow"><span>1.1 · CORE CONCEPT</span></div>
+      <div class="nt-brand"><div class="nt-brand-dot"></div><span>ACME</span></div>
     </div>
     <h2 class="nt-title">How does the system enforce boundaries?</h2>
   </div>
@@ -88,12 +88,14 @@ npx tsx scripts/templates.ts css --template neo-tactile --palette charcoal-coral
     <div class="nt-banner">Simple rule. <span class="nt-accent">Enforced outside the model.</span></div>
   </div>
   <div class="nt-progress">
-    <div class="nt-progress-pill">OPEN</div>
-    <div class="nt-progress-pill nt-progress-pill--active">I</div>
-    <div class="nt-progress-pill">II</div>
+    <div class="nt-progress-pill"><span>OPEN</span></div>
+    <div class="nt-progress-pill nt-progress-pill--active"><span>I</span></div>
+    <div class="nt-progress-pill"><span>II</span></div>
   </div>
 </section>
 ```
+
+> **Tip:** Bare text inside flex-centered badges, pills, and divider tiles is measured via `Range.getBoundingClientRect()` and stays vertically centered on export; wrap labels in a single `<span>` whenever you combine flex centering with `<br>` or inline styled spans so they stay grouped as one text node.
 
 ### Headered Comparison Card
 

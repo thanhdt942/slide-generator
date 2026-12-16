@@ -47,6 +47,12 @@ export function buildTemplateCssFile(options: {
   const templatesDir = options.templatesDir ?? DEFAULT_TEMPLATES_DIR;
   let css: string;
 
+  if (options.planPath && (options.templateId || options.palettePresetId)) {
+    throw new CliUsageError(
+      `--plan cannot be combined with --template or --palette.\nUsage:\n  ${USAGE}`
+    );
+  }
+
   if (options.planPath) {
     const raw = fs.readFileSync(path.resolve(options.planPath), "utf-8");
     const plan = DeckPlanSchema.parse(JSON.parse(raw));
@@ -103,7 +109,13 @@ function runCli(): void {
       const outPath = getFlag(rest, "--out");
       const result = buildTemplateCssFile({ planPath, templateId, palettePresetId, outPath });
       if (result.output) {
-        console.log(JSON.stringify({ status: "ok", output: result.output, bytes: result.css.length }));
+        console.log(
+          JSON.stringify({
+            status: "ok",
+            output: result.output,
+            bytes: Buffer.byteLength(result.css, "utf-8"),
+          })
+        );
       } else {
         process.stdout.write(result.css);
       }

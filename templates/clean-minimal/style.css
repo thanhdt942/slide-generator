@@ -21,11 +21,14 @@ body {
   flex-direction: column;
   padding: 48px 64px;
   background-color: var(--sg-ground);
+  background-image: var(--sg-pattern-image);
+  background-size: var(--sg-pattern-size);
   color: var(--sg-text-primary);
 }
 
 .cm-slide--dark {
   background-color: var(--sg-dark-ground);
+  background-image: none;
   color: var(--sg-dark-text);
   justify-content: space-between;
 }

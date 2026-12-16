@@ -183,6 +183,8 @@ function buildElementRequests(
       const minSide = Math.min(el.w, el.h);
       const isEllipse =
         Math.abs(el.w - el.h) <= 1 && el.border_radius_px >= minSide / 2 - 0.5 && minSide > 0;
+      // Google Slides lacks per-shape corner-radius adjustment on ROUND_RECTANGLE, so keep the
+      // >= 8px threshold (vs. >= 2px exact rectRadius in PPTX) to avoid over-rounding small boxes.
       const shapeType = isEllipse
         ? "ELLIPSE"
         : el.border_radius_px >= 8
@@ -300,6 +302,12 @@ function buildElementRequests(
         });
 
         if (el.runs && el.runs.length > 0) {
+          const joinedRuns = el.runs.map((r) => r.text).join("");
+          if (joinedRuns !== el.text) {
+            throw new Error(
+              `Text node "${el.id}" runs concatenation (${joinedRuns.length} chars) does not match text (${el.text.length} chars)`
+            );
+          }
           let cursor = 0;
           for (const run of el.runs) {
             const start = cursor;

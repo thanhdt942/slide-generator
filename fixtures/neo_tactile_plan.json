@@ -7,15 +7,6 @@
   "design_system": {
     "template": "neo-tactile",
     "palette_preset": "indigo-orange",
-    "palette": {
-      "ground": "#FAF9FC",
-      "surface": "#FFFFFF",
-      "dark_ground": "#1B144B",
-      "primary": "#383070",
-      "accent": "#EE7621",
-      "text_primary": "#1B144B",
-      "text_muted": "#554F73"
-    },
     "fonts": {
       "heading": "Montserrat",
       "body": "Montserrat",

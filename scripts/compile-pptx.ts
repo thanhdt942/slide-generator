@@ -47,7 +47,7 @@ function addNodeToSlide(
       const minSide = Math.min(el.w, el.h);
       const isEllipse =
         Math.abs(el.w - el.h) <= 1 && el.border_radius_px >= minSide / 2 - 0.5 && minSide > 0;
-      const isRounded = !isEllipse && el.border_radius_px >= 2;
+      const isRounded = !isEllipse && el.border_radius_px >= 2 && minSide > 0;
       const shapeType = isEllipse
         ? pptx.ShapeType.ellipse
         : isRounded
@@ -134,7 +134,7 @@ function addNodeToSlide(
             italic: run.italic ?? Boolean(el.italic),
             color: cleanHex(run.color ?? el.color),
           };
-          const parts = run.text.split("\n");
+          const parts = run.text.split(/\r?\n/);
           parts.forEach((part, idx) => {
             const hasBreakAfter = idx < parts.length - 1;
             if (part.length === 0 && !hasBreakAfter) return;

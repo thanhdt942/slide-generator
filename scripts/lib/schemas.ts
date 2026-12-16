@@ -38,6 +38,8 @@ export const PaletteSchema = z.object({
   semantic_danger_bg: z.string().optional(),
 });
 
+export const PaletteOverrideSchema = PaletteSchema.partial();
+
 export const DeckChromeOverrideSchema = z.object({
   brand_label: z.string().optional(),
   sections: z.array(z.string().min(1)).optional(),
@@ -58,17 +60,28 @@ export const DeckPlanSchema = z.object({
     language: z.string().default("en"),
     total_slides: z.number().int().positive(),
   }),
-  design_system: z.object({
-    template: z.string().min(1).default("clean-minimal"),
-    palette_preset: z.string().min(1).optional(),
-    palette: PaletteSchema,
-    fonts: z.object({
-      heading: z.string(),
-      body: z.string(),
-      mono: z.string().optional(),
+  design_system: z
+    .object({
+      template: z.string().min(1).default("clean-minimal"),
+      palette_preset: z.string().min(1).optional(),
+      palette: PaletteOverrideSchema.optional(),
+      fonts: z.object({
+        heading: z.string(),
+        body: z.string(),
+        mono: z.string().optional(),
+      }),
+      chrome: DeckChromeOverrideSchema.optional(),
+    })
+    .superRefine((ds, ctx) => {
+      if (!ds.palette_preset) {
+        const parsed = PaletteSchema.safeParse(ds.palette);
+        if (!parsed.success) {
+          for (const issue of parsed.error.issues) {
+            ctx.addIssue({ ...issue, path: ["palette", ...issue.path] });
+          }
+        }
+      }
     }),
-    chrome: DeckChromeOverrideSchema.optional(),
-  }),
   slides: z
     .array(
       z.object({
@@ -308,6 +321,7 @@ export const LayoutIRSchema = z.object({
 export type SlideRole = z.infer<typeof SlideRoleSchema>;
 export type CanvasPattern = z.infer<typeof CanvasPatternSchema>;
 export type Palette = z.infer<typeof PaletteSchema>;
+export type PaletteOverride = z.infer<typeof PaletteOverrideSchema>;
 export type DeckChromeOverride = z.infer<typeof DeckChromeOverrideSchema>;
 export type ImageNeed = z.infer<typeof ImageNeedSchema>;
 export type DeckPlan = z.infer<typeof DeckPlanSchema>;

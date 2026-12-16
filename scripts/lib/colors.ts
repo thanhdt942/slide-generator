@@ -140,6 +140,9 @@ export function hexToRgbFloat(hex: string): RgbFloat {
 
 /** Linearly blend two CSS/hex colors in sRGB space (`weightA` in [0, 1] for `hexA`). */
 export function mixHex(hexA: string, hexB: string, weightA: number): string {
+  if (!Number.isFinite(weightA)) {
+    throw new RangeError(`mixHex weight must be a finite number, got: ${String(weightA)}`);
+  }
   const a = cleanHex(hexA);
   const b = cleanHex(hexB);
   const w = Math.max(0, Math.min(1, weightA));

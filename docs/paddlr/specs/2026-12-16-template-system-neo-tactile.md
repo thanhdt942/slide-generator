@@ -95,7 +95,7 @@ Because `pauseOnAmbiguity` is `false` (default):
 ### In Scope
 - `scripts/lib/colors.ts`: Add pure `mixHex(hexA, hexB, weightA)`.
 - `scripts/lib/schemas.ts` & `schemas/{plan,layout-ir,template}.schema.json`:
-  - Extend `DeckPlanSchema` with optional `design_system.template` (default `"clean-minimal"`), `palette_preset`, extended palette tokens, `chrome` overrides, and slide metadata (`section`, `eyebrow`, `reveal_group`, `citation`, `takeaway`), plus slide roles `"sub_divider"` and `"interstitial"`.
+  - Extend `DeckPlanSchema` with optional `design_system.template` (default `"clean-minimal"`), `palette_preset`, `palette` (optional partial override when `palette_preset` is set; full 7 core roles required when `palette_preset` is omitted), extended palette tokens (dependent preset tints cleared and re-derived when a core role is overridden), `chrome` overrides, and slide metadata (`section`, `eyebrow`, `reveal_group`, `citation`, `takeaway`), plus slide roles `"sub_divider"` and `"interstitial"`.
   - Extend `LayoutIRSchema` with optional `SlideIR.background_image`, `ShapeNode.border_style`, `TextNode.italic`, and `TextNode.runs`.
   - Add `TemplateManifestSchema` modeling palettes, default fonts, surface grammar, chrome config, density rules, components, and layouts.
 - `scripts/lib/templates.ts` & `scripts/templates.ts`: Template discovery, validation, palette resolution, CSS generation (`:root` variables + `style.css`), `plan.json` validation (template existence, layout membership, consecutive-duplicate check respecting `reveal_group`, slide count parity), and CLI (`list`, `inspect`, `css`, `validate`).

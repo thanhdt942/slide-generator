@@ -4,11 +4,13 @@ import { fileURLToPath } from "node:url";
 import { cleanHex, mixHex } from "./colors.js";
 import {
   DeckPlanSchema,
+  PaletteSchema,
   TemplateManifestSchema,
   type CanvasPattern,
   type DeckChromeOverride,
   type DeckPlan,
   type Palette,
+  type PaletteOverride,
   type TemplateManifest,
 } from "./schemas.js";
 
@@ -155,6 +157,58 @@ export function resolvePalette(input: Palette): ResolvedPalette {
   };
 }
 
+const CORE_PALETTE_KEYS = [
+  "ground",
+  "surface",
+  "dark_ground",
+  "primary",
+  "accent",
+  "text_primary",
+  "text_muted",
+] as const;
+
+const DEPENDENT_EXTENDED_KEYS: Readonly<Record<string, ReadonlyArray<keyof Palette>>> = {
+  dark_ground: ["ink", "dark_surface", "dark_muted", "grid_dot", "border_subtle"],
+  ink: ["grid_dot", "border_subtle"],
+  ground: ["grid_dot", "border_subtle"],
+  primary: ["tint_primary"],
+  accent: ["tint_accent", "tint_accent_strong", "semantic_warn", "semantic_warn_bg"],
+  surface: ["tint_primary", "tint_accent", "tint_accent_strong"],
+};
+
+function mergePaletteWithPreset(preset: Palette, override: PaletteOverride): Palette {
+  const base: Partial<Palette> = { ...preset };
+  for (const [key, deps] of Object.entries(DEPENDENT_EXTENDED_KEYS)) {
+    const typedKey = key as keyof Palette;
+    const nextVal = override[typedKey];
+    if (nextVal === undefined) continue;
+    const prevVal = preset[typedKey];
+    const changed =
+      prevVal === undefined || normalizeHex(nextVal) !== normalizeHex(prevVal);
+    if (!changed) continue;
+    for (const dep of deps) {
+      if (override[dep] === undefined) {
+        delete base[dep];
+      }
+    }
+  }
+  return PaletteSchema.parse(mergeDefined(base, override));
+}
+
+function validatePaletteColors(palette: Partial<Palette>, label: string): void {
+  for (const [key, value] of Object.entries(palette)) {
+    if (value === undefined) continue;
+    try {
+      cleanHex(value);
+    } catch {
+      throw new Error(`Invalid color for ${label}.${key}: "${value}"`);
+    }
+  }
+}
+
+function sanitizeCssComment(value: string): string {
+  return value.replace(/\*\//g, "* /");
+}
 function mergeDefined<T extends Record<string, unknown>>(base: T, override: Partial<T>): T {
   const out: Record<string, unknown> = { ...base };
   for (const [key, value] of Object.entries(override)) {
@@ -200,13 +254,27 @@ export function loadTemplate(
       `Template directory "${templateId}" does not match manifest id "${manifest.id}"`
     );
   }
-  if (!manifest.palettes.some((p) => p.id === manifest.default_palette_id)) {
+  const paletteIds = new Set<string>();
+  for (const preset of manifest.palettes) {
+    if (paletteIds.has(preset.id)) {
+      throw new Error(`Template "${templateId}" has duplicate palette id "${preset.id}"`);
+    }
+    paletteIds.add(preset.id);
+    validatePaletteColors(preset.palette, `template "${templateId}" palette "${preset.id}"`);
+  }
+  if (!paletteIds.has(manifest.default_palette_id)) {
     throw new Error(
       `Template "${templateId}" default_palette_id "${manifest.default_palette_id}" not found in palettes`
     );
   }
 
-  const componentIds = new Set(manifest.components.map((c) => c.id));
+  const componentIds = new Set<string>();
+  for (const comp of manifest.components) {
+    if (componentIds.has(comp.id)) {
+      throw new Error(`Template "${templateId}" has duplicate component id "${comp.id}"`);
+    }
+    componentIds.add(comp.id);
+  }
   const layoutIds = new Set<string>();
   for (const layout of manifest.layouts) {
     if (layoutIds.has(layout.id)) {
@@ -231,39 +299,40 @@ export function loadTemplate(
   };
 }
 
-export function listTemplates(templatesDir: string = DEFAULT_TEMPLATES_DIR): TemplateSummary[] {
+function listTemplateIds(templatesDir: string): string[] {
   const absRoot = path.resolve(templatesDir);
   if (!fs.existsSync(absRoot)) {
     return [];
   }
-
-  const entries = fs
+  return fs
     .readdirSync(absRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
-    .sort();
+    .sort()
+    .filter((name) => fs.existsSync(path.join(absRoot, name, "template.json")));
+}
 
-  return entries
-    .filter((name) => fs.existsSync(path.join(absRoot, name, "template.json")))
-    .map((name) => {
-      const { manifest } = loadTemplate(name, absRoot);
-      return {
-        id: manifest.id,
-        name: manifest.name,
-        description: manifest.description,
-        default_palette_id: manifest.default_palette_id,
-        palettes: manifest.palettes.map((p) => ({ id: p.id, name: p.name })),
-        default_fonts: manifest.default_fonts,
-        card_style: manifest.grammar.card_style,
-        canvas_pattern: manifest.grammar.canvas_pattern,
-        header_style: manifest.chrome.header_style,
-        footer_style: manifest.chrome.footer_style,
-        title_style: manifest.chrome.title_style,
-        dark_roles: manifest.chrome.dark_roles,
-        layout_count: manifest.layouts.length,
-        component_count: manifest.components.length,
-      };
-    });
+export function listTemplates(templatesDir: string = DEFAULT_TEMPLATES_DIR): TemplateSummary[] {
+  const absRoot = path.resolve(templatesDir);
+  return listTemplateIds(absRoot).map((name) => {
+    const { manifest } = loadTemplate(name, absRoot);
+    return {
+      id: manifest.id,
+      name: manifest.name,
+      description: manifest.description,
+      default_palette_id: manifest.default_palette_id,
+      palettes: manifest.palettes.map((p) => ({ id: p.id, name: p.name })),
+      default_fonts: manifest.default_fonts,
+      card_style: manifest.grammar.card_style,
+      canvas_pattern: manifest.grammar.canvas_pattern,
+      header_style: manifest.chrome.header_style,
+      footer_style: manifest.chrome.footer_style,
+      title_style: manifest.chrome.title_style,
+      dark_roles: manifest.chrome.dark_roles,
+      layout_count: manifest.layouts.length,
+      component_count: manifest.components.length,
+    };
+  });
 }
 
 function findPalettePreset(
@@ -274,12 +343,21 @@ function findPalettePreset(
   const local = template.palettes.find((p) => p.id === presetId);
   if (local) return local.palette;
 
-  // Allow cross-template palette presets so users can pair any color theme with any layout style
-  for (const summary of listTemplates(templatesDir)) {
-    if (summary.id === template.id) continue;
-    const other = loadTemplate(summary.id, templatesDir).manifest;
-    const match = other.palettes.find((p) => p.id === presetId);
-    if (match) return match.palette;
+  // Read each sibling manifest once and skip broken unrelated templates during cross-template lookup
+  const absRoot = path.resolve(templatesDir);
+  for (const name of listTemplateIds(absRoot)) {
+    if (name === template.id) continue;
+    try {
+      const raw = JSON.parse(fs.readFileSync(path.join(absRoot, name, "template.json"), "utf-8"));
+      const parsed = TemplateManifestSchema.parse(raw);
+      const match = parsed.palettes.find((p) => p.id === presetId);
+      if (match) {
+        validatePaletteColors(match.palette, `template "${name}" palette "${presetId}"`);
+        return match.palette;
+      }
+    } catch {
+      continue;
+    }
   }
 
   const available = template.palettes.map((p) => p.id).join(", ");
@@ -317,7 +395,7 @@ function buildPatternCss(pattern: CanvasPattern): { image: string; size: string 
 export interface RenderTemplateCssOptions {
   templateId: string;
   palettePresetId?: string;
-  paletteOverride?: Palette;
+  paletteOverride?: PaletteOverride;
   fonts?: { heading: string; body: string; mono?: string };
   chromeOverride?: DeckChromeOverride;
   templatesDir?: string;
@@ -329,12 +407,12 @@ export function renderTemplateCss(options: RenderTemplateCssOptions): string {
   const { manifest } = loaded;
 
   let effectivePaletteInput: Palette;
-  if (options.paletteOverride) {
+  if (options.paletteOverride && Object.keys(options.paletteOverride).length > 0) {
     if (options.palettePresetId) {
       const preset = findPalettePreset(manifest, options.palettePresetId, templatesDir);
-      effectivePaletteInput = mergeDefined(preset, options.paletteOverride);
+      effectivePaletteInput = mergePaletteWithPreset(preset, options.paletteOverride);
     } else {
-      effectivePaletteInput = options.paletteOverride;
+      effectivePaletteInput = PaletteSchema.parse(options.paletteOverride);
     }
   } else {
     const presetId = options.palettePresetId ?? manifest.default_palette_id;
@@ -349,7 +427,7 @@ export function renderTemplateCss(options: RenderTemplateCssOptions): string {
   const patternCss = buildPatternCss(pattern);
 
   const tokenLines = [
-    `/* Template: ${manifest.id} (${manifest.name}) */`,
+    `/* Template: ${sanitizeCssComment(manifest.id)} (${sanitizeCssComment(manifest.name)}) */`,
     `:root {`,
     `  --sg-ground: ${palette.ground};`,
     `  --sg-surface: ${palette.surface};`,
@@ -434,15 +512,52 @@ export function validatePlanAgainstTemplate(
     });
   }
 
+  let resolvedPreset: Palette | undefined;
   if (plan.design_system.palette_preset) {
     try {
-      findPalettePreset(manifest, plan.design_system.palette_preset, templatesDir);
+      resolvedPreset = findPalettePreset(manifest, plan.design_system.palette_preset, templatesDir);
     } catch (err) {
       errors.push({
         severity: "error",
         code: "UNKNOWN_PALETTE_PRESET",
         message: err instanceof Error ? err.message : String(err),
       });
+    }
+  }
+
+  let paletteColorsValid = true;
+  if (plan.design_system.palette) {
+    for (const [key, value] of Object.entries(plan.design_system.palette)) {
+      if (value === undefined) continue;
+      try {
+        cleanHex(value);
+      } catch {
+        paletteColorsValid = false;
+        errors.push({
+          severity: "error",
+          code: "INVALID_COLOR",
+          message: `design_system.palette.${key} has invalid color "${value}"`,
+        });
+      }
+    }
+
+    if (resolvedPreset && paletteColorsValid) {
+      const allCoreSet = CORE_PALETTE_KEYS.every(
+        (k) => plan.design_system.palette?.[k] !== undefined
+      );
+      if (allCoreSet) {
+        const anyDiff = CORE_PALETTE_KEYS.some(
+          (k) =>
+            normalizeHex(plan.design_system.palette![k]!) !== normalizeHex(resolvedPreset![k])
+        );
+        if (anyDiff) {
+          warnings.push({
+            severity: "warning",
+            code: "PALETTE_OVERRIDES_ALL_CORE_ROLES",
+            message: `design_system.palette overrides all 7 core roles while palette_preset "${plan.design_system.palette_preset}" is set; omit palette_preset or drop unchanged core roles to swap presets cleanly`,
+          });
+        }
+      }
     }
   }
 
@@ -482,16 +597,23 @@ export function validatePlanAgainstTemplate(
     if (i > 0) {
       const prev = plan.slides[i - 1];
       if (prev.layout_type === slide.layout_type) {
-        const allowedReveal =
+        const hasMatchingRevealGroup =
           manifest.density.allow_consecutive_layout_for_reveal &&
           Boolean(slide.reveal_group) &&
           slide.reveal_group === prev.reveal_group;
-        if (!allowedReveal) {
+        if (!hasMatchingRevealGroup) {
           errors.push({
             severity: "error",
             slide_index: slide.index,
             code: "CONSECUTIVE_DUPLICATE_LAYOUT",
             message: `Slide ${slide.index} repeats layout_type "${slide.layout_type}" immediately after slide ${prev.index}`,
+          });
+        } else if (layout && !layout.progressive_reveal) {
+          errors.push({
+            severity: "error",
+            slide_index: slide.index,
+            code: "LAYOUT_NOT_PROGRESSIVE_REVEAL",
+            message: `Slide ${slide.index} repeats layout_type "${slide.layout_type}" with reveal_group "${slide.reveal_group}", but that layout does not enable progressive_reveal`,
           });
         }
       }

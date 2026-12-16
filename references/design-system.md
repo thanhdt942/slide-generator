@@ -24,7 +24,7 @@ npx tsx scripts/templates.ts list
 
 ## 2. Role-Based Color Palette
 
-Every deck specifies **7 required core roles** in `design_system.palette` (preserving compatibility across all templates):
+Every deck specifies **7 core roles** in `design_system.palette` whenever `design_system.palette_preset` is omitted (preserving compatibility across all templates). When `palette_preset` is set, `palette` is optional and may contain only partial overrides; changing any core role automatically clears and re-derives its dependent extended roles unless overridden explicitly:
 
 | Role (`palette.*`) | Usage Rule |
 |---|---|

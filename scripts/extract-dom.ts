@@ -150,7 +150,7 @@ function normalizeTextRuns(
     const runItalic = Boolean(run.italic);
 
     const diffColor = runColor !== base.color;
-    const diffWeight = runWeight >= 600 !== base.font_weight >= 600 || runWeight !== base.font_weight;
+    const diffWeight = runWeight !== base.font_weight;
     const diffItalic = runItalic !== base.italic;
     const diffFont = runFont !== base.font_family;
 
@@ -554,8 +554,8 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
   }
 
   function canCollapseAsTextLeaf(el) {
-    const childElements = Array.from(el.children);
-    if (childElements.length === 0) return true;
+    // Check flex/grid before childElements.length === 0 so bare text inside flex-centered
+    // badges, pills, and divider tiles falls through to Range.getBoundingClientRect().
     const parentDisplay = window.getComputedStyle(el).display;
     if (
       parentDisplay === "flex" ||
@@ -565,6 +565,8 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
     ) {
       return false;
     }
+    const childElements = Array.from(el.children);
+    if (childElements.length === 0) return true;
     for (const child of childElements) {
       if (child.getAttribute("data-raster-src")) return false;
       if (!INLINE_TEXT_TAGS.has(child.tagName)) return false;
@@ -728,6 +730,25 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
       });
     }
 
+    function emitHardShadows(style, x, y, w, h, borderRadiusPx) {
+      const shadows = parseHardBoxShadows(style.boxShadow, style.color);
+      // Emit shadows back-to-front so CSS first shadow sits closest behind the element
+      for (let i = shadows.length - 1; i >= 0; i--) {
+        const sh = shadows[i];
+        elements.push({
+          type: "shape",
+          x: x + sh.dx - sh.spread,
+          y: y + sh.dy - sh.spread,
+          w: Math.max(1, w + sh.spread * 2),
+          h: Math.max(1, h + sh.spread * 2),
+          fill_color: sh.color,
+          border_color: null,
+          border_width_px: 0,
+          border_radius_px: borderRadiusPx > 0 ? Math.max(0, borderRadiusPx + sh.spread) : 0,
+        });
+      }
+    }
+
     function walk(el) {
       if (SKIP_TAGS.has(el.tagName)) return;
 
@@ -832,24 +853,10 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
       // Priority 3: IMG
       if (el.tagName === "IMG") {
         if (!isHiddenSelf) {
-          const borderRadiusPx = parseBorderRadiusPx(style.borderTopLeftRadius, w, h);
-          const shadows = parseHardBoxShadows(style.boxShadow, style.color);
-          for (let i = shadows.length - 1; i >= 0; i--) {
-            const sh = shadows[i];
-            elements.push({
-              type: "shape",
-              x: x + sh.dx - sh.spread,
-              y: y + sh.dy - sh.spread,
-              w: Math.max(1, w + sh.spread * 2),
-              h: Math.max(1, h + sh.spread * 2),
-              fill_color: sh.color,
-              border_color: null,
-              border_width_px: 0,
-              border_radius_px: borderRadiusPx > 0 ? Math.max(0, borderRadiusPx + sh.spread) : 0,
-            });
-          }
           const src = el.currentSrc || el.src;
           if (src) {
+            const borderRadiusPx = parseBorderRadiusPx(style.borderTopLeftRadius, w, h);
+            emitHardShadows(style, x, y, w, h, borderRadiusPx);
             elements.push({
               type: "image",
               x,
@@ -869,23 +876,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
         const hasFill = isVisibleColor(style.backgroundColor);
         const visibleBorders = getBorderSides(style);
         const borderRadiusPx = parseBorderRadiusPx(style.borderTopLeftRadius, w, h);
-        const shadows = parseHardBoxShadows(style.boxShadow, style.color);
-
-        // Emit shadows back-to-front so CSS first shadow sits closest behind the element
-        for (let i = shadows.length - 1; i >= 0; i--) {
-          const sh = shadows[i];
-          elements.push({
-            type: "shape",
-            x: x + sh.dx - sh.spread,
-            y: y + sh.dy - sh.spread,
-            w: Math.max(1, w + sh.spread * 2),
-            h: Math.max(1, h + sh.spread * 2),
-            fill_color: sh.color,
-            border_color: null,
-            border_width_px: 0,
-            border_radius_px: borderRadiusPx > 0 ? Math.max(0, borderRadiusPx + sh.spread) : 0,
-          });
-        }
+        emitHardShadows(style, x, y, w, h, borderRadiusPx);
 
         if (visibleBorders.length >= 1 && visibleBorders.length < 4) {
           // Partial borders (1-3 sides): emit fill shape + explicit thin edge bars so non-bordered sides stay clean
@@ -1032,113 +1023,129 @@ export async function extractDom(options: ExtractDomOptions): Promise<LayoutIR> 
   return withSlidesPage(options.htmlPath, async (page) => {
     await page.addStyleTag({ content: HELPER_STYLE_CSS });
 
-    try {
-      // Step 0: Rasterize unique .slide-container background-image patterns (e.g. dot grids) once each
-      const bgCaptures = (await page.evaluate(BROWSER_MARK_BACKGROUNDS_SCRIPT)) as Array<{
-        sigId: string;
-        captureKey: string;
-        fileName: string;
-      }>;
+    // Step 0: Rasterize unique .slide-container background-image patterns (e.g. dot grids) once each
+    const bgCaptures = (await page.evaluate(BROWSER_MARK_BACKGROUNDS_SCRIPT)) as Array<{
+      sigId: string;
+      captureKey: string;
+      fileName: string;
+    }>;
 
-      const sigToPath: Record<string, string> = {};
-      for (const cap of bgCaptures) {
-        const absPngPath = path.join(absRasterDir, cap.fileName);
-        const slideLoc = page.locator(`[data-extract-bg-capture-key="${cap.captureKey}"]`);
-        await slideLoc.evaluate((el) => el.setAttribute("data-extract-bg-capture", "true"));
-        try {
-          await slideLoc.screenshot({ path: absPngPath });
-        } finally {
-          await slideLoc.evaluate((el) => {
-            el.removeAttribute("data-extract-bg-capture");
-            el.removeAttribute("data-extract-bg-capture-key");
-          });
-        }
-        sigToPath[cap.sigId] = absPngPath;
-      }
-
-      if (bgCaptures.length > 0) {
-        await page.evaluate((map: Record<string, string>) => {
-          for (const slideEl of Array.from(document.querySelectorAll("[data-extract-bg-sig]"))) {
-            const sig = slideEl.getAttribute("data-extract-bg-sig");
-            if (sig && map[sig]) {
-              slideEl.setAttribute("data-extract-bg-src", map[sig]);
-            }
-            slideEl.removeAttribute("data-extract-bg-sig");
-          }
-        }, sigToPath);
-      }
-
-      // Step 1: Identify and rasterize top-level <svg> and [data-rasterize="true"] nodes in isolation
-      // so overlapping HTML labels are never baked into raster PNGs.
-      const rasterTargets = (await page.evaluate(BROWSER_MARK_RASTERS_SCRIPT)) as Array<{
-        key: string;
-        fileName: string;
-      }>;
-
-      for (const target of rasterTargets) {
-        const absPngPath = path.join(absRasterDir, target.fileName);
-        const loc = page.locator(`[data-extract-raster-key="${target.key}"]`);
-        const savedInlineColor = await loc.evaluate((el) => {
-          const prevColor = el instanceof HTMLElement || el instanceof SVGElement ? el.style.color : "";
-          const computedColor = window.getComputedStyle(el).color;
-          if ((el instanceof HTMLElement || el instanceof SVGElement) && !prevColor) {
-            el.style.color = computedColor;
-          }
-          el.setAttribute("data-extract-target", "true");
-          const slideEl = el.closest(".slide-container");
-          if (slideEl) {
-            slideEl.setAttribute("data-extract-isolating", "true");
-            let curr = el.parentElement;
-            while (curr && curr !== slideEl) {
-              curr.setAttribute("data-extract-keep", "true");
-              curr = curr.parentElement;
-            }
-          }
-          document.documentElement.setAttribute("data-extract-isolating-page", "true");
-          return prevColor;
-        });
-
-        try {
-          await loc.screenshot({ path: absPngPath, omitBackground: true });
-        } finally {
-          await loc.evaluate((el, prevColor: string) => {
-            if (el instanceof HTMLElement || el instanceof SVGElement) {
-              el.style.color = prevColor;
-            }
-            el.removeAttribute("data-extract-target");
-            const slideEl = el.closest(".slide-container");
-            if (slideEl) {
-              slideEl.removeAttribute("data-extract-isolating");
-              for (const kept of Array.from(slideEl.querySelectorAll("[data-extract-keep]"))) {
-                kept.removeAttribute("data-extract-keep");
+    const sigToPath: Record<string, string> = {};
+    for (const cap of bgCaptures) {
+      const absPngPath = path.join(absRasterDir, cap.fileName);
+      const slideLoc = page.locator(`[data-extract-bg-capture-key="${cap.captureKey}"]`);
+      await slideLoc.evaluate((el) => el.setAttribute("data-extract-bg-capture", "true"));
+      try {
+        await slideLoc.screenshot({ path: absPngPath });
+      } finally {
+        if (!page.isClosed()) {
+          try {
+            await page.evaluate((key: string) => {
+              const el = document.querySelector(`[data-extract-bg-capture-key="${key}"]`);
+              if (el) {
+                el.removeAttribute("data-extract-bg-capture");
+                el.removeAttribute("data-extract-bg-capture-key");
               }
-            }
-            document.documentElement.removeAttribute("data-extract-isolating-page");
-          }, savedInlineColor);
+            }, cap.captureKey);
+          } catch {
+            // Preserve the primary screenshot error
+          }
         }
+      }
+      sigToPath[cap.sigId] = absPngPath;
+    }
 
-        await loc.evaluate((el, rasterSrc: string) => {
-          el.setAttribute("data-raster-src", rasterSrc);
-          el.removeAttribute("data-extract-raster-key");
-        }, absPngPath);
+    if (bgCaptures.length > 0) {
+      await page.evaluate((map: Record<string, string>) => {
+        for (const slideEl of Array.from(document.querySelectorAll("[data-extract-bg-sig]"))) {
+          const sig = slideEl.getAttribute("data-extract-bg-sig");
+          if (sig && map[sig]) {
+            slideEl.setAttribute("data-extract-bg-src", map[sig]);
+          }
+          slideEl.removeAttribute("data-extract-bg-sig");
+        }
+      }, sigToPath);
+    }
+
+    // Step 1: Identify and rasterize top-level <svg> and [data-rasterize="true"] nodes in isolation
+    // so overlapping HTML labels are never baked into raster PNGs.
+    const rasterTargets = (await page.evaluate(BROWSER_MARK_RASTERS_SCRIPT)) as Array<{
+      key: string;
+      fileName: string;
+    }>;
+
+    for (const target of rasterTargets) {
+      const absPngPath = path.join(absRasterDir, target.fileName);
+      const loc = page.locator(`[data-extract-raster-key="${target.key}"]`);
+      const savedInlineColor = await loc.evaluate((el) => {
+        const isStylable = el instanceof HTMLElement || el instanceof SVGElement;
+        const prevColor = isStylable ? el.style.color : "";
+        const normalizedPrev = prevColor.trim().toLowerCase();
+        const needsFreeze =
+          normalizedPrev === "" ||
+          normalizedPrev === "inherit" ||
+          normalizedPrev === "currentcolor" ||
+          normalizedPrev === "unset" ||
+          normalizedPrev === "revert";
+        if (isStylable && needsFreeze) {
+          el.style.color = window.getComputedStyle(el).color;
+        }
+        el.setAttribute("data-extract-target", "true");
+        const slideEl = el.closest(".slide-container");
+        if (slideEl) {
+          slideEl.setAttribute("data-extract-isolating", "true");
+          let curr = el.parentElement;
+          while (curr && curr !== slideEl) {
+            curr.setAttribute("data-extract-keep", "true");
+            curr = curr.parentElement;
+          }
+        }
+        document.documentElement.setAttribute("data-extract-isolating-page", "true");
+        return prevColor;
+      });
+
+      try {
+        await loc.screenshot({ path: absPngPath, omitBackground: true });
+      } finally {
+        if (!page.isClosed()) {
+          try {
+            await page.evaluate(
+              ({ key, prevColor }: { key: string; prevColor: string }) => {
+                const el = document.querySelector(`[data-extract-raster-key="${key}"]`);
+                if (el) {
+                  if (el instanceof HTMLElement || el instanceof SVGElement) {
+                    el.style.color = prevColor;
+                  }
+                  el.removeAttribute("data-extract-target");
+                  const slideEl = el.closest(".slide-container");
+                  if (slideEl) {
+                    slideEl.removeAttribute("data-extract-isolating");
+                    for (const kept of Array.from(slideEl.querySelectorAll("[data-extract-keep]"))) {
+                      kept.removeAttribute("data-extract-keep");
+                    }
+                  }
+                }
+                document.documentElement.removeAttribute("data-extract-isolating-page");
+              },
+              { key: target.key, prevColor: savedInlineColor }
+            );
+          } catch {
+            // Preserve the primary screenshot error
+          }
+        }
       }
 
-      // Step 2 & 3: Traverse DOM in paint order and classify nodes
-      const rawSlides = (await page.evaluate(BROWSER_EXTRACT_SCRIPT)) as RawSlide[];
-      const layoutIr = convertRawSlidesToIR(rawSlides);
-      fs.writeFileSync(absOutPath, `${JSON.stringify(layoutIr, null, 2)}\n`, "utf-8");
-      return layoutIr;
-    } finally {
-      await page.evaluate(() => {
-        document.documentElement.removeAttribute("data-extract-isolating-page");
-        for (const el of Array.from(document.querySelectorAll("[data-extract-bg-capture],[data-extract-isolating],[data-extract-keep],[data-extract-target]"))) {
-          el.removeAttribute("data-extract-bg-capture");
-          el.removeAttribute("data-extract-isolating");
-          el.removeAttribute("data-extract-keep");
-          el.removeAttribute("data-extract-target");
-        }
-      });
+      await loc.evaluate((el, rasterSrc: string) => {
+        el.setAttribute("data-raster-src", rasterSrc);
+        el.removeAttribute("data-extract-raster-key");
+      }, absPngPath);
     }
+
+    // Step 2 & 3: Traverse DOM in paint order and classify nodes
+    const rawSlides = (await page.evaluate(BROWSER_EXTRACT_SCRIPT)) as RawSlide[];
+    const layoutIr = convertRawSlidesToIR(rawSlides);
+    fs.writeFileSync(absOutPath, `${JSON.stringify(layoutIr, null, 2)}\n`, "utf-8");
+    return layoutIr;
   });
 }
 

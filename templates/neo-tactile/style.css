@@ -235,28 +235,6 @@ body {
   box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-ink);
 }
 
-.nt-card--shadow-ink {
-  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-ink);
-}
-
-.nt-card--shadow-accent {
-  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-accent);
-}
-
-.nt-card--shadow-cream {
-  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-tint-accent);
-}
-
-.nt-card--shadow-danger {
-  border-color: var(--sg-danger);
-  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-danger);
-}
-
-.nt-card--shadow-ok {
-  border-color: var(--sg-ok);
-  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-ok);
-}
-
 .nt-card--tint {
   background-color: var(--sg-tint-primary);
 }
@@ -289,6 +267,29 @@ body {
   border: 1.5px solid var(--sg-dark-text);
   color: var(--sg-dark-text);
   box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-accent);
+}
+
+/* Placed after dark/tint card variants so explicit shadow modifiers always override defaults */
+.nt-card--shadow-ink {
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-ink);
+}
+
+.nt-card--shadow-accent {
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-accent);
+}
+
+.nt-card--shadow-cream {
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-tint-accent);
+}
+
+.nt-card--shadow-danger {
+  border-color: var(--sg-danger);
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-danger);
+}
+
+.nt-card--shadow-ok {
+  border-color: var(--sg-ok);
+  box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 0 0 var(--sg-ok);
 }
 
 .nt-card--headered {

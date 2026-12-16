@@ -53,7 +53,7 @@ npx playwright install chromium
 
 ### 2. Install as a Workspace Agent Skill
 
-Copy the runtime skill bundle (`SKILL.md`, `references/`, `schemas/`, `scripts/`) into `.agents/skills/slide-generator` (or a custom directory) and install bundled fonts from `assets/fonts/` into the user's system font directory:
+Copy the runtime skill bundle (`SKILL.md`, `references/`, `schemas/`, `templates/`, `scripts/`) into `.agents/skills/slide-generator` (or a custom directory) and install bundled fonts from `assets/fonts/` into the user's system font directory:
 
 ```bash
 npm run install:skill
@@ -109,7 +109,7 @@ npx tsx scripts/compile-pptx.ts --ir workspace/smoke/layout_ir.json --out worksp
 ## Design System, Templates & Schemas
 
 - **Pluggable Templates (Layout + Visual Grammar):** Structural templates live in `templates/<id>/` (`template.json`, `style.css`, `GUIDE.md`) and vary independently from color palettes. Shipped templates: `clean-minimal` (flat hairline corporate style, 10 layouts) and `neo-tactile` (dot-grid canvas, crisp borders, hard offset shadows, pill chrome, segmented progress pills, takeaway banners, 27 layouts). See [templates/README.md](templates/README.md) and [references/design-system.md](references/design-system.md).
-- **Role-Based Palettes:** 7 required core tokens (`ground`, `surface`, `dark_ground`, `primary`, `accent`, `text_primary`, `text_muted`) plus optional extended tint/ink/semantic tokens derived automatically via `mixHex()` when omitted. Six cross-template presets are bundled (`modern-tech-blue`, `executive-teal-slate`, `strategic-indigo`, `indigo-orange`, `forest-amber`, `charcoal-coral`).
+- **Role-Based Palettes:** 7 core tokens (`ground`, `surface`, `dark_ground`, `primary`, `accent`, `text_primary`, `text_muted`) — required when `palette_preset` is omitted, or optionally overridden partially when paired with a preset — plus optional extended tint/ink/semantic tokens derived automatically via `mixHex()` when omitted. Six cross-template presets are bundled (`modern-tech-blue`, `executive-teal-slate`, `strategic-indigo`, `indigo-orange`, `forest-amber`, `charcoal-coral`).
 - **Curated Multilingual Typography:** 9 Google Fonts (`Inter`, `Be Vietnam Pro`, `Montserrat`, `Manrope`, `Plus Jakarta Sans`, `Roboto`, `Merriweather`, `Poppins`, `JetBrains Mono`) with English defaults and Vietnamese diacritic support (8 of 9 fonts; `Poppins` is Latin-only).
 - **Strict Contracts:** Authoritative runtime Zod validators in [scripts/lib/schemas.ts](scripts/lib/schemas.ts) paired with Draft 2020-12 JSON Schemas in `schemas/` (`template`, `plan`, `assets`, `qa-report`, `layout-ir`). See [references/schemas.md](references/schemas.md).
 
@@ -123,11 +123,11 @@ slide-generator/
 ├── assets/                   # Visual branding assets (SVG logo)
 ├── templates/                # Pluggable structural templates (clean-minimal, neo-tactile)
 ├── references/               # Progressive-disclosure guides (design system, HTML/CSS rules, schemas)
-├── schemas/                  # Draft 2020-12 JSON Schemas for all 4 pipeline contracts
-├── scripts/                  # MCP-ready TypeScript CLI scripts & shared libraries
-│   ├── lib/                  # Zod schemas, color math, CLI flags, Playwright browser helper
+├── schemas/                  # Draft 2020-12 JSON Schemas for all 5 pipeline contracts
+├── scripts/                  # MCP-ready TypeScript CLI scripts & shared libraries (incl. templates.ts)
+│   ├── lib/                  # Zod schemas, template loader, color math, CLI flags, Playwright helper
 │   └── __tests__/            # Automated unit & end-to-end OOXML pipeline test suite
-├── fixtures/                 # Sample 3-slide deck, overflow regression deck, and sample plan
+├── fixtures/                 # Sample clean-minimal and 14-slide neo-tactile fixtures + overflow deck
 └── docs/paddlr/              # Persistent specifications and implementation plans
 ```
 
