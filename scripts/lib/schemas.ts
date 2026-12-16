@@ -111,7 +111,7 @@ export const PalettePresetSchema = z.object({
 
 export const SurfaceGrammarSchema = z.object({
   canvas_pattern: CanvasPatternSchema,
-  card_style: z.enum(["flat_hairline", "hard_offset", "borderless_rule"]),
+  card_style: z.enum(["flat_hairline", "hard_offset", "borderless_rule", "tonal_block"]),
   border_width_px: z.number().nonnegative(),
   shadow_offset_px: z.object({
     x: z.number(),
@@ -131,7 +131,13 @@ export const ChromeConfigSchema = z.object({
   footer_style: z.enum(["none", "segmented_progress_pills", "minimal_counter"]),
   brand_slot: z.enum(["none", "top_right", "bottom_left"]),
   dark_roles: z.array(SlideRoleSchema).min(1),
-  decorative_motif: z.enum(["accent_rule", "geometric_circles_and_dots", "highlighter_tape", "none"]),
+  decorative_motif: z.enum([
+    "accent_rule",
+    "geometric_circles_and_dots",
+    "highlighter_tape",
+    "radial_gauge",
+    "none",
+  ]),
   sub_section_nav: z.enum(["none", "top_pill_tabs"]),
   takeaway_banner: z.enum(["none", "bottom_full_width"]),
 });
@@ -293,21 +299,56 @@ export const TableCellSchema = z.object({
   text_color: z.string(),
   font_size_px: z.number(),
   bold: z.boolean(),
+  font_family: z.string().min(1).optional(),
 });
 
-export const TableNodeSchema = BaseNodeSchema.extend({
+const TableNodeObjectSchema = BaseNodeSchema.extend({
   type: z.literal("table"),
   rows: z.number().int().positive(),
   cols: z.number().int().positive(),
   cells: z.array(TableCellSchema),
+  col_widths_px: z.array(z.number().finite().positive()).optional(),
+  row_heights_px: z.array(z.number().finite().positive()).optional(),
+  border_color: z.string().nullable().optional(),
+  border_width_px: z.number().finite().nonnegative().optional(),
+  cell_padding_x_px: z.number().finite().nonnegative().optional(),
+  cell_padding_y_px: z.number().finite().nonnegative().optional(),
 });
 
-export const LayoutNodeSchema = z.discriminatedUnion("type", [
-  ShapeNodeSchema,
-  TextNodeSchema,
-  ImageNodeSchema,
-  TableNodeSchema,
-]);
+function refineTableDimensions(
+  node: z.infer<typeof TableNodeObjectSchema>,
+  ctx: z.RefinementCtx
+): void {
+  if (node.col_widths_px && node.col_widths_px.length !== node.cols) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["col_widths_px"],
+      message: `col_widths_px length (${node.col_widths_px.length}) must match cols (${node.cols})`,
+    });
+  }
+  if (node.row_heights_px && node.row_heights_px.length !== node.rows) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["row_heights_px"],
+      message: `row_heights_px length (${node.row_heights_px.length}) must match rows (${node.rows})`,
+    });
+  }
+}
+
+export const TableNodeSchema = TableNodeObjectSchema.superRefine(refineTableDimensions);
+
+export const LayoutNodeSchema = z
+  .discriminatedUnion("type", [
+    ShapeNodeSchema,
+    TextNodeSchema,
+    ImageNodeSchema,
+    TableNodeObjectSchema,
+  ])
+  .superRefine((node, ctx) => {
+    if (node.type === "table") {
+      refineTableDimensions(node, ctx);
+    }
+  });
 
 export const SlideIRSchema = z.object({
   index: z.number().int().positive(),

@@ -16,7 +16,7 @@ import {
 } from "../lib/colors.js";
 import { computeBufferedTextRect, normalizeRotationDeg } from "../lib/geometry.js";
 import { CliUsageError, getFlag, requireFlag } from "../lib/cli.js";
-import { DeckPlanSchema, LayoutIRSchema, type LayoutIR } from "../lib/schemas.js";
+import { DeckPlanSchema, LayoutIRSchema, TableNodeSchema, type LayoutIR } from "../lib/schemas.js";
 import { fetchAssets, fetchAssetsForPlan } from "../fetch-assets.js";
 import { installSkill } from "../install-skill.js";
 import {
@@ -1721,6 +1721,190 @@ test("field-notes 11-slide showcase passes validation, CSS parity, QA, monochrom
     assert.ok(slide3Xml.includes('<a:highlight><a:srgbClr val="D8FF3E"/></a:highlight>'));
     const slide11Xml = zipEntries.get("ppt/slides/slide11.xml")!.toString("utf-8");
     assert.ok(slide11Xml.includes('rot="-240000"'), "Slide 11 stamp must emit -4 deg (rot=-240000)");
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("table fidelity: borderless & bordered tables preserve col widths, row heights, borders, fonts, and padding in IR, PPTX & GSlides", async () => {
+  const baseTable = {
+    id: "t1",
+    type: "table" as const,
+    z_index: 1,
+    x: 0,
+    y: 0,
+    w: 600,
+    h: 140,
+    rows: 2,
+    cols: 2,
+    cells: [
+      { row: 0, col: 0, text: "A", fill_color: "#0E1626", text_color: "#F8FAFC", font_size_px: 16, bold: true },
+      { row: 1, col: 0, text: "B", fill_color: "#F4F6FA", text_color: "#0E1626", font_size_px: 16, bold: false },
+    ],
+  };
+  assert.throws(() => TableNodeSchema.parse({ ...baseTable, col_widths_px: [600] }));
+  assert.throws(() => TableNodeSchema.parse({ ...baseTable, row_heights_px: [50, 50, 40] }));
+  assert.throws(() => TableNodeSchema.parse({ ...baseTable, col_widths_px: [0, 600] }));
+  assert.throws(() =>
+    LayoutIRSchema.parse({
+      canvas: { width_px: 1280, height_px: 720 },
+      slides: [{ index: 1, background_color: "#FFFFFF", elements: [{ ...baseTable, col_widths_px: [200] }] }],
+    })
+  );
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-table-"));
+  try {
+    const htmlPath = path.join(tmpRoot, "tables.html");
+    const irPath = path.join(tmpRoot, "ir.json");
+    const rasterDir = path.join(tmpRoot, "raster");
+    const pptxPath = path.join(tmpRoot, "tables.pptx");
+    const legacyPptxPath = path.join(tmpRoot, "legacy.pptx");
+
+    fs.writeFileSync(
+      htmlPath,
+      `<!DOCTYPE html><html><head><style>
+        body { margin: 0; font-family: "Be Vietnam Pro", Arial, sans-serif; }
+        .slide-container { width: 1280px; height: 720px; position: relative; overflow: hidden; box-sizing: border-box; padding: 48px 64px; background: #F4F6FA; }
+        .zebra { width: 1000px; table-layout: fixed; border-collapse: collapse; border: none; font-family: "Be Vietnam Pro", Arial, sans-serif; }
+        .zebra th, .zebra td { border: none; padding: 16px 24px; text-align: left; font-size: 18px; }
+        .zebra thead tr { height: 56px; background: #0E1626; color: #F8FAFC; }
+        .zebra tbody tr { height: 88px; }
+        .zebra tbody tr:nth-child(odd) { background: #F4F6FA; }
+        .zebra tbody tr:nth-child(even) { background: #DFE8F6; }
+        .ruled { width: 600px; table-layout: fixed; border-collapse: collapse; }
+        .ruled th { background: #1E3A63; color: #FFFFFF; padding: 12px 16px; }
+        .ruled td { background: #FFFFFF; color: #0E1626; padding: 12px 16px; border-bottom: 2px solid #94A3B8; }
+      </style></head><body>
+        <section class="slide-container" data-slide-index="1">
+          <table class="zebra">
+            <colgroup><col style="width: 200px;"><col style="width: 300px;"><col style="width: 500px;"></colgroup>
+            <thead><tr><th>Owner</th><th>Deliverable</th><th>Acceptance check</th></tr></thead>
+            <tbody>
+              <tr><td>Ops</td><td>Runbook</td><td>Verify cold start recovery</td></tr>
+              <tr><td>Field</td><td>Checklist</td><td>Complete shift handoff</td></tr>
+            </tbody>
+          </table>
+        </section>
+        <section class="slide-container" data-slide-index="2">
+          <table class="ruled">
+            <colgroup><col style="width: 200px;"><col style="width: 400px;"></colgroup>
+            <thead><tr><th>Key</th><th>Detail</th></tr></thead>
+            <tbody><tr><td>SLA</td><td>99.9% monthly uptime</td></tr></tbody>
+          </table>
+        </section>
+      </body></html>`,
+      "utf-8"
+    );
+
+    const ir = await extractDom({ htmlPath, outPath: irPath, rasterDir });
+    const t1 = ir.slides[0].elements.find((e): e is Extract<typeof e, { type: "table" }> => e.type === "table");
+    const t2 = ir.slides[1].elements.find((e): e is Extract<typeof e, { type: "table" }> => e.type === "table");
+    assert.ok(t1 && t2);
+
+    assert.equal(t1.border_color, null);
+    assert.equal(t1.border_width_px, 0);
+    assert.equal(t1.col_widths_px?.length, 3);
+    assert.ok(Math.abs(t1.col_widths_px![0] - 200) <= 2);
+    assert.ok(Math.abs(t1.col_widths_px![1] - 300) <= 2);
+    assert.ok(Math.abs(t1.col_widths_px![2] - 500) <= 2);
+    assert.equal(t1.row_heights_px?.length, 3);
+    assert.ok(Math.abs(t1.row_heights_px![0] - 56) <= 3);
+    assert.ok(Math.abs(t1.row_heights_px![1] - 88) <= 3);
+    assert.equal(t1.cell_padding_x_px, 24);
+    assert.equal(t1.cell_padding_y_px, 16);
+    assert.equal(t1.cells[0].font_family, "Be Vietnam Pro");
+
+    assert.equal(t2.border_color, "#94A3B8");
+    assert.equal(t2.border_width_px, 2);
+    assert.ok(t2.col_widths_px && Math.abs(t2.col_widths_px[0] - 200) <= 2);
+
+    await compilePptx({ irPath, outPath: pptxPath });
+    const zipEntries = readZipEntries(fs.readFileSync(pptxPath));
+    const s1Xml = zipEntries.get("ppt/slides/slide1.xml")!.toString("utf-8");
+    const s1Cols = Array.from(s1Xml.matchAll(/<a:gridCol w="(\d+)"/g)).map((m) => Number.parseInt(m[1], 10));
+    assert.equal(s1Cols.length, 3);
+    assert.equal(s1Cols.reduce((a, b) => a + b, 0), 1000 * 9525);
+    assert.ok(s1Cols[0] < s1Cols[1] && s1Cols[1] < s1Cols[2]);
+    assert.ok(Math.abs(s1Cols[0] - 200 * 9525) <= 9525);
+    const s1Rows = Array.from(s1Xml.matchAll(/<a:tr h="(\d+)"/g)).map((m) => Number.parseInt(m[1], 10));
+    assert.equal(s1Rows.length, 3);
+    assert.ok(s1Rows[0] < s1Rows[1]);
+    assert.match(s1Xml, /<a:lnL[^>]*><a:noFill\/><\/a:lnL>/);
+    assert.equal(s1Xml.includes("CBD5E1"), false, "Borderless table must not emit legacy CBD5E1 border");
+    assert.ok(s1Xml.includes('typeface="Be Vietnam Pro"'));
+    assert.ok(s1Xml.includes('marL="228600"'), "24px padding should map to 18pt (228600 EMU)");
+
+    const s2Xml = zipEntries.get("ppt/slides/slide2.xml")!.toString("utf-8");
+    const s2Cols = Array.from(s2Xml.matchAll(/<a:gridCol w="(\d+)"/g)).map((m) => Number.parseInt(m[1], 10));
+    assert.equal(s2Cols.reduce((a, b) => a + b, 0), 600 * 9525);
+    assert.ok(s2Xml.includes("94A3B8"), "Bordered table must emit extracted border color");
+
+    // Legacy table omitting optional border/width fields preserves 0.5pt #CBD5E1 fallback
+    await compilePptxFromIR(
+      { canvas: { width_px: 1280, height_px: 720 }, slides: [{ index: 1, background_color: "#FFFFFF", elements: [baseTable] }] },
+      legacyPptxPath
+    );
+    const legacyXml = readZipEntries(fs.readFileSync(legacyPptxPath)).get("ppt/slides/slide1.xml")!.toString("utf-8");
+    assert.ok(legacyXml.includes("CBD5E1"));
+
+    // Google Slides requests: borderless alpha=0, column/row sizing, narrow-column clamp >= 406400 EMU, fontFamily, MIDDLE alignment
+    const reqs = buildPresentationRequests(ir);
+    assert.ok(
+      reqs.some(
+        (r) =>
+          r.updateTableBorderProperties?.objectId === "el_001_0001" &&
+          r.updateTableBorderProperties.tableBorderProperties?.tableBorderFill?.solidFill?.alpha === 0
+      )
+    );
+    const colReqs = reqs.filter((r) => r.updateTableColumnProperties?.objectId === "el_001_0001");
+    assert.equal(colReqs.length, 3);
+    assert.ok(
+      Math.abs(
+        (colReqs[2].updateTableColumnProperties?.tableColumnProperties?.columnWidth?.magnitude ?? 0) - pxToEmu(500)
+      ) <= pxToEmu(2)
+    );
+    assert.equal(reqs.filter((r) => r.updateTableRowProperties?.objectId === "el_001_0001").length, 3);
+    assert.ok(
+      reqs.some(
+        (r) =>
+          r.updateTextStyle?.objectId === "el_001_0001" &&
+          r.updateTextStyle.style?.fontFamily === "Be Vietnam Pro" &&
+          String(r.updateTextStyle.fields).split(",").includes("fontFamily")
+      )
+    );
+    assert.ok(
+      reqs.some(
+        (r) =>
+          r.updateTableCellProperties?.objectId === "el_001_0001" &&
+          r.updateTableCellProperties.tableCellProperties?.contentAlignment === "MIDDLE"
+      )
+    );
+    assert.ok(
+      reqs.some(
+        (r) =>
+          r.updateTableBorderProperties?.objectId === "el_002_0001" &&
+          Boolean(r.updateTableBorderProperties.tableBorderProperties?.tableBorderFill?.solidFill?.color) &&
+          (r.updateTableBorderProperties.tableBorderProperties?.weight?.magnitude ?? 0) > 0
+      )
+    );
+
+    const narrowReqs = buildPresentationRequests({
+      canvas: { width_px: 1280, height_px: 720 },
+      slides: [
+        {
+          index: 1,
+          background_color: "#FFFFFF",
+          elements: [{ ...baseTable, col_widths_px: [20, 580] }],
+        },
+      ],
+    });
+    const firstNarrowCol = narrowReqs.find(
+      (r) => r.updateTableColumnProperties?.columnIndices?.[0] === 0
+    );
+    assert.equal(
+      firstNarrowCol?.updateTableColumnProperties?.tableColumnProperties?.columnWidth?.magnitude,
+      406400
+    );
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

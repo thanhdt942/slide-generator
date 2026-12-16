@@ -182,6 +182,15 @@ function addNodeToSlide(
       const grid: PptxTableRow[] = Array.from({ length: el.rows }, () =>
         Array.from({ length: el.cols }, () => ({ text: "", options: {} }))
       );
+      const cellMargin: [number, number, number, number] | undefined =
+        el.cell_padding_x_px !== undefined || el.cell_padding_y_px !== undefined
+          ? [
+              (el.cell_padding_y_px ?? 0) * PX_TO_PT,
+              (el.cell_padding_x_px ?? 0) * PX_TO_PT,
+              (el.cell_padding_y_px ?? 0) * PX_TO_PT,
+              (el.cell_padding_x_px ?? 0) * PX_TO_PT,
+            ]
+          : undefined;
 
       for (const c of el.cells) {
         if (c.row < 0 || c.row >= el.rows || c.col < 0 || c.col >= el.cols) {
@@ -195,19 +204,60 @@ function addNodeToSlide(
             fontSize: c.font_size_px * PX_TO_PT,
             bold: c.bold,
             valign: "middle",
+            ...(c.font_family ? { fontFace: c.font_family } : {}),
+            ...(cellMargin ? { margin: cellMargin } : {}),
           },
         };
       }
 
-      // Pass colW as an explicit array (scalar colW triggers a PptxGenJS Math.floor width truncation bug)
-      const colWidths = Array.from({ length: el.cols }, () => w / el.cols);
+      // Pass colW as an explicit array (scalar colW triggers a PptxGenJS Math.floor width truncation bug).
+      // Scale to integer px summing to el.w when possible so 1 px = 9525 EMU yields exact total width.
+      let colWidths: number[];
+      if (el.col_widths_px && el.col_widths_px.length === el.cols) {
+        const rawSum = el.col_widths_px.reduce((acc, v) => acc + v, 0);
+        if (el.w >= el.cols && rawSum > 0) {
+          colWidths = [];
+          let usedPx = 0;
+          for (let i = 0; i < el.cols; i++) {
+            const remainingCols = el.cols - 1 - i;
+            const px =
+              i === el.cols - 1
+                ? Math.max(1, el.w - usedPx)
+                : Math.max(
+                    1,
+                    Math.min(
+                      el.w - usedPx - remainingCols,
+                      Math.round((el.col_widths_px[i] / rawSum) * el.w)
+                    )
+                  );
+            usedPx += px;
+            colWidths.push(px * PX_TO_IN);
+          }
+        } else {
+          colWidths = el.col_widths_px.map((cw) => cw * PX_TO_IN);
+        }
+      } else {
+        colWidths = Array.from({ length: el.cols }, () => w / el.cols);
+      }
+
+      const rowHeights =
+        el.row_heights_px && el.row_heights_px.length === el.rows
+          ? el.row_heights_px.map((rh) => Math.max(1, rh) * PX_TO_IN)
+          : undefined;
+      const isBorderless = el.border_color === null || el.border_width_px === 0;
+      const border = isBorderless
+        ? ({ type: "none" } as const)
+        : el.border_color && el.border_width_px && el.border_width_px > 0
+          ? { pt: Math.max(0.5, el.border_width_px * PX_TO_PT), color: cleanHex(el.border_color) }
+          : { pt: 0.5, color: "CBD5E1" };
+
       slide.addTable(grid, {
         x,
         y,
         w,
-        h,
+        ...(rowHeights ? { rowH: rowHeights } : { h }),
         colW: colWidths,
-        border: { pt: 0.5, color: "CBD5E1" },
+        border,
       });
       return;
     }

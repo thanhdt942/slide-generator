@@ -425,6 +425,7 @@ function buildElementRequests(
     }
 
     case "table": {
+      const MIN_GSLIDES_COL_WIDTH_EMU = 406400; // Google Slides API minimum column width (32 pt)
       requests.push({
         createTable: {
           objectId,
@@ -433,6 +434,84 @@ function buildElementRequests(
           elementProperties: makeElementProperties(slideObjectId, el.x, el.y, el.w, el.h),
         },
       });
+
+      if (el.col_widths_px && el.col_widths_px.length === el.cols) {
+        el.col_widths_px.forEach((cw, colIdx) => {
+          requests.push({
+            updateTableColumnProperties: {
+              objectId,
+              columnIndices: [colIdx],
+              tableColumnProperties: {
+                columnWidth: {
+                  magnitude: Math.max(MIN_GSLIDES_COL_WIDTH_EMU, pxToEmu(cw)),
+                  unit: "EMU",
+                },
+              },
+              fields: "columnWidth",
+            },
+          });
+        });
+      }
+
+      if (el.row_heights_px && el.row_heights_px.length === el.rows) {
+        el.row_heights_px.forEach((rh, rowIdx) => {
+          requests.push({
+            updateTableRowProperties: {
+              objectId,
+              rowIndices: [rowIdx],
+              tableRowProperties: {
+                minRowHeight: {
+                  magnitude: Math.max(1, pxToEmu(rh)),
+                  unit: "EMU",
+                },
+              },
+              fields: "minRowHeight",
+            },
+          });
+        });
+      }
+
+      if (el.border_color === null || el.border_width_px === 0) {
+        requests.push({
+          updateTableBorderProperties: {
+            objectId,
+            borderPosition: "ALL",
+            tableBorderProperties: {
+              tableBorderFill: {
+                solidFill: {
+                  color: { rgbColor: { red: 0, green: 0, blue: 0 } },
+                  alpha: 0,
+                },
+              },
+            },
+            fields: "tableBorderFill.solidFill.color,tableBorderFill.solidFill.alpha",
+          },
+        });
+      } else if (el.border_color && el.border_width_px && el.border_width_px > 0) {
+        requests.push({
+          updateTableBorderProperties: {
+            objectId,
+            borderPosition: "ALL",
+            tableBorderProperties: {
+              tableBorderFill: {
+                solidFill: {
+                  color: { rgbColor: hexToRgbFloat(el.border_color) },
+                },
+              },
+              weight: {
+                magnitude: Math.max(0.5, pxToPt(el.border_width_px)),
+                unit: "PT",
+              },
+            },
+            fields: "tableBorderFill.solidFill.color,weight",
+          },
+        });
+      }
+
+      const alignMiddle =
+        el.row_heights_px !== undefined ||
+        el.col_widths_px !== undefined ||
+        el.border_width_px !== undefined;
 
       for (const cell of el.cells) {
         if (cell.row < 0 || cell.row >= el.rows || cell.col < 0 || cell.col >= el.cols) {
@@ -453,24 +532,45 @@ function buildElementRequests(
             },
           });
 
+          const textFields = ["fontSize", "bold", "foregroundColor"];
+          const textStyle: slides_v1.Schema$TextStyle = {
+            fontSize: { magnitude: pxToPt(cell.font_size_px), unit: "PT" },
+            bold: cell.bold,
+            foregroundColor: {
+              opaqueColor: { rgbColor: hexToRgbFloat(cell.text_color) },
+            },
+          };
+          if (cell.font_family) {
+            textStyle.fontFamily = cell.font_family;
+            textFields.push("fontFamily");
+          }
+
           requests.push({
             updateTextStyle: {
               objectId,
               cellLocation,
               textRange: { type: "ALL" },
-              style: {
-                fontSize: { magnitude: pxToPt(cell.font_size_px), unit: "PT" },
-                bold: cell.bold,
-                foregroundColor: {
-                  opaqueColor: { rgbColor: hexToRgbFloat(cell.text_color) },
-                },
-              },
-              fields: "fontSize,bold,foregroundColor",
+              style: textStyle,
+              fields: textFields.join(","),
             },
           });
         }
 
+        const cellProps: slides_v1.Schema$TableCellProperties = {};
+        const cellFields: string[] = [];
         if (cell.fill_color) {
+          cellProps.tableCellBackgroundFill = {
+            solidFill: {
+              color: { rgbColor: hexToRgbFloat(cell.fill_color) },
+            },
+          };
+          cellFields.push("tableCellBackgroundFill.solidFill.color");
+        }
+        if (alignMiddle) {
+          cellProps.contentAlignment = "MIDDLE";
+          cellFields.push("contentAlignment");
+        }
+        if (cellFields.length > 0) {
           requests.push({
             updateTableCellProperties: {
               objectId,
@@ -479,14 +579,8 @@ function buildElementRequests(
                 rowSpan: 1,
                 columnSpan: 1,
               },
-              tableCellProperties: {
-                tableCellBackgroundFill: {
-                  solidFill: {
-                    color: { rgbColor: hexToRgbFloat(cell.fill_color) },
-                  },
-                },
-              },
-              fields: "tableCellBackgroundFill.solidFill.color",
+              tableCellProperties: cellProps,
+              fields: cellFields.join(","),
             },
           });
         }

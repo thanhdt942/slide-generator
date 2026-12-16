@@ -96,7 +96,14 @@ type RawNode =
         text_color: string;
         font_size_px: number;
         bold: boolean;
+        font_family?: string;
       }>;
+      col_widths_px?: number[];
+      row_heights_px?: number[];
+      border_color?: string | null;
+      border_width_px?: number;
+      cell_padding_x_px?: number;
+      cell_padding_y_px?: number;
     };
 
 interface RawSlide {
@@ -287,13 +294,46 @@ function convertRawSlidesToIR(rawSlides: RawSlide[]): LayoutIR {
           text_color: cssColorToHex(cell.text_color) ?? "#0F172A",
           font_size_px: round2(cell.font_size_px),
           bold: cell.bold,
+          ...(cell.font_family ? { font_family: normalizeFontFamily(cell.font_family) } : {}),
         }));
+        let colWidthsPx: number[] | undefined;
+        if (raw.col_widths_px && raw.col_widths_px.length === raw.cols) {
+          const sum = raw.col_widths_px.reduce((acc, v) => acc + v, 0);
+          if (sum > 0 && base.w > 0) {
+            const scaled = raw.col_widths_px.map((v) => Math.max(0.01, round2((v / sum) * base.w)));
+            const prefixSum = scaled.slice(0, -1).reduce((acc, v) => acc + v, 0);
+            const last = round2(base.w - prefixSum);
+            if (last > 0.01) {
+              scaled[scaled.length - 1] = last;
+            }
+            colWidthsPx = scaled;
+          }
+        }
+        const rowHeightsPx =
+          raw.row_heights_px && raw.row_heights_px.length === raw.rows
+            ? raw.row_heights_px.map((v) => Math.max(1, round2(v)))
+            : undefined;
+        const borderHex = raw.border_color ? cssColorToHex(raw.border_color) : null;
+        const borderWidth =
+          borderHex && raw.border_width_px !== undefined && raw.border_width_px > 0
+            ? round2(raw.border_width_px)
+            : 0;
         elements.push({
           ...base,
           type: "table",
           rows: raw.rows,
           cols: raw.cols,
           cells,
+          ...(colWidthsPx ? { col_widths_px: colWidthsPx } : {}),
+          ...(rowHeightsPx ? { row_heights_px: rowHeightsPx } : {}),
+          border_color: borderWidth > 0 ? borderHex : null,
+          border_width_px: borderWidth,
+          ...(raw.cell_padding_x_px !== undefined
+            ? { cell_padding_x_px: Math.max(0, round2(raw.cell_padding_x_px)) }
+            : {}),
+          ...(raw.cell_padding_y_px !== undefined
+            ? { cell_padding_y_px: Math.max(0, round2(raw.cell_padding_y_px)) }
+            : {}),
         });
         zCounter++;
       }
@@ -962,9 +1002,21 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
           const tableBg = isVisibleColor(style.backgroundColor) ? style.backgroundColor : null;
           const rowEls = Array.from(el.rows);
           const cells = [];
+          const rowHeights = [];
           let maxCols = 0;
+          let detectedBorderColor = null;
+          let detectedBorderWidth = 0;
+          let cellPaddingX = null;
+          let cellPaddingY = null;
+          const tableBorders = getBorderSides(style);
+          if (tableBorders.length > 0) {
+            detectedBorderColor = tableBorders[0].color;
+            detectedBorderWidth = tableBorders[0].width;
+          }
 
           rowEls.forEach((tr, rowIdx) => {
+            const trRect = tr.getBoundingClientRect();
+            rowHeights.push(Math.max(1, trRect.height));
             const trStyle = window.getComputedStyle(tr);
             const sectionEl = tr.parentElement;
             const sectionBg =
@@ -988,6 +1040,21 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
                 : trBg;
               const fontSizePx = Number.parseFloat(cellStyle.fontSize) || 16;
               const weight = parseFontWeight(cellStyle.fontWeight);
+              if (!detectedBorderColor) {
+                const cellBorders = getBorderSides(cellStyle);
+                if (cellBorders.length > 0) {
+                  detectedBorderColor = cellBorders[0].color;
+                  detectedBorderWidth = cellBorders[0].width;
+                }
+              }
+              if (cellPaddingX === null) {
+                const pl = Math.max(0, Number.parseFloat(cellStyle.paddingLeft) || 0);
+                const pr = Math.max(0, Number.parseFloat(cellStyle.paddingRight) || 0);
+                const pt = Math.max(0, Number.parseFloat(cellStyle.paddingTop) || 0);
+                const pb = Math.max(0, Number.parseFloat(cellStyle.paddingBottom) || 0);
+                cellPaddingX = (pl + pr) / 2;
+                cellPaddingY = (pt + pb) / 2;
+              }
 
               cells.push({
                 row: rowIdx,
@@ -997,6 +1064,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
                 text_color: cellStyle.color,
                 font_size_px: fontSizePx,
                 bold: weight >= 600 || cell.tagName === "TH",
+                font_family: cellStyle.fontFamily,
               });
 
               colCursor += Math.max(1, cell.colSpan || 1);
@@ -1006,6 +1074,33 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
           });
 
           if (rowEls.length > 0 && maxCols > 0) {
+            const colWidths = new Array(maxCols).fill(0);
+            for (const tr of rowEls) {
+              let c = 0;
+              for (const cell of Array.from(tr.cells)) {
+                const span = Math.max(1, cell.colSpan || 1);
+                if (span === 1 && c < maxCols && colWidths[c] === 0) {
+                  const cw = cell.getBoundingClientRect().width;
+                  if (cw > 0.5) colWidths[c] = cw;
+                }
+                c += span;
+              }
+            }
+            const colEls = Array.from(el.querySelectorAll(":scope > colgroup > col, :scope > col"));
+            for (let i = 0; i < Math.min(colEls.length, maxCols); i++) {
+              if (colWidths[i] === 0) {
+                const cw = colEls[i].getBoundingClientRect().width;
+                if (cw > 0.5) colWidths[i] = cw;
+              }
+            }
+            const knownSum = colWidths.reduce((a, b) => a + b, 0);
+            const missingCount = colWidths.filter((cw) => cw === 0).length;
+            if (missingCount > 0) {
+              const fallbackW = Math.max(1, (rawW > knownSum ? rawW - knownSum : rawW) / missingCount);
+              for (let i = 0; i < maxCols; i++) {
+                if (colWidths[i] === 0) colWidths[i] = fallbackW;
+              }
+            }
             elements.push({
               type: "table",
               x: rawX,
@@ -1015,6 +1110,12 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
               rows: rowEls.length,
               cols: maxCols,
               cells,
+              col_widths_px: colWidths,
+              row_heights_px: rowHeights,
+              border_color: detectedBorderColor,
+              border_width_px: detectedBorderWidth,
+              ...(cellPaddingX !== null ? { cell_padding_x_px: cellPaddingX } : {}),
+              ...(cellPaddingY !== null ? { cell_padding_y_px: cellPaddingY } : {}),
             });
           }
         }

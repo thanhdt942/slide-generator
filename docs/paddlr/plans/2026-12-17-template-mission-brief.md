@@ -48,9 +48,9 @@ Analyze the 9-slide *Go-to-Market Plan* reference deck and ship `templates/missi
 ### Task 2: Schema Extensions & Native Table Fidelity (TDD)
 - **Consumes:** Task 1, `scripts/lib/schemas.ts`, `schemas/{layout-ir,template}.schema.json`, `scripts/{extract-dom,compile-pptx,compile-gslides}.ts`
 - **Produces:** `"tonal_block"` / `"radial_gauge"` manifest enums, optional `TableNode`/`TableCell` fields with Zod length validation, DOM table extraction, and PPTX/Google Slides compilation
-- [ ] Step 2.1 (RED): Write failing behavioral tests in `scripts/__tests__/pipeline.test.ts` for `TableNodeSchema` length parity, borderless vs. bordered uneven-width table extraction, PPTX OOXML (`<a:noFill/>`, `<a:gridCol>`, `<a:tr h>`, `<a:latin>`, `<a:tcPr marL>`), and Google Slides requests (`updateTableBorderProperties`, `updateTableColumnProperties`, `updateTableRowProperties`, `fontFamily`, `contentAlignment`). Verify failure for the expected reason.
-- [ ] Step 2.2 (GREEN): Implement `scripts/lib/schemas.ts`, `schemas/{layout-ir,template}.schema.json`, `scripts/extract-dom.ts`, `scripts/compile-pptx.ts`, and `scripts/compile-gslides.ts`.
-- [ ] Step 2.3: Run `npm run typecheck && npm test` and verify all tests pass (including `sample_deck.html` exact `10,972,800` EMU table width); commit Slice 2.
+- [x] Step 2.1 (RED): Write failing behavioral tests in `scripts/__tests__/pipeline.test.ts` for `TableNodeSchema` length parity, borderless vs. bordered uneven-width table extraction, PPTX OOXML (`<a:noFill/>`, `<a:gridCol>`, `<a:tr h>`, `<a:latin>`, `<a:tcPr marL>`), and Google Slides requests (`updateTableBorderProperties`, `updateTableColumnProperties`, `updateTableRowProperties`, `fontFamily`, `contentAlignment`). Verify failure for the expected reason.
+- [x] Step 2.2 (GREEN): Implement `scripts/lib/schemas.ts`, `schemas/{layout-ir,template}.schema.json`, `scripts/extract-dom.ts`, `scripts/compile-pptx.ts`, and `scripts/compile-gslides.ts`.
+- [x] Step 2.3: Run `npm run typecheck && npm test` and verify all tests pass (including `sample_deck.html` exact `10,972,800` EMU table width); commit Slice 2.
 
 ### Task 3: Author `mission-brief` Template Package
 - **Consumes:** Task 2
