@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cleanHex, mixHex } from "./colors.js";
+import { cleanHex, contrastRatio, mixHex, pickContrastColor } from "./colors.js";
 import {
   DeckPlanSchema,
   PaletteSchema,
@@ -23,6 +23,8 @@ export interface ResolvedPalette {
   dark_ground: string;
   primary: string;
   accent: string;
+  on_accent: string;
+  accent_on_dark: string;
   text_primary: string;
   text_muted: string;
   ink: string;
@@ -104,6 +106,13 @@ export function resolvePalette(input: Palette): ResolvedPalette {
     ? normalizeHex(input.dark_surface)
     : mixHex(dark_ground, "#FFFFFF", 0.84);
   const dark_text = input.dark_text ? normalizeHex(input.dark_text) : "#F8FAFC";
+  const on_accent = pickContrastColor(accent, ink, dark_text);
+  const accent_on_dark =
+    contrastRatio(accent, dark_ground) >= 4.5
+      ? accent
+      : contrastRatio(primary, dark_ground) >= 4.5
+        ? primary
+        : dark_text;
   const dark_muted = input.dark_muted
     ? normalizeHex(input.dark_muted)
     : mixHex(dark_ground, "#FFFFFF", 0.28);
@@ -137,6 +146,8 @@ export function resolvePalette(input: Palette): ResolvedPalette {
     dark_ground,
     primary,
     accent,
+    on_accent,
+    accent_on_dark,
     text_primary,
     text_muted,
     ink,
@@ -442,6 +453,8 @@ export function renderTemplateCss(options: RenderTemplateCssOptions): string {
     `  --sg-dark-muted: ${palette.dark_muted};`,
     `  --sg-primary: ${palette.primary};`,
     `  --sg-accent: ${palette.accent};`,
+    `  --sg-on-accent: ${palette.on_accent};`,
+    `  --sg-accent-on-dark: ${palette.accent_on_dark};`,
     `  --sg-text-primary: ${palette.text_primary};`,
     `  --sg-text-muted: ${palette.text_muted};`,
     `  --sg-ink: ${palette.ink};`,

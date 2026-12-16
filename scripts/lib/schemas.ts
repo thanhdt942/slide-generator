@@ -126,12 +126,12 @@ export const SurfaceGrammarSchema = z.object({
 });
 
 export const ChromeConfigSchema = z.object({
-  header_style: z.enum(["inline_eyebrow", "pill_eyebrow_brand", "editorial_bar"]),
+  header_style: z.enum(["inline_eyebrow", "pill_eyebrow_brand", "editorial_bar", "bare_title"]),
   title_style: z.enum(["action_statement", "question_led", "editorial_headline"]),
   footer_style: z.enum(["none", "segmented_progress_pills", "minimal_counter"]),
   brand_slot: z.enum(["none", "top_right", "bottom_left"]),
   dark_roles: z.array(SlideRoleSchema).min(1),
-  decorative_motif: z.enum(["accent_rule", "geometric_circles_and_dots", "none"]),
+  decorative_motif: z.enum(["accent_rule", "geometric_circles_and_dots", "highlighter_tape", "none"]),
   sub_section_nav: z.enum(["none", "top_pill_tabs"]),
   takeaway_banner: z.enum(["none", "bottom_full_width"]),
 });
@@ -253,11 +253,13 @@ export const ShapeNodeSchema = BaseNodeSchema.extend({
   border_width_px: z.number(),
   border_radius_px: z.number(),
   border_style: BorderStyleSchema.optional(),
+  rotation_deg: z.number().finite().min(-180).max(180).optional(),
 });
 
 export const TextRunSchema = z.object({
   text: z.string(),
   color: z.string().optional(),
+  background_color: z.string().optional(),
   font_weight: z.number().optional(),
   italic: z.boolean().optional(),
   font_family: z.string().optional(),
@@ -273,6 +275,7 @@ export const TextNodeSchema = BaseNodeSchema.extend({
   align: z.enum(["LEFT", "CENTER", "RIGHT", "JUSTIFY"]),
   line_height_px: z.number(),
   italic: z.boolean().optional(),
+  rotation_deg: z.number().finite().min(-180).max(180).optional(),
   runs: z.array(TextRunSchema).min(1).optional(),
 });
 

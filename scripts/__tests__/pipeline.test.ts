@@ -4,7 +4,17 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import zlib from "node:zlib";
-import { cleanHex, cssColorToHex, hexToRgbFloat, mixHex, parseCssColor } from "../lib/colors.js";
+import {
+  cleanHex,
+  contrastRatio,
+  cssColorToHex,
+  hexToRgbFloat,
+  mixHex,
+  parseCssColor,
+  pickContrastColor,
+  relativeLuminance,
+} from "../lib/colors.js";
+import { computeBufferedTextRect, normalizeRotationDeg } from "../lib/geometry.js";
 import { CliUsageError, getFlag, requireFlag } from "../lib/cli.js";
 import { DeckPlanSchema, LayoutIRSchema, type LayoutIR } from "../lib/schemas.js";
 import { fetchAssets, fetchAssetsForPlan } from "../fetch-assets.js";
@@ -19,6 +29,7 @@ import {
 } from "../lib/templates.js";
 import { buildTemplateCssFile, getTemplatesList, inspectTemplate, validatePlanFile } from "../templates.js";
 import { runQaScreenshot } from "../qa-screenshot.js";
+import { withSlidesPage } from "../lib/browser.js";
 import { extractDom } from "../extract-dom.js";
 import { PX_TO_IN, PX_TO_PT, compilePptx, compilePptxFromIR } from "../compile-pptx.js";
 import {
@@ -1183,6 +1194,280 @@ test("neo-tactile 14-slide showcase passes validation, QA, cached-bg extraction,
     const termBetween = slide6Xml.match(/parse error:[\s\S]*?null amount/);
     assert.ok(termBetween);
     assert.equal(termBetween[0].includes("</a:p>"), false);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("WCAG contrast tokens and geometry helpers preserve readability and rotated text anchors", () => {
+  assert.equal(relativeLuminance("#000000"), 0);
+  assert.equal(relativeLuminance("#FFFFFF"), 1);
+  assert.equal(Number(contrastRatio("#000000", "#FFFFFF").toFixed(2)), 21);
+  assert.equal(contrastRatio("#FFFFFF", "#000000"), contrastRatio("#000000", "#FFFFFF"));
+  assert.equal(pickContrastColor("#D8FF3E", "#141714", "#F6F6F2"), "#141714");
+  assert.equal(pickContrastColor("#1A1A18", "#111111", "#F8FAFC"), "#F8FAFC");
+
+  // Rotation normalization into (-180, 180]
+  assert.equal(normalizeRotationDeg(0), 0);
+  assert.equal(normalizeRotationDeg(-3), -3);
+  assert.equal(normalizeRotationDeg(357), -3);
+  assert.equal(normalizeRotationDeg(-180), 180);
+  assert.equal(normalizeRotationDeg(180), 180);
+  assert.equal(normalizeRotationDeg(540), 180);
+  assert.equal(normalizeRotationDeg(365), 5);
+  assert.throws(() => normalizeRotationDeg(Number.NaN), RangeError);
+
+  // Unrotated text buffer keeps existing anchor contract
+  const leftFlat = computeBufferedTextRect(100, 200, 200, 40, "LEFT", 0);
+  assert.deepEqual(leftFlat, { x: 100, y: 200, w: 208, h: 40 });
+  const centerFlat = computeBufferedTextRect(100, 200, 200, 40, "CENTER", 0);
+  assert.deepEqual(centerFlat, { x: 96, y: 200, w: 208, h: 40 });
+  const rightFlat = computeBufferedTextRect(100, 200, 200, 40, "RIGHT", 0);
+  assert.deepEqual(rightFlat, { x: 92, y: 200, w: 208, h: 40 });
+  const clampedFlat = computeBufferedTextRect(2, 200, 200, 40, "RIGHT", 0);
+  assert.equal(clampedFlat.x, 0);
+
+  // Rotated LEFT-aligned text buffer keeps the rotated top-left corner pinned
+  const deg = -3;
+  const rad = (deg * Math.PI) / 180;
+  const topLeftOf = (r: { x: number; y: number; w: number; h: number }) => {
+    const cx = r.x + r.w / 2;
+    const cy = r.y + r.h / 2;
+    return {
+      x: cx + (-r.w / 2) * Math.cos(rad) - (-r.h / 2) * Math.sin(rad),
+      y: cy + (-r.w / 2) * Math.sin(rad) + (-r.h / 2) * Math.cos(rad),
+    };
+  };
+  const orig = { x: 100, y: 200, w: 300, h: 40 };
+  const bufferedRot = computeBufferedTextRect(orig.x, orig.y, orig.w, orig.h, "LEFT", deg);
+  assert.equal(bufferedRot.w, 312);
+  assert.ok(Math.abs(topLeftOf(bufferedRot).x - topLeftOf(orig).x) < 0.001);
+  assert.ok(Math.abs(topLeftOf(bufferedRot).y - topLeftOf(orig).y) < 0.001);
+
+  // resolvePalette derives readable on_accent and accent_on_dark across bright, dark, and double-dark accents
+  const limeResolved = resolvePalette({
+    ground: "#F5F4EE",
+    surface: "#FFFFFF",
+    dark_ground: "#1A1E19",
+    primary: "#2D332B",
+    accent: "#D8FF3E",
+    text_primary: "#141714",
+    text_muted: "#52564F",
+    ink: "#141714",
+    dark_text: "#F6F6F2",
+  });
+  assert.equal(limeResolved.on_accent, "#141714");
+  assert.equal(limeResolved.accent_on_dark, "#D8FF3E");
+
+  // Dark accent falls back to primary when primary meets >= 4.5:1 against dark_ground
+  const broadsideResolved = resolvePalette({
+    ground: "#F0ECE5",
+    surface: "#FFFFFF",
+    dark_ground: "#111111",
+    primary: "#E85D26",
+    accent: "#1A1A18",
+    text_primary: "#111111",
+    text_muted: "#505048",
+  });
+  assert.equal(broadsideResolved.on_accent, "#F8FAFC");
+  assert.equal(broadsideResolved.accent_on_dark, "#E85D26");
+
+  // Both accent and primary too dark against dark_ground -> falls back to dark_text
+  const allDarkResolved = resolvePalette({
+    ground: "#F5F5F5",
+    surface: "#FFFFFF",
+    dark_ground: "#111111",
+    primary: "#222222",
+    accent: "#1A1A1A",
+    text_primary: "#111111",
+    text_muted: "#555555",
+  });
+  assert.equal(allDarkResolved.accent_on_dark, "#F8FAFC");
+
+  const css = renderTemplateCss({ templateId: "clean-minimal", palettePresetId: "broadside" });
+  assert.ok(css.includes("--sg-on-accent: #F8FAFC;"));
+  assert.ok(css.includes("--sg-accent-on-dark: #E85D26;"));
+});
+
+test("editorial primitives: inline mark highlight, rotated shape/text, and filtered grayscale img in IR, PPTX & GSlides", async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-editorial-"));
+  try {
+    const htmlPath = path.join(tmpRoot, "editorial.html");
+    const irPath = path.join(tmpRoot, "ir.json");
+    const rasterDir = path.join(tmpRoot, "raster");
+    const pptxPath = path.join(tmpRoot, "editorial.pptx");
+
+    const colorSvgDataUri =
+      "data:image/svg+xml;base64," +
+      Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><rect width="120" height="80" fill="#E63946"/></svg>').toString("base64");
+
+    fs.writeFileSync(
+      htmlPath,
+      `<!DOCTYPE html><html><head><style>
+        body { margin: 0; font-family: Arial, sans-serif; }
+        .slide-container { width: 1280px; height: 720px; position: relative; overflow: hidden; box-sizing: border-box; background: #F5F4EE; }
+        .photo-wrap { position: absolute; left: 0; top: 0; width: 240px; height: 160px; }
+        .mono-photo { width: 240px; height: 160px; object-fit: cover; filter: grayscale(100%); display: block; }
+        .overlay-title { position: absolute; left: 20px; top: 40px; font-size: 32px; font-weight: 700; color: #00FF00; margin: 0; }
+        .empty-filtered { width: 40px; height: 40px; filter: grayscale(100%); display: block; }
+        .plain-photo { position: absolute; left: 300px; top: 0; width: 40px; height: 40px; display: block; }
+        .heading { position: absolute; left: 64px; top: 220px; font-size: 56px; font-weight: 700; color: #141714; margin: 0; }
+        .heading mark { background-color: #D8FF3E; color: #141714; padding: 0 2px; }
+        .dark-heading { position: absolute; left: 64px; top: 310px; font-size: 40px; font-weight: 700; color: #111111; margin: 0; }
+        .dark-heading mark { background-color: #1A1A18; color: #F8FAFC; }
+        .rounded-mark-line { position: absolute; left: 64px; top: 380px; font-size: 24px; color: #141714; margin: 0; }
+        .rounded-mark-line mark { background-color: #D8FF3E; border-radius: 10px; padding: 2px 8px; }
+        .tape {
+          position: absolute; left: 64px; top: 460px; width: 280px; height: 48px;
+          padding: 10px 16px 6px 12px; box-sizing: border-box;
+          background-color: #D8FF3E; color: #141714; font-size: 24px; font-weight: 800;
+          transform: rotate(-3deg);
+        }
+        .stamp {
+          position: absolute; left: 460px; top: 460px; width: 220px; height: 44px;
+          color: #141714; font-size: 28px; font-weight: 900;
+          transform: rotate(-4deg);
+        }
+        .rot-flex {
+          position: absolute; left: 760px; top: 460px; width: 180px; height: 48px;
+          display: flex; align-items: center; justify-content: center;
+          background-color: #D8FF3E; color: #141714; font-size: 20px; font-weight: 700;
+          transform: rotate(2deg);
+        }
+      </style></head><body>
+        <section class="slide-container" data-slide-index="1">
+          <div class="photo-wrap">
+            <img class="mono-photo" src="${colorSvgDataUri}" />
+            <p class="overlay-title">KEEP</p>
+          </div>
+          <img class="empty-filtered" />
+          <img class="plain-photo" src="${TINY_PNG_DATA_URI}" />
+          <h2 class="heading">Is it <mark>confirmed</mark>?</h2>
+          <h2 class="dark-heading">Try <mark>reverse</mark> tape</h2>
+          <p class="rounded-mark-line">Keep <mark>pill</mark> split</p>
+          <div class="tape">Before you start</div>
+          <div class="stamp">Read it aloud.</div>
+          <div class="rot-flex">FLEX</div>
+        </section>
+      </body></html>`,
+      "utf-8"
+    );
+
+    const ir = await extractDom({ htmlPath, outPath: irPath, rasterDir });
+    const s1 = ir.slides[0];
+    const texts = s1.elements.filter((el) => el.type === "text");
+    const shapes = s1.elements.filter((el) => el.type === "shape");
+    const images = s1.elements.filter((el) => el.type === "image");
+
+    // 1. Inline square <mark> collapses into one editable TextNode with run.background_color
+    const heading = texts.find((t) => t.text === "Is it confirmed?");
+    assert.ok(heading && heading.runs, "Expected single TextNode with runs for 'Is it confirmed?'");
+    assert.equal(heading.runs.map((r) => r.text).join(""), heading.text);
+    const markRun = heading.runs.find((r) => r.text === "confirmed");
+    assert.equal(markRun?.background_color, "#D8FF3E");
+    assert.equal(markRun?.color, undefined, "Matching foreground color should stay omitted on run");
+
+    const darkHeading = texts.find((t) => t.text === "Try reverse tape");
+    const darkRun = darkHeading?.runs?.find((r) => r.text === "reverse");
+    assert.equal(darkRun?.background_color, "#1A1A18");
+    assert.equal(darkRun?.color, "#F8FAFC");
+
+    // Rounded <mark> (radius >= 2px) does NOT collapse into inline highlight
+    assert.equal(texts.some((t) => t.text === "Keep pill split"), false);
+    assert.ok(shapes.some((s) => s.fill_color === "#D8FF3E" && s.border_radius_px === 10));
+
+    // 2. Rotated tape emits unrotated shape (280x48) and padding-inset text, both at -3 deg
+    const tapeShape = shapes.find((s) => s.fill_color === "#D8FF3E" && s.w === 280);
+    assert.ok(tapeShape, "Rotated tape must preserve unrotated width 280 (not AABB ~282)");
+    assert.equal(tapeShape.h, 48);
+    assert.equal(tapeShape.rotation_deg, -3);
+    assert.ok(Math.abs(tapeShape.x - 64) < 0.6);
+    assert.ok(Math.abs(tapeShape.y - 460) < 0.6);
+
+    const tapeText = texts.find((t) => t.text === "Before you start");
+    assert.ok(tapeText);
+    assert.equal(tapeText.rotation_deg, -3);
+    assert.equal(tapeText.w, 252);
+    assert.equal(tapeText.h, 32);
+
+    const stampText = texts.find((t) => t.text === "Read it aloud.");
+    assert.equal(stampText?.rotation_deg, -4);
+    const flexText = texts.find((t) => t.text === "FLEX");
+    assert.equal(flexText?.rotation_deg, 2);
+
+    // 3. Filtered grayscale <img> rasterizes to a local monochrome PNG without baking green overlay
+    const monoImg = images.find((im) => im.w === 240 && im.h === 160);
+    assert.ok(monoImg && fs.existsSync(monoImg.src) && monoImg.src.endsWith(".png"));
+    assert.ok(texts.some((t) => t.text === "KEEP"), "Overlay text must remain editable");
+    // Unfiltered plain <img> keeps its original data URI; empty-src filtered <img> is skipped
+    const plainImg = images.find((im) => im.w === 40 && im.h === 40);
+    assert.equal(plainImg?.src, TINY_PNG_DATA_URI);
+    assert.equal(images.length, 2);
+
+    // Inspect center & overlay-area pixels of rasterized PNG via Chromium canvas to prove grayscale + isolation
+    const probeHtml = path.join(tmpRoot, "probe.html");
+    const pngB64 = fs.readFileSync(monoImg.src).toString("base64");
+    fs.writeFileSync(
+      probeHtml,
+      `<!DOCTYPE html><html><body><img id="p" src="data:image/png;base64,${pngB64}" /></body></html>`,
+      "utf-8"
+    );
+    const pixel = await withSlidesPage(probeHtml, async (page) =>
+      page.evaluate(() => {
+        const img = document.getElementById("p") as HTMLImageElement;
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        const ctx = c.getContext("2d")!;
+        ctx.drawImage(img, 0, 0);
+        const mid = Array.from(ctx.getImageData(Math.floor(c.width / 2), Math.floor(c.height / 2), 1, 1).data);
+        const corner = Array.from(ctx.getImageData(60, 100, 1, 1).data);
+        return { mid, corner };
+      })
+    );
+    assert.ok(Math.abs(pixel.mid[0] - pixel.mid[1]) <= 2 && Math.abs(pixel.mid[1] - pixel.mid[2]) <= 2, `Expected grayscale center pixel, got ${pixel.mid.join(",")}`);
+    assert.ok(pixel.mid[0] > 40 && pixel.mid[0] < 200, `Expected non-blank desaturated red luminance, got ${pixel.mid.join(",")}`);
+    assert.ok(Math.abs(pixel.corner[0] - pixel.corner[1]) <= 2 && Math.abs(pixel.corner[1] - pixel.corner[2]) <= 2, `Overlay text leaked into raster pixel: ${pixel.corner.join(",")}`);
+
+    // 4. PPTX OOXML: rot="-180000" on rotated nodes and <a:highlight> on 'confirmed' & 'reverse'
+    await compilePptx({ irPath, outPath: pptxPath });
+    const zipEntries = readZipEntries(fs.readFileSync(pptxPath));
+    const slide1Xml = zipEntries.get("ppt/slides/slide1.xml")!.toString("utf-8");
+    const rotCount = (slide1Xml.match(/rot="-180000"/g) ?? []).length;
+    assert.ok(rotCount >= 2, `Expected at least 2 rot="-180000" elements (shape + text), got ${rotCount}`);
+    const confirmedRun = slide1Xml.match(/<a:r>(?:(?!<\/a:r>).)*?<a:t>confirmed<\/a:t><\/a:r>/);
+    assert.ok(confirmedRun && confirmedRun[0].includes("<a:highlight><a:srgbClr val=\"D8FF3E\"/></a:highlight>"));
+    const reverseRun = slide1Xml.match(/<a:r>(?:(?!<\/a:r>).)*?<a:t>reverse<\/a:t><\/a:r>/);
+    assert.ok(reverseRun && reverseRun[0].includes("<a:highlight><a:srgbClr val=\"1A1A18\"/></a:highlight>"));
+    assert.ok(reverseRun && reverseRun[0].includes('val="F8FAFC"'));
+
+    // 5. Google Slides: centered 2D affine rotation transform & FIXED_RANGE backgroundColor
+    const reqs = buildPresentationRequests(ir);
+    const rotatedShapeCreate = reqs.find(
+      (r) =>
+        r.createShape?.shapeType === "RECTANGLE" &&
+        typeof r.createShape.elementProperties?.transform?.shearY === "number" &&
+        r.createShape.elementProperties.transform.shearY < 0
+    );
+    assert.ok(rotatedShapeCreate, "Expected rotated RECTANGLE with negative shearY for -3 deg");
+    const t = rotatedShapeCreate!.createShape!.elementProperties!.transform!;
+    const sz = rotatedShapeCreate!.createShape!.elementProperties!.size!;
+    const wEmu = sz.width!.magnitude!;
+    const hEmu = sz.height!.magnitude!;
+    const mappedCx = t.scaleX! * (wEmu / 2) + t.shearX! * (hEmu / 2) + t.translateX!;
+    const mappedCy = t.shearY! * (wEmu / 2) + t.scaleY! * (hEmu / 2) + t.translateY!;
+    assert.ok(Math.abs(mappedCx - pxToEmu(tapeShape.x + tapeShape.w / 2)) < 2000);
+    assert.ok(Math.abs(mappedCy - pxToEmu(tapeShape.y + tapeShape.h / 2)) < 2000);
+
+    const bgStyleReq = reqs.find(
+      (r) =>
+        r.updateTextStyle?.textRange?.type === "FIXED_RANGE" &&
+        r.updateTextStyle.textRange.startIndex === 6 &&
+        r.updateTextStyle.textRange.endIndex === 15
+    );
+    assert.ok(bgStyleReq, "Expected FIXED_RANGE updateTextStyle for 'confirmed' [6,15)");
+    assert.ok(String(bgStyleReq!.updateTextStyle!.fields).split(",").includes("backgroundColor"));
+    assert.ok(bgStyleReq!.updateTextStyle!.style?.backgroundColor?.opaqueColor?.rgbColor);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
