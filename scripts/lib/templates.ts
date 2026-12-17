@@ -25,6 +25,7 @@ export interface ResolvedPalette {
   accent: string;
   on_accent: string;
   accent_on_dark: string;
+  accent_on_light: string;
   text_primary: string;
   text_muted: string;
   ink: string;
@@ -88,7 +89,7 @@ function normalizeHex(value: string): string {
 }
 
 /**
- * Fill all 24 semantic palette tokens from any 7-role (or partial extended) palette.
+ * Fill all 25 semantic palette tokens from any 7-role (or partial extended) palette.
  * Omitted extended roles are derived deterministically via sRGB mixing so any 7-role
  * palette can drive any template cleanly.
  */
@@ -113,6 +114,18 @@ export function resolvePalette(input: Palette): ResolvedPalette {
       : contrastRatio(primary, dark_ground) >= 4.5
         ? primary
         : dark_text;
+  const visibleOnGround = (hex: string) => contrastRatio(hex, ground) >= 2.0;
+  const distinctFromInk = (hex: string) => contrastRatio(hex, ink) >= 1.5;
+  const accent_on_light =
+    visibleOnGround(accent) && distinctFromInk(accent)
+      ? accent
+      : visibleOnGround(primary) && distinctFromInk(primary)
+        ? primary
+        : visibleOnGround(accent)
+          ? accent
+          : visibleOnGround(primary)
+            ? primary
+            : ink;
   const dark_muted = input.dark_muted
     ? normalizeHex(input.dark_muted)
     : mixHex(dark_ground, "#FFFFFF", 0.28);
@@ -148,6 +161,7 @@ export function resolvePalette(input: Palette): ResolvedPalette {
     accent,
     on_accent,
     accent_on_dark,
+    accent_on_light,
     text_primary,
     text_muted,
     ink,
@@ -455,6 +469,7 @@ export function renderTemplateCss(options: RenderTemplateCssOptions): string {
     `  --sg-accent: ${palette.accent};`,
     `  --sg-on-accent: ${palette.on_accent};`,
     `  --sg-accent-on-dark: ${palette.accent_on_dark};`,
+    `  --sg-accent-on-light: ${palette.accent_on_light};`,
     `  --sg-text-primary: ${palette.text_primary};`,
     `  --sg-text-muted: ${palette.text_muted};`,
     `  --sg-ink: ${palette.ink};`,

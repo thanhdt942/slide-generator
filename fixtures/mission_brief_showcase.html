@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280, initial-scale=1.0" />
+  <title>Mission Brief — 2027 Field Launch Plan</title>
+  <style>
+/* BEGIN GENERATED TEMPLATE CSS */
+/* Template: mission-brief (Mission Brief) */
+:root {
+  --sg-ground: #F4F6FA;
+  --sg-surface: #FFFFFF;
+  --sg-dark-ground: #0E1626;
+  --sg-dark-surface: #1B263B;
+  --sg-dark-text: #F8FAFC;
+  --sg-dark-muted: #C5D0E0;
+  --sg-primary: #1E3A63;
+  --sg-accent: #E84B1C;
+  --sg-on-accent: #0E1626;
+  --sg-accent-on-dark: #E84B1C;
+  --sg-accent-on-light: #E84B1C;
+  --sg-text-primary: #0E1626;
+  --sg-text-muted: #4A586E;
+  --sg-ink: #0E1626;
+  --sg-tint-primary: #DFE8F6;
+  --sg-tint-accent: #FCE6DF;
+  --sg-tint-accent-strong: #F7C2B2;
+  --sg-grid-dot: #CFD2D8;
+  --sg-border-subtle: #D6DFEC;
+  --sg-ok: #2E9E44;
+  --sg-ok-bg: #DCF2DF;
+  --sg-warn: #B4340E;
+  --sg-warn-bg: #FDE7DF;
+  --sg-danger: #D63324;
+  --sg-danger-bg: #FDE2DF;
+  --sg-font-heading: "Be Vietnam Pro", "Be Vietnam Pro", "Inter", Arial, sans-serif;
+  --sg-font-body: "Be Vietnam Pro", "Be Vietnam Pro", "Inter", Arial, sans-serif;
+  --sg-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --sg-border-w: 0px;
+  --sg-shadow-x: 0px;
+  --sg-shadow-y: 0px;
+  --sg-radius-card: 0px;
+  --sg-radius-badge: 0px;
+  --sg-radius-pill: 0px;
+  --sg-pattern-image: none;
+  --sg-pattern-size: auto;
+}
+
+/* Mission Brief — token-driven Swiss-technical tonal-block stylesheet */
+body {
+  margin: 0;
+  padding: 0;
+  background: #1e293b;
+  font-family: var(--sg-font-body);
+  color: var(--sg-text-primary);
+}
+
+.slide-container,
+.slide-container * {
+  box-sizing: border-box;
+}
+
+.slide-container {
+  /* Bind light-surface signal color so dark-accent presets promote primary without ever falling back to dark_text */
+  --mb-signal: var(--sg-accent-on-light);
+  width: 1280px;
+  height: 720px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--sg-ground);
+  background-image: var(--sg-pattern-image);
+  background-size: var(--sg-pattern-size);
+  color: var(--sg-text-primary);
+}
+
+/* Chrome: top rail, inner frame, and minimal hairline counter footer */
+.mb-top-rail {
+  width: 100%;
+  height: 14px;
+  background-color: var(--sg-dark-ground);
+  flex-shrink: 0;
+}
+
+.mb-inner {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 36px 60px 26px 60px;
+  gap: 24px;
+}
+
+.mb-header {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.mb-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mb-footer {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 16px;
+  border-top: 1px solid var(--sg-border-subtle);
+  flex-shrink: 0;
+}
+
+.mb-footer-meta {
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sg-text-muted);
+  white-space: pre;
+}
+
+.mb-footer-num {
+  margin: 0;
+  min-width: 36px;
+  font-family: var(--sg-font-heading);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--sg-text-muted);
+  text-align: right;
+}
+
+/* Dark shells: cover, closing, and optional dark divider */
+.mb-slide--dark {
+  --mb-signal: var(--sg-accent-on-dark);
+  background-color: var(--sg-dark-ground);
+  background-image: none;
+  color: var(--sg-dark-text);
+}
+
+.mb-slide--cover {
+  padding: 56px 60px 62px 60px;
+  justify-content: space-between;
+}
+
+.mb-cover-art {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 700px;
+  height: 720px;
+  z-index: 0;
+  display: block;
+}
+
+.mb-cover-content {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  max-width: 600px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.mb-slide--closing {
+  padding: 58px 60px 44px 60px;
+  flex-direction: row;
+  gap: 48px;
+  align-items: stretch;
+}
+
+.mb-slide--divider-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+  padding: 24px 0;
+}
+
+.mb-slide--divider-dark {
+  padding: 72px 64px;
+  justify-content: center;
+  gap: 28px;
+}
+
+/* Brand row & signal bars */
+.mb-brand-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+}
+
+.mb-signal-h {
+  width: 78px;
+  height: 15px;
+  background-color: var(--mb-signal);
+  flex-shrink: 0;
+}
+
+.mb-signal-h--full {
+  width: 100%;
+  height: 8px;
+}
+
+.mb-signal-v {
+  width: 8px;
+  height: 106px;
+  background-color: var(--mb-signal);
+  flex-shrink: 0;
+}
+
+.mb-signal-v--ink {
+  background-color: var(--sg-ink);
+}
+
+.mb-signal-v--sm {
+  width: 7px;
+  height: 36px;
+}
+
+.mb-brand-name {
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sg-ink);
+}
+
+.mb-slide--dark .mb-brand-name {
+  color: var(--sg-dark-text);
+}
+
+/* Typography */
+.mb-title {
+  margin: 0;
+  width: 100%;
+  font-family: var(--sg-font-heading);
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--sg-ink);
+}
+
+.mb-title--cover {
+  font-size: 80px;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--sg-dark-text);
+}
+
+.mb-title--closing {
+  font-size: 74px;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--sg-dark-text);
+}
+
+.mb-title--divider {
+  font-size: 68px;
+  font-weight: 800;
+  line-height: 1.24;
+  letter-spacing: -0.025em;
+  max-width: 960px;
+}
+
+.mb-slide--dark .mb-title {
+  color: var(--sg-dark-text);
+}
+
+.mb-cover-subtitle {
+  margin: 0;
+  width: 100%;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.38;
+  color: var(--sg-text-muted);
+}
+
+.mb-slide--dark .mb-cover-subtitle {
+  color: var(--sg-dark-muted);
+}
+
+.mb-lead {
+  margin: 0;
+  width: 100%;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.38;
+  color: var(--sg-text-primary);
+}
+
+.mb-kicker {
+  margin: 0;
+  width: 100%;
+  font-family: var(--sg-font-heading);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--sg-text-muted);
+  white-space: pre;
+}
+
+.mb-slide--dark .mb-kicker,
+.mb-anchor .mb-kicker {
+  color: var(--sg-dark-muted);
+}
+
+.mb-credit {
+  margin: 0;
+  width: 100%;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--sg-dark-muted);
+}
+
+/* Flat borderless tonal blocks */
+.mb-anchor {
+  --mb-signal: var(--sg-accent-on-dark);
+  background-color: var(--sg-dark-ground);
+  color: var(--sg-dark-text);
+  padding: 50px 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.mb-anchor-statement {
+  margin: 0;
+  width: 100%;
+  font-family: var(--sg-font-heading);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+  color: var(--sg-dark-text);
+}
+
+.mb-anchor-body {
+  margin: 0;
+  width: 100%;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--sg-dark-muted);
+}
+
+.mb-panel {
+  background-color: var(--sg-tint-primary);
+  color: var(--sg-text-primary);
+  padding: 36px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.mb-panel-title {
+  margin: 0;
+  width: 100%;
+  font-family: var(--sg-font-heading);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.22;
+  color: var(--sg-ink);
+}
+
+.mb-panel-body {
+  margin: 0;
+  width: 100%;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.42;
+  color: var(--sg-text-primary);
+}
+
+.mb-anchor .mb-panel-title {
+  color: var(--sg-dark-text);
+}
+
+.mb-anchor .mb-panel-body {
+  color: var(--sg-dark-muted);
+}
+
+/* Layout: anchor_kpi_stack */
+.mb-split--anchor {
+  display: flex;
+  flex-direction: row;
+  gap: 56px;
+  flex: 1;
+  min-height: 0;
+  padding: 18px 0 22px 0;
+  align-items: stretch;
+}
+
+.mb-anchor--hero {
+  width: 504px;
+  flex-shrink: 0;
+  padding: 58px 44px;
+}
+
+.mb-kpi-stack {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 6px 0 10px 0;
+}
+
+.mb-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mb-kpi-value {
+  margin: 0;
+  width: 100%;
+  font-family: var(--sg-font-heading);
+  font-size: 62px;
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  color: var(--sg-ink);
+}
+
+.mb-kpi-value--accent {
+  color: var(--mb-signal);
+}
+
+.mb-kpi-value--lg {
+  font-size: 64px;
+}
+
+.mb-anchor .mb-kpi-value {
+  color: var(--sg-dark-text);
+}
+
+.mb-kpi-label {
+  margin: 0;
+  width: 100%;
+  font-size: 23px;
+  font-weight: 400;
+  line-height: 1.32;
+  color: var(--sg-text-primary);
+}
+
+.mb-anchor .mb-kpi-label {
+  color: var(--sg-dark-muted);
+}
+
+/* Layout: criteria_dial_split */
+.mb-split--criteria {
+  display: flex;
+  flex-direction: row;
+  gap: 52px;
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+  padding: 6px 0 12px 0;
+}
+
+.mb-criteria-list {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 36px;
+}
+
+.mb-criteria {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mb-criteria-title {
+  margin: 0;
+  width: 100%;
+  font-family: var(--sg-font-heading);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.22;
+  color: var(--sg-ink);
+}
+
+.mb-criteria-body {
+  margin: 0;
+  width: 100%;
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.42;
+  color: var(--sg-text-primary);
+}
+
+.mb-dial-stage {
+  width: 452px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mb-dial {
+  display: block;
+}
+
+/* Layout: zebra_table */
+.mb-table-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 10px 0 18px 0;
+}
+
+.mb-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border: none;
+  font-family: var(--sg-font-body);
+}
+
+.mb-table th {
+  background-color: var(--sg-dark-ground);
+  color: var(--sg-dark-text);
+  font-family: var(--sg-font-heading);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+  padding: 16px 20px;
+  border: none;
+  vertical-align: middle;
+}
+
+.mb-table td {
+  color: var(--sg-text-primary);
+  font-family: var(--sg-font-body);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.32;
+  text-align: left;
+  padding: 18px 20px;
+  border: none;
+  vertical-align: middle;
+}
+
+.mb-table td:first-child {
+  font-weight: 700;
+  color: var(--sg-ink);
+}
+
+.mb-table thead tr {
+  height: 62px;
+}
+
+.mb-table tbody tr {
+  height: 88px;
+}
+
+.mb-table--compact tbody tr {
+  height: 70px;
+}
+
+.mb-table tbody tr:nth-child(odd) td {
+  background-color: var(--sg-ground);
+}
+
+.mb-table tbody tr:nth-child(even) td {
+  background-color: var(--sg-tint-primary);
+}
+
+/* Layout: positioning_matrix_2x2 */
+.mb-matrix {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 208px 1fr 1fr;
+  grid-template-rows: 38px 1fr 1fr;
+  column-gap: 12px;
+  row-gap: 10px;
+  padding: 10px 0 18px 0;
+  align-items: stretch;
+}
+
+.mb-matrix-corner {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.mb-matrix-col-hdr {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+}
+
+.mb-matrix-col-hdr .mb-kicker {
+  padding-left: 8px;
+}
+
+.mb-matrix-row-hdr {
+  display: flex;
+  align-items: center;
+  padding-right: 14px;
+}
+
+.mb-matrix-row-label {
+  margin: 0;
+  width: 100%;
+  font-family: var(--sg-font-heading);
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.22;
+  color: var(--sg-ink);
+}
+
+.mb-matrix-cell {
+  background-color: var(--sg-tint-primary);
+  color: var(--sg-text-primary);
+  padding: 28px 30px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.mb-matrix-cell--featured {
+  background-color: var(--sg-dark-ground);
+  color: var(--sg-dark-text);
+}
+
+.mb-matrix-cell-title {
+  margin: 0;
+  width: 100%;
+  font-family: var(--sg-font-heading);
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--sg-ink);
+}
+
+.mb-matrix-cell--featured .mb-matrix-cell-title {
+  color: var(--sg-dark-text);
+}
+
+.mb-matrix-cell-desc {
+  margin: 0;
+  width: 100%;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.36;
+  color: var(--sg-text-primary);
+}
+
+.mb-matrix-cell--featured .mb-matrix-cell-desc {
+  color: var(--sg-dark-text);
+}
+
+/* Layout: dial_timeline */
+.mb-timeline {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 38px;
+  padding-bottom: 18px;
+}
+
+.mb-timeline-track {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 32px;
+  width: 100%;
+}
+
+.mb-timeline-line {
+  position: absolute;
+  left: 132px;
+  right: 132px;
+  top: 50%;
+  margin-top: -3px;
+  height: 6px;
+  background-color: var(--sg-ink);
+  z-index: 0;
+}
+
+.mb-timeline-node {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+}
+
+.mb-timeline-cols {
+  display: flex;
+  flex-direction: row;
+  gap: 32px;
+  width: 100%;
+}
+
+.mb-timeline-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mb-timeline-heading {
+  margin: 0;
+  width: 100%;
+  font-family: var(--sg-font-heading);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--sg-ink);
+}
+
+.mb-timeline-date {
+  margin: 0 0 18px 0;
+  width: 100%;
+  font-family: var(--sg-font-heading);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--sg-text-muted);
+}
+
+.mb-timeline-desc {
+  margin: 0;
+  width: 100%;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--sg-text-primary);
+}
+
+/* Layout: grouped_bar_spotlight */
+.mb-split--chart {
+  display: flex;
+  flex-direction: row;
+  gap: 44px;
+  flex: 1;
+  min-height: 0;
+  padding: 12px 0 16px 0;
+  align-items: stretch;
+}
+
+.mb-chart-pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.mb-chart {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mb-chart-legend {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  padding-left: 48px;
+}
+
+.mb-legend-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.mb-legend-swatch {
+  width: 12px;
+  height: 12px;
+  background-color: var(--sg-ink);
+  flex-shrink: 0;
+}
+
+.mb-legend-swatch--accent {
+  background-color: var(--mb-signal);
+}
+
+.mb-legend-label {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--sg-text-primary);
+}
+
+.mb-chart-body {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.mb-chart-yaxis {
+  width: 42px;
+  height: 300px;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.mb-ytick {
+  position: absolute;
+  right: 0;
+  width: 42px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 18px;
+  text-align: right;
+  color: var(--sg-text-muted);
+}
+
+.mb-chart-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mb-chart-plot {
+  position: relative;
+  height: 300px;
+  border-left: 1px solid var(--sg-border-subtle);
+  border-bottom: 1px solid var(--sg-border-subtle);
+}
+
+.mb-gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-color: var(--sg-border-subtle);
+  z-index: 0;
+}
+
+.mb-chart-bars {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+  align-items: flex-end;
+  padding: 0 12px;
+}
+
+.mb-bar-group {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 0;
+  height: 100%;
+}
+
+.mb-bar-col {
+  width: 88px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+.mb-bar-val {
+  margin: 0;
+  width: 100%;
+  font-family: var(--sg-font-heading);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--sg-ink);
+}
+
+.mb-bar {
+  width: 88px;
+  background-color: var(--sg-ink);
+  flex-shrink: 0;
+}
+
+.mb-bar--accent {
+  background-color: var(--mb-signal);
+}
+
+.mb-chart-xlabels {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+  padding: 10px 12px 0 12px;
+}
+
+.mb-xlabel {
+  margin: 0;
+  width: 176px;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--sg-text-primary);
+}
+
+.mb-panel--spotlight {
+  width: 396px;
+  flex-shrink: 0;
+  margin-top: 26px;
+  padding: 54px 36px;
+  justify-content: flex-start;
+  gap: 32px;
+}
+
+/* Layout: decision_gate_closing */
+.mb-closing-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.mb-closing-head {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mb-gate-list {
+  display: flex;
+  flex-direction: column;
+  gap: 38px;
+}
+
+.mb-gate {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.mb-gate .mb-signal-v {
+  margin-right: 22px;
+}
+
+.mb-gate-label {
+  margin: 0;
+  width: 136px;
+  flex-shrink: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  color: var(--sg-dark-text);
+}
+
+.mb-gate-desc {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.38;
+  color: var(--sg-dark-text);
+}
+
+.mb-closing-visual {
+  width: 448px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Companion layout: agenda_rail */
+.mb-anchor--compact {
+  width: 420px;
+  flex-shrink: 0;
+  padding: 44px 38px;
+  justify-content: space-between;
+}
+
+.mb-agenda-list {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+}
+
+.mb-agenda-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 22px;
+  background-color: var(--sg-ground);
+}
+
+.mb-agenda-row--tint {
+  background-color: var(--sg-tint-primary);
+}
+
+.mb-agenda-num {
+  margin: 0;
+  width: 40px;
+  flex-shrink: 0;
+  font-family: var(--sg-font-mono);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--mb-signal);
+}
+
+.mb-agenda-title {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--sg-ink);
+}
+
+.mb-agenda-meta {
+  margin: 0;
+  width: 124px;
+  flex-shrink: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: right;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sg-text-muted);
+}
+
+/* Companion layout: three_col_tonal */
+.mb-cols-3 {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  gap: 16px;
+  padding: 14px 0 20px 0;
+  align-items: stretch;
+}
+
+.mb-col-slot {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mb-col-slot--plain {
+  padding-top: 14px;
+}
+
+.mb-panel--col,
+.mb-anchor--col {
+  flex: 1;
+  padding: 36px 32px;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.mb-col-top {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mb-col-metric {
+  margin: 0;
+  width: 100%;
+  font-family: var(--sg-font-heading);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sg-primary);
+}
+
+.mb-anchor .mb-col-metric {
+  color: var(--sg-accent-on-dark);
+}
+
+/* Companion layout: two_col_signal */
+.mb-cols-2 {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  gap: 52px;
+  padding: 16px 0 20px 0;
+  align-items: stretch;
+}
+
+.mb-signal-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.mb-signal-col-hdr {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--sg-ink);
+}
+
+.mb-signal-col-title {
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--sg-ink);
+}
+
+/* Companion layout: kpi_band_summary */
+.mb-kpi-band-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: 12px 0 20px 0;
+}
+
+.mb-kpi-grid {
+  display: flex;
+  flex-direction: row;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.mb-panel--kpi,
+.mb-anchor--kpi {
+  flex: 1;
+  padding: 36px 28px;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.mb-anchor--band {
+  padding: 28px 36px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.mb-anchor--band > * {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+}
+/* END GENERATED TEMPLATE CSS */
+  </style>
+</head>
+<body>
+
+  <!-- Slide 1: orbital_cover -->
+  <section class="slide-container mb-slide--dark mb-slide--cover" data-slide-index="1">
+    <svg class="mb-cover-art" data-rasterize="true" width="700" height="720" viewBox="0 0 700 720" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="580.0" cy="548.0" r="306" fill="none" stroke="var(--sg-dark-muted)" stroke-width="1.2" stroke-opacity="0.45"/>
+      <circle cx="580.0" cy="548.0" r="356" fill="none" stroke="var(--sg-dark-muted)" stroke-width="1.2" stroke-opacity="0.45"/>
+      <circle cx="580.0" cy="548.0" r="406" fill="none" stroke="var(--sg-dark-muted)" stroke-width="1.2" stroke-opacity="0.45"/>
+      <circle cx="580.0" cy="548.0" r="456" fill="none" stroke="var(--sg-dark-muted)" stroke-width="1.2" stroke-opacity="0.45"/>
+      <circle cx="580.0" cy="548.0" r="524" fill="none" stroke="var(--sg-dark-muted)" stroke-width="1.2" stroke-opacity="0.45"/>
+      <line x1="123.3" y1="714.2" x2="100.8" y2="722.4" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="110.1" y1="672.1" x2="86.9" y2="678.3" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="100.8" y1="629.0" x2="77.1" y2="633.1" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="95.4" y1="585.3" x2="71.5" y2="587.1" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="94.0" y1="541.2" x2="70.0" y2="540.9" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="96.7" y1="497.2" x2="72.8" y2="494.7" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="103.3" y1="453.6" x2="79.7" y2="448.9" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="113.8" y1="410.8" x2="90.7" y2="404.0" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="128.1" y1="369.1" x2="105.8" y2="360.3" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="146.2" y1="328.9" x2="124.8" y2="318.1" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="167.8" y1="290.5" x2="147.5" y2="277.7" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="192.9" y1="254.2" x2="173.8" y2="239.7" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="221.1" y1="220.3" x2="203.4" y2="204.1" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="252.3" y1="189.1" x2="236.1" y2="171.4" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="286.2" y1="160.9" x2="271.7" y2="141.8" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="322.5" y1="135.8" x2="309.7" y2="115.5" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="360.9" y1="114.2" x2="350.1" y2="92.8" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="401.1" y1="96.1" x2="392.3" y2="73.8" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="442.8" y1="81.8" x2="436.0" y2="58.7" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="485.6" y1="71.3" x2="480.9" y2="47.7" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="529.2" y1="64.7" x2="526.7" y2="40.8" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="573.2" y1="62.0" x2="572.9" y2="38.0" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="617.3" y1="63.4" x2="619.1" y2="39.5" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="661.0" y1="68.8" x2="665.1" y2="45.1" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <line x1="704.1" y1="78.1" x2="710.3" y2="54.9" stroke="var(--sg-dark-text)" stroke-width="1.8" stroke-opacity="0.9"/>
+      <circle cx="580.0" cy="548.0" r="268" fill="var(--sg-tint-primary)"/>
+      <circle cx="580.0" cy="548.0" r="202" fill="var(--sg-dark-ground)"/>
+      <circle cx="580.0" cy="548.0" r="80" fill="var(--mb-signal)"/>
+      <circle cx="580.0" cy="548.0" r="21" fill="var(--sg-dark-ground)"/>
+      <path d="M 72.0 735.0 A 1005.6 1005.6 0 0 1 716.0 198.0" fill="none" stroke="var(--mb-signal)" stroke-width="44" stroke-linecap="butt"/>
+      <path d="M 75.6 748.7 A 1001.6 1001.6 0 0 1 717.0 213.9" fill="none" stroke="var(--sg-dark-text)" stroke-width="2.6"/>
+      <circle cx="158.0" cy="584.9" r="14" fill="var(--sg-dark-text)" stroke="var(--sg-dark-ground)" stroke-width="6"/>
+      <circle cx="288.7" cy="434.9" r="22" fill="var(--sg-dark-text)" stroke="var(--sg-dark-ground)" stroke-width="6"/>
+      <circle cx="461.1" cy="304.4" r="29" fill="var(--sg-dark-text)" stroke="var(--sg-dark-ground)" stroke-width="6"/>
+      <polygon points="482,238 666,238 560,382 554,296" fill="var(--sg-dark-text)" stroke="var(--sg-dark-ground)" stroke-width="7" stroke-linejoin="miter"/>
+    </svg>
+    <div class="mb-cover-content">
+      <div class="mb-brand-row">
+        <div class="mb-signal-h"></div>
+        <p class="mb-brand-name">NORTHSTAR</p>
+      </div>
+      <h1 class="mb-title mb-title--cover">2027<br>Field<br>Launch<br>Plan</h1>
+      <p class="mb-cover-subtitle">Service scheduling for regional dispatch teams</p>
+    </div>
+  </section>
+
+  <!-- Slide 2: agenda_rail (companion) -->
+  <section class="slide-container" data-slide-index="2">
+    <div class="mb-top-rail"></div>
+    <div class="mb-inner">
+      <div class="mb-header">
+        <h2 class="mb-title">Launch plan overview</h2>
+      </div>
+      <div class="mb-body">
+        <div class="mb-split--anchor">
+          <div class="mb-anchor mb-anchor--compact">
+            <div class="mb-col-top">
+              <div class="mb-signal-h"></div>
+              <p class="mb-anchor-statement">Align sales, product, and field ops on one 90-day release.</p>
+            </div>
+            <p class="mb-anchor-body">Five briefing blocks covering targets, qualification, rollout timing, and the March 31 gate.</p>
+          </div>
+          <div class="mb-agenda-list">
+            <div class="mb-agenda-row">
+              <p class="mb-agenda-num">01</p>
+              <p class="mb-agenda-title">First 90-day targets</p>
+              <p class="mb-agenda-meta">Slide 3</p>
+            </div>
+            <div class="mb-agenda-row mb-agenda-row--tint">
+              <p class="mb-agenda-num">02</p>
+              <p class="mb-agenda-title">Pilot qualification criteria</p>
+              <p class="mb-agenda-meta">Slide 4</p>
+            </div>
+            <div class="mb-agenda-row">
+              <p class="mb-agenda-num">03</p>
+              <p class="mb-agenda-title">Team messaging and positioning</p>
+              <p class="mb-agenda-meta">Slides 5–6</p>
+            </div>
+            <div class="mb-agenda-row mb-agenda-row--tint">
+              <p class="mb-agenda-num">04</p>
+              <p class="mb-agenda-title">Twelve-week execution schedule</p>
+              <p class="mb-agenda-meta">Slides 7–9</p>
+            </div>
+            <div class="mb-agenda-row">
+              <p class="mb-agenda-num">05</p>
+              <p class="mb-agenda-title">Readiness checklist and gate</p>
+              <p class="mb-agenda-meta">Slides 10–12</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mb-footer">
+        <p class="mb-footer-meta">NORTHSTAR   /   FIELD LAUNCH   /   2027</p>
+        <p class="mb-footer-num">2</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 3: anchor_kpi_stack -->
+  <section class="slide-container" data-slide-index="3">
+    <div class="mb-top-rail"></div>
+    <div class="mb-inner">
+      <div class="mb-header">
+        <h2 class="mb-title">The first 90 days</h2>
+      </div>
+      <div class="mb-body">
+        <div class="mb-split--anchor">
+          <div class="mb-anchor mb-anchor--hero">
+            <p class="mb-anchor-statement">Dispatchers can reroute a late crew without calling every branch.</p>
+            <p class="mb-anchor-body">Offer one branch a 14-day pilot before asking for an annual contract.</p>
+          </div>
+          <div class="mb-kpi-stack">
+            <div class="mb-kpi">
+              <p class="mb-kpi-value">240</p>
+              <p class="mb-kpi-label">Qualified accounts</p>
+            </div>
+            <div class="mb-kpi">
+              <p class="mb-kpi-value">$720K</p>
+              <p class="mb-kpi-label">Sales pipeline at $15K per site</p>
+            </div>
+            <div class="mb-kpi">
+              <p class="mb-kpi-value mb-kpi-value--accent">$180K</p>
+              <p class="mb-kpi-label">New annual recurring revenue</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mb-footer">
+        <p class="mb-footer-meta">NORTHSTAR   /   FIELD LAUNCH   /   2027</p>
+        <p class="mb-footer-num">3</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 4: criteria_dial_split -->
+  <section class="slide-container" data-slide-index="4">
+    <div class="mb-top-rail"></div>
+    <div class="mb-inner">
+      <div class="mb-header">
+        <h2 class="mb-title">Which branches qualify for a pilot?</h2>
+      </div>
+      <div class="mb-body">
+        <div class="mb-split--criteria">
+          <div class="mb-criteria-list">
+            <div class="mb-criteria">
+              <h3 class="mb-criteria-title">Branch footprint</h3>
+              <p class="mb-criteria-body">A regional operator runs 4 to 15 depots with at least 35 dispatches per site each day.</p>
+            </div>
+            <div class="mb-criteria">
+              <h3 class="mb-criteria-title">Buyer and operator</h3>
+              <p class="mb-criteria-body">The operations director controls the budget. A dispatcher runs the pilot on one shift.</p>
+            </div>
+            <div class="mb-criteria">
+              <h3 class="mb-criteria-title">Adoption trigger</h3>
+              <p class="mb-criteria-body">Ask about missed windows when a new crew joins or a second shift opens.</p>
+            </div>
+          </div>
+          <div class="mb-dial-stage">
+          <svg class="mb-dial" data-rasterize="true" width="420" height="420" viewBox="0 0 420 420" xmlns="http://www.w3.org/2000/svg">
+            <rect width="420" height="420" fill="var(--sg-ground)"/>
+            <circle cx="210" cy="210" r="204" fill="var(--sg-tint-primary)"/>
+            <line x1="400.0" y1="210.0" x2="410.0" y2="210.0" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="399.3" y1="226.6" x2="409.2" y2="227.4" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="397.1" y1="243.0" x2="407.0" y2="244.7" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="393.5" y1="259.2" x2="403.2" y2="261.8" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="388.5" y1="275.0" x2="397.9" y2="278.4" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="382.2" y1="290.3" x2="391.3" y2="294.5" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="374.5" y1="305.0" x2="383.2" y2="310.0" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="365.6" y1="319.0" x2="373.8" y2="324.7" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="355.5" y1="332.1" x2="363.2" y2="338.6" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="344.4" y1="344.4" x2="351.4" y2="351.4" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="332.1" y1="355.5" x2="338.6" y2="363.2" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="319.0" y1="365.6" x2="324.7" y2="373.8" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="305.0" y1="374.5" x2="310.0" y2="383.2" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="290.3" y1="382.2" x2="294.5" y2="391.3" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="275.0" y1="388.5" x2="278.4" y2="397.9" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="259.2" y1="393.5" x2="261.8" y2="403.2" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="243.0" y1="397.1" x2="244.7" y2="407.0" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="226.6" y1="399.3" x2="227.4" y2="409.2" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="210.0" y1="400.0" x2="210.0" y2="410.0" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="193.4" y1="399.3" x2="192.6" y2="409.2" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="177.0" y1="397.1" x2="175.3" y2="407.0" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="160.8" y1="393.5" x2="158.2" y2="403.2" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="145.0" y1="388.5" x2="141.6" y2="397.9" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="129.7" y1="382.2" x2="125.5" y2="391.3" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="115.0" y1="374.5" x2="110.0" y2="383.2" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="101.0" y1="365.6" x2="95.3" y2="373.8" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="87.9" y1="355.5" x2="81.4" y2="363.2" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="75.6" y1="344.4" x2="68.6" y2="351.4" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="64.5" y1="332.1" x2="56.8" y2="338.6" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="54.4" y1="319.0" x2="46.2" y2="324.7" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="45.5" y1="305.0" x2="36.8" y2="310.0" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="37.8" y1="290.3" x2="28.7" y2="294.5" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="31.5" y1="275.0" x2="22.1" y2="278.4" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="26.5" y1="259.2" x2="16.8" y2="261.8" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="22.9" y1="243.0" x2="13.0" y2="244.7" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="20.7" y1="226.6" x2="10.8" y2="227.4" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="20.0" y1="210.0" x2="10.0" y2="210.0" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="20.7" y1="193.4" x2="10.8" y2="192.6" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="22.9" y1="177.0" x2="13.0" y2="175.3" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="26.5" y1="160.8" x2="16.8" y2="158.2" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="31.5" y1="145.0" x2="22.1" y2="141.6" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="37.8" y1="129.7" x2="28.7" y2="125.5" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="45.5" y1="115.0" x2="36.8" y2="110.0" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="54.4" y1="101.0" x2="46.2" y2="95.3" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="64.5" y1="87.9" x2="56.8" y2="81.4" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="75.6" y1="75.6" x2="68.6" y2="68.6" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="87.9" y1="64.5" x2="81.4" y2="56.8" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="101.0" y1="54.4" x2="95.3" y2="46.2" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="115.0" y1="45.5" x2="110.0" y2="36.8" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="129.7" y1="37.8" x2="125.5" y2="28.7" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="145.0" y1="31.5" x2="141.6" y2="22.1" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="160.8" y1="26.5" x2="158.2" y2="16.8" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="177.0" y1="22.9" x2="175.3" y2="13.0" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="193.4" y1="20.7" x2="192.6" y2="10.8" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="210.0" y1="20.0" x2="210.0" y2="10.0" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="226.6" y1="20.7" x2="227.4" y2="10.8" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="243.0" y1="22.9" x2="244.7" y2="13.0" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="259.2" y1="26.5" x2="261.8" y2="16.8" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="275.0" y1="31.5" x2="278.4" y2="22.1" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="290.3" y1="37.8" x2="294.5" y2="28.7" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="305.0" y1="45.5" x2="310.0" y2="36.8" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="319.0" y1="54.4" x2="324.7" y2="46.2" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="332.1" y1="64.5" x2="338.6" y2="56.8" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="344.4" y1="75.6" x2="351.4" y2="68.6" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="355.5" y1="87.9" x2="363.2" y2="81.4" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="365.6" y1="101.0" x2="373.8" y2="95.3" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="374.5" y1="115.0" x2="383.2" y2="110.0" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="382.2" y1="129.7" x2="391.3" y2="125.5" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="388.5" y1="145.0" x2="397.9" y2="141.6" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="393.5" y1="160.8" x2="403.2" y2="158.2" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="397.1" y1="177.0" x2="407.0" y2="175.3" stroke="var(--sg-ink)" stroke-width="2"/>
+            <line x1="399.3" y1="193.4" x2="409.2" y2="192.6" stroke="var(--sg-ink)" stroke-width="2"/>
+            <circle cx="210" cy="210" r="162" fill="var(--sg-ink)"/>
+            <circle cx="210" cy="210" r="122" fill="var(--sg-ground)"/>
+            <circle cx="210" cy="210" r="86" fill="var(--sg-ink)"/>
+            <path d="M 210 210 L 210 26 A 184 184 0 0 1 394 210 Z" fill="var(--mb-signal)"/>
+            <line x1="210" y1="210" x2="354" y2="66" stroke="var(--sg-ground)" stroke-width="3.6"/>
+            <circle cx="310" cy="110" r="22" fill="none" stroke="var(--sg-ground)" stroke-width="3.6"/>
+            <circle cx="210" cy="210" r="24" fill="var(--mb-signal)"/>
+          </svg>
+          </div>
+        </div>
+      </div>
+      <div class="mb-footer">
+        <p class="mb-footer-meta">NORTHSTAR   /   FIELD LAUNCH   /   2027</p>
+        <p class="mb-footer-num">4</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 5: zebra_table (balanced messaging matrix) -->
+  <section class="slide-container" data-slide-index="5">
+    <div class="mb-top-rail"></div>
+    <div class="mb-inner">
+      <div class="mb-header">
+        <h2 class="mb-title">What each team needs to see</h2>
+      </div>
+      <div class="mb-body">
+        <div class="mb-table-wrap">
+          <table class="mb-table">
+            <colgroup>
+              <col style="width: 19%;">
+              <col style="width: 24%;">
+              <col style="width: 31%;">
+              <col style="width: 26%;">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Audience</th>
+                <th>Pain point</th>
+                <th>Value proposition</th>
+                <th>Proof point</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Ops director</td>
+                <td>No record of delays</td>
+                <td>Track idle crew time</td>
+                <td>Weekly delay report</td>
+              </tr>
+              <tr>
+                <td>Dispatcher</td>
+                <td>Overlapping visits</td>
+                <td>Flag double bookings</td>
+                <td>Live conflict demo</td>
+              </tr>
+              <tr>
+                <td>Field tech</td>
+                <td>Last-minute calls</td>
+                <td>Get updates by SMS</td>
+                <td>Pilot notification</td>
+              </tr>
+              <tr>
+                <td>IT admin</td>
+                <td>Access concerns</td>
+                <td>Limit access by branch</td>
+                <td>Role audit log</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="mb-footer">
+        <p class="mb-footer-meta">NORTHSTAR   /   FIELD LAUNCH   /   2027</p>
+        <p class="mb-footer-num">5</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 6: positioning_matrix_2x2 -->
+  <section class="slide-container" data-slide-index="6">
+    <div class="mb-top-rail"></div>
+    <div class="mb-inner">
+      <div class="mb-header">
+        <h2 class="mb-title">Workflow fit and setup time</h2>
+      </div>
+      <div class="mb-body">
+        <div class="mb-matrix">
+          <div class="mb-matrix-corner"></div>
+          <div class="mb-matrix-col-hdr">
+            <p class="mb-kicker">LONGER SETUP</p>
+          </div>
+          <div class="mb-matrix-col-hdr">
+            <p class="mb-kicker">FASTER SETUP</p>
+            <div class="mb-signal-h mb-signal-h--full"></div>
+          </div>
+
+          <div class="mb-matrix-row-hdr">
+            <p class="mb-matrix-row-label">Field-specific</p>
+          </div>
+          <div class="mb-matrix-cell">
+            <h3 class="mb-matrix-cell-title">Custom ERP module</h3>
+            <p class="mb-matrix-cell-desc">Configure each depot feed.</p>
+          </div>
+          <div class="mb-matrix-cell mb-matrix-cell--featured">
+            <h3 class="mb-matrix-cell-title">Northstar</h3>
+            <p class="mb-matrix-cell-desc">Import a shift roster to begin.</p>
+          </div>
+
+          <div class="mb-matrix-row-hdr">
+            <p class="mb-matrix-row-label">General use</p>
+          </div>
+          <div class="mb-matrix-cell">
+            <h3 class="mb-matrix-cell-title">Work-order suite</h3>
+            <p class="mb-matrix-cell-desc">Build a routing workflow.</p>
+          </div>
+          <div class="mb-matrix-cell">
+            <h3 class="mb-matrix-cell-title">Shared calendar</h3>
+            <p class="mb-matrix-cell-desc">Enter each change by hand.</p>
+          </div>
+        </div>
+      </div>
+      <div class="mb-footer">
+        <p class="mb-footer-meta">NORTHSTAR   /   FIELD LAUNCH   /   2027</p>
+        <p class="mb-footer-num">6</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 7: section_divider (companion dark) -->
+  <section class="slide-container mb-slide--dark mb-slide--divider-dark" data-slide-index="7">
+    <div class="mb-brand-row">
+      <div class="mb-signal-h"></div>
+      <p class="mb-brand-name">PART 02</p>
+    </div>
+    <h2 class="mb-title mb-title--divider">Execution schedule</h2>
+    <p class="mb-cover-subtitle">Twelve weeks from pilot intake to regional release</p>
+  </section>
+
+  <!-- Slide 8: dial_timeline -->
+  <section class="slide-container" data-slide-index="8">
+    <div class="mb-top-rail"></div>
+    <div class="mb-inner">
+      <div class="mb-header">
+        <h2 class="mb-title">12 weeks to release</h2>
+        <p class="mb-lead">Start on January 7, 2027 with 30 pilot branches. Review results one month after release.</p>
+      </div>
+      <div class="mb-body">
+        <div class="mb-timeline">
+          <div class="mb-timeline-track">
+            <div class="mb-timeline-line"></div>
+            <div class="mb-timeline-node">
+              <svg class="mb-dial" data-rasterize="true" width="116" height="116" viewBox="0 0 116 116" xmlns="http://www.w3.org/2000/svg">
+                <rect width="116" height="116" fill="var(--sg-ground)"/>
+                <line x1="104.0" y1="58.0" x2="111.0" y2="58.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="103.1" y1="67.0" x2="110.0" y2="68.3" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="100.5" y1="75.6" x2="107.0" y2="78.3" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="96.2" y1="83.6" x2="102.1" y2="87.4" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="90.5" y1="90.5" x2="95.5" y2="95.5" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="83.6" y1="96.2" x2="87.4" y2="102.1" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="75.6" y1="100.5" x2="78.3" y2="107.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="67.0" y1="103.1" x2="68.3" y2="110.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="58.0" y1="104.0" x2="58.0" y2="111.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="49.0" y1="103.1" x2="47.7" y2="110.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="40.4" y1="100.5" x2="37.7" y2="107.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="32.4" y1="96.2" x2="28.6" y2="102.1" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="25.5" y1="90.5" x2="20.5" y2="95.5" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="19.8" y1="83.6" x2="13.9" y2="87.4" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="15.5" y1="75.6" x2="9.0" y2="78.3" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="12.9" y1="67.0" x2="6.0" y2="68.3" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="12.0" y1="58.0" x2="5.0" y2="58.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="12.9" y1="49.0" x2="6.0" y2="47.7" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="15.5" y1="40.4" x2="9.0" y2="37.7" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="19.8" y1="32.4" x2="13.9" y2="28.6" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="25.5" y1="25.5" x2="20.5" y2="20.5" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="32.4" y1="19.8" x2="28.6" y2="13.9" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="40.4" y1="15.5" x2="37.7" y2="9.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="49.0" y1="12.9" x2="47.7" y2="6.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="58.0" y1="12.0" x2="58.0" y2="5.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="67.0" y1="12.9" x2="68.3" y2="6.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="75.6" y1="15.5" x2="78.3" y2="9.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="83.6" y1="19.8" x2="87.4" y2="13.9" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="90.5" y1="25.5" x2="95.5" y2="20.5" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="96.2" y1="32.4" x2="102.1" y2="28.6" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="100.5" y1="40.4" x2="107.0" y2="37.7" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="103.1" y1="49.0" x2="110.0" y2="47.7" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <circle cx="58" cy="58" r="40" fill="var(--sg-tint-primary)"/>
+                <path d="M 58 58 L 58 18 A 40 40 0 0 1 98 58 Z" fill="var(--mb-signal)"/>
+                <circle cx="58" cy="58" r="9.5" fill="var(--sg-ink)"/>
+              </svg>
+            </div>
+            <div class="mb-timeline-node">
+              <svg class="mb-dial" data-rasterize="true" width="116" height="116" viewBox="0 0 116 116" xmlns="http://www.w3.org/2000/svg">
+                <rect width="116" height="116" fill="var(--sg-ground)"/>
+                <line x1="104.0" y1="58.0" x2="111.0" y2="58.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="103.1" y1="67.0" x2="110.0" y2="68.3" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="100.5" y1="75.6" x2="107.0" y2="78.3" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="96.2" y1="83.6" x2="102.1" y2="87.4" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="90.5" y1="90.5" x2="95.5" y2="95.5" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="83.6" y1="96.2" x2="87.4" y2="102.1" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="75.6" y1="100.5" x2="78.3" y2="107.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="67.0" y1="103.1" x2="68.3" y2="110.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="58.0" y1="104.0" x2="58.0" y2="111.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="49.0" y1="103.1" x2="47.7" y2="110.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="40.4" y1="100.5" x2="37.7" y2="107.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="32.4" y1="96.2" x2="28.6" y2="102.1" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="25.5" y1="90.5" x2="20.5" y2="95.5" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="19.8" y1="83.6" x2="13.9" y2="87.4" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="15.5" y1="75.6" x2="9.0" y2="78.3" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="12.9" y1="67.0" x2="6.0" y2="68.3" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="12.0" y1="58.0" x2="5.0" y2="58.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="12.9" y1="49.0" x2="6.0" y2="47.7" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="15.5" y1="40.4" x2="9.0" y2="37.7" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="19.8" y1="32.4" x2="13.9" y2="28.6" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="25.5" y1="25.5" x2="20.5" y2="20.5" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="32.4" y1="19.8" x2="28.6" y2="13.9" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="40.4" y1="15.5" x2="37.7" y2="9.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="49.0" y1="12.9" x2="47.7" y2="6.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="58.0" y1="12.0" x2="58.0" y2="5.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="67.0" y1="12.9" x2="68.3" y2="6.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="75.6" y1="15.5" x2="78.3" y2="9.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="83.6" y1="19.8" x2="87.4" y2="13.9" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="90.5" y1="25.5" x2="95.5" y2="20.5" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="96.2" y1="32.4" x2="102.1" y2="28.6" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="100.5" y1="40.4" x2="107.0" y2="37.7" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="103.1" y1="49.0" x2="110.0" y2="47.7" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <circle cx="58" cy="58" r="40" fill="var(--sg-tint-primary)"/>
+                <path d="M 58 58 L 58 18 A 40 40 0 0 1 58 98 Z" fill="var(--mb-signal)"/>
+                <circle cx="58" cy="58" r="9.5" fill="var(--sg-ink)"/>
+              </svg>
+            </div>
+            <div class="mb-timeline-node">
+              <svg class="mb-dial" data-rasterize="true" width="116" height="116" viewBox="0 0 116 116" xmlns="http://www.w3.org/2000/svg">
+                <rect width="116" height="116" fill="var(--sg-ground)"/>
+                <line x1="104.0" y1="58.0" x2="111.0" y2="58.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="103.1" y1="67.0" x2="110.0" y2="68.3" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="100.5" y1="75.6" x2="107.0" y2="78.3" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="96.2" y1="83.6" x2="102.1" y2="87.4" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="90.5" y1="90.5" x2="95.5" y2="95.5" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="83.6" y1="96.2" x2="87.4" y2="102.1" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="75.6" y1="100.5" x2="78.3" y2="107.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="67.0" y1="103.1" x2="68.3" y2="110.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="58.0" y1="104.0" x2="58.0" y2="111.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="49.0" y1="103.1" x2="47.7" y2="110.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="40.4" y1="100.5" x2="37.7" y2="107.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="32.4" y1="96.2" x2="28.6" y2="102.1" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="25.5" y1="90.5" x2="20.5" y2="95.5" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="19.8" y1="83.6" x2="13.9" y2="87.4" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="15.5" y1="75.6" x2="9.0" y2="78.3" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="12.9" y1="67.0" x2="6.0" y2="68.3" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="12.0" y1="58.0" x2="5.0" y2="58.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="12.9" y1="49.0" x2="6.0" y2="47.7" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="15.5" y1="40.4" x2="9.0" y2="37.7" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="19.8" y1="32.4" x2="13.9" y2="28.6" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="25.5" y1="25.5" x2="20.5" y2="20.5" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="32.4" y1="19.8" x2="28.6" y2="13.9" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="40.4" y1="15.5" x2="37.7" y2="9.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="49.0" y1="12.9" x2="47.7" y2="6.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="58.0" y1="12.0" x2="58.0" y2="5.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="67.0" y1="12.9" x2="68.3" y2="6.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="75.6" y1="15.5" x2="78.3" y2="9.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="83.6" y1="19.8" x2="87.4" y2="13.9" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="90.5" y1="25.5" x2="95.5" y2="20.5" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="96.2" y1="32.4" x2="102.1" y2="28.6" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="100.5" y1="40.4" x2="107.0" y2="37.7" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="103.1" y1="49.0" x2="110.0" y2="47.7" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <circle cx="58" cy="58" r="40" fill="var(--sg-tint-primary)"/>
+                <path d="M 58 58 L 58 18 A 40 40 0 1 1 18 58 Z" fill="var(--mb-signal)"/>
+                <circle cx="58" cy="58" r="9.5" fill="var(--sg-ink)"/>
+              </svg>
+            </div>
+            <div class="mb-timeline-node">
+              <svg class="mb-dial" data-rasterize="true" width="116" height="116" viewBox="0 0 116 116" xmlns="http://www.w3.org/2000/svg">
+                <rect width="116" height="116" fill="var(--sg-ground)"/>
+                <line x1="104.0" y1="58.0" x2="111.0" y2="58.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="103.1" y1="67.0" x2="110.0" y2="68.3" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="100.5" y1="75.6" x2="107.0" y2="78.3" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="96.2" y1="83.6" x2="102.1" y2="87.4" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="90.5" y1="90.5" x2="95.5" y2="95.5" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="83.6" y1="96.2" x2="87.4" y2="102.1" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="75.6" y1="100.5" x2="78.3" y2="107.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="67.0" y1="103.1" x2="68.3" y2="110.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="58.0" y1="104.0" x2="58.0" y2="111.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="49.0" y1="103.1" x2="47.7" y2="110.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="40.4" y1="100.5" x2="37.7" y2="107.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="32.4" y1="96.2" x2="28.6" y2="102.1" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="25.5" y1="90.5" x2="20.5" y2="95.5" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="19.8" y1="83.6" x2="13.9" y2="87.4" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="15.5" y1="75.6" x2="9.0" y2="78.3" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="12.9" y1="67.0" x2="6.0" y2="68.3" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="12.0" y1="58.0" x2="5.0" y2="58.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="12.9" y1="49.0" x2="6.0" y2="47.7" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="15.5" y1="40.4" x2="9.0" y2="37.7" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="19.8" y1="32.4" x2="13.9" y2="28.6" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="25.5" y1="25.5" x2="20.5" y2="20.5" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="32.4" y1="19.8" x2="28.6" y2="13.9" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="40.4" y1="15.5" x2="37.7" y2="9.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="49.0" y1="12.9" x2="47.7" y2="6.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="58.0" y1="12.0" x2="58.0" y2="5.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="67.0" y1="12.9" x2="68.3" y2="6.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="75.6" y1="15.5" x2="78.3" y2="9.0" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="83.6" y1="19.8" x2="87.4" y2="13.9" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="90.5" y1="25.5" x2="95.5" y2="20.5" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="96.2" y1="32.4" x2="102.1" y2="28.6" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="100.5" y1="40.4" x2="107.0" y2="37.7" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <line x1="103.1" y1="49.0" x2="110.0" y2="47.7" stroke="var(--sg-ink)" stroke-width="2.2"/>
+                <circle cx="58" cy="58" r="40" fill="var(--sg-tint-primary)"/>
+                <circle cx="58" cy="58" r="40" fill="var(--mb-signal)"/>
+                <circle cx="58" cy="58" r="9.5" fill="var(--sg-ink)"/>
+              </svg>
+            </div>
+          </div>
+          <div class="mb-timeline-cols">
+            <div class="mb-timeline-col">
+              <h3 class="mb-timeline-heading">T–60</h3>
+              <p class="mb-timeline-date">Jan 31</p>
+              <p class="mb-timeline-desc">Sales recruits five pilot branches.</p>
+            </div>
+            <div class="mb-timeline-col">
+              <h3 class="mb-timeline-heading">T–30</h3>
+              <p class="mb-timeline-date">Mar 2</p>
+              <p class="mb-timeline-desc">Product runs a full shift with each pilot team.</p>
+            </div>
+            <div class="mb-timeline-col">
+              <h3 class="mb-timeline-heading">Launch week</h3>
+              <p class="mb-timeline-date">Apr 1</p>
+              <p class="mb-timeline-desc">Partners host a live demo for dispatchers.</p>
+            </div>
+            <div class="mb-timeline-col">
+              <h3 class="mb-timeline-heading">T+30</h3>
+              <p class="mb-timeline-date">May 1</p>
+              <p class="mb-timeline-desc">Sales reviews the first ten opportunities.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mb-footer">
+        <p class="mb-footer-meta">NORTHSTAR   /   FIELD LAUNCH   /   2027</p>
+        <p class="mb-footer-num">8</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 9: grouped_bar_spotlight -->
+  <section class="slide-container" data-slide-index="9">
+    <div class="mb-top-rail"></div>
+    <div class="mb-inner">
+      <div class="mb-header">
+        <h2 class="mb-title">How 240 accounts yield 12 deals</h2>
+      </div>
+      <div class="mb-body">
+        <div class="mb-split--chart">
+          <div class="mb-chart-pane">
+            <p class="mb-kicker">MONTHLY TARGETS THROUGH DAY 90</p>
+            <div class="mb-chart">
+              <div class="mb-chart-legend">
+                <div class="mb-legend-item">
+                  <div class="mb-legend-swatch"></div>
+                  <p class="mb-legend-label">Qualified accounts</p>
+                </div>
+                <div class="mb-legend-item">
+                  <div class="mb-legend-swatch mb-legend-swatch--accent"></div>
+                  <p class="mb-legend-label">Opportunities</p>
+                </div>
+              </div>
+              <div class="mb-chart-body">
+                <div class="mb-chart-yaxis">
+                  <p class="mb-ytick" style="top: -9px;">160</p>
+                  <p class="mb-ytick" style="top: 66px;">120</p>
+                  <p class="mb-ytick" style="top: 141px;">80</p>
+                  <p class="mb-ytick" style="top: 216px;">40</p>
+                  <p class="mb-ytick" style="top: 291px;">0</p>
+                </div>
+                <div class="mb-chart-main">
+                  <div class="mb-chart-plot">
+                    <div class="mb-gridline" style="top: 0;"></div>
+                    <div class="mb-gridline" style="top: 75px;"></div>
+                    <div class="mb-gridline" style="top: 150px;"></div>
+                    <div class="mb-gridline" style="top: 225px;"></div>
+                    <div class="mb-chart-bars">
+                      <div class="mb-bar-group">
+                        <div class="mb-bar-col">
+                          <p class="mb-bar-val">40</p>
+                          <div class="mb-bar" style="height: 75px;"></div>
+                        </div>
+                        <div class="mb-bar-col">
+                          <p class="mb-bar-val">8</p>
+                          <div class="mb-bar mb-bar--accent" style="height: 15px;"></div>
+                        </div>
+                      </div>
+                      <div class="mb-bar-group">
+                        <div class="mb-bar-col">
+                          <p class="mb-bar-val">80</p>
+                          <div class="mb-bar" style="height: 150px;"></div>
+                        </div>
+                        <div class="mb-bar-col">
+                          <p class="mb-bar-val">16</p>
+                          <div class="mb-bar mb-bar--accent" style="height: 30px;"></div>
+                        </div>
+                      </div>
+                      <div class="mb-bar-group">
+                        <div class="mb-bar-col">
+                          <p class="mb-bar-val">120</p>
+                          <div class="mb-bar" style="height: 225px;"></div>
+                        </div>
+                        <div class="mb-bar-col">
+                          <p class="mb-bar-val">24</p>
+                          <div class="mb-bar mb-bar--accent" style="height: 45px;"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mb-chart-xlabels">
+                    <p class="mb-xlabel">April</p>
+                    <p class="mb-xlabel">May</p>
+                    <p class="mb-xlabel">June</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="mb-panel mb-panel--spotlight">
+            <p class="mb-kpi-value mb-kpi-value--lg">$720K</p>
+            <h3 class="mb-panel-title">Projected pipeline</h3>
+            <p class="mb-panel-body">At $15K each, 48 opportunities would produce $180K in annual contracts if 25% close.</p>
+          </div>
+        </div>
+      </div>
+      <div class="mb-footer">
+        <p class="mb-footer-meta">NORTHSTAR   /   FIELD LAUNCH   /   2027</p>
+        <p class="mb-footer-num">9</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 10: zebra_table (uneven readiness checklist) -->
+  <section class="slide-container" data-slide-index="10">
+    <div class="mb-top-rail"></div>
+    <div class="mb-inner">
+      <div class="mb-header">
+        <h2 class="mb-title">Launch readiness checklist</h2>
+      </div>
+      <div class="mb-body">
+        <div class="mb-table-wrap">
+          <table class="mb-table">
+            <colgroup>
+              <col style="width: 18%;">
+              <col style="width: 24%;">
+              <col style="width: 42%;">
+              <col style="width: 16%;">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Owner</th>
+                <th>Material</th>
+                <th>Acceptance check</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Sales lead</td>
+                <td>Discovery guide</td>
+                <td>Qualify a branch in one call</td>
+                <td>Ready</td>
+              </tr>
+              <tr>
+                <td>Product</td>
+                <td>Pilot sandbox</td>
+                <td>Resolve a double booking</td>
+                <td>Ready</td>
+              </tr>
+              <tr>
+                <td>Partner lead</td>
+                <td>Demo recording</td>
+                <td>Two partners repeat the demo</td>
+                <td>Pending</td>
+              </tr>
+              <tr>
+                <td>Support</td>
+                <td>Escalation guide</td>
+                <td>Route a failed alert</td>
+                <td>Ready</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="mb-footer">
+        <p class="mb-footer-meta">NORTHSTAR   /   FIELD LAUNCH   /   2027</p>
+        <p class="mb-footer-num">10</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 11: three_col_tonal (companion) -->
+  <section class="slide-container" data-slide-index="11">
+    <div class="mb-top-rail"></div>
+    <div class="mb-inner">
+      <div class="mb-header">
+        <h2 class="mb-title">Three post-launch priorities</h2>
+      </div>
+      <div class="mb-body">
+        <div class="mb-cols-3">
+          <div class="mb-col-slot mb-col-slot--plain">
+            <div class="mb-panel mb-panel--col">
+              <div class="mb-col-top">
+                <p class="mb-kicker">01   /   ONBOARDING</p>
+                <h3 class="mb-panel-title">Fast shift import</h3>
+                <p class="mb-panel-body">Trim CSV roster setup so a new branch finishes onboarding during a single morning huddle.</p>
+              </div>
+              <p class="mb-col-metric">Target: under 30 min</p>
+            </div>
+          </div>
+          <div class="mb-col-slot">
+            <div class="mb-signal-h mb-signal-h--full"></div>
+            <div class="mb-anchor mb-anchor--col">
+              <div class="mb-col-top">
+                <p class="mb-kicker">02   /   RELIABILITY</p>
+                <h3 class="mb-panel-title">Zero silent misses</h3>
+                <p class="mb-panel-body">Monitor SMS fallback routing on every dispatch change and alert ops within 60 seconds.</p>
+              </div>
+              <p class="mb-col-metric">Target: 99.9% delivery</p>
+            </div>
+          </div>
+          <div class="mb-col-slot mb-col-slot--plain">
+            <div class="mb-panel mb-panel--col">
+              <div class="mb-col-top">
+                <p class="mb-kicker">03   /   EXPANSION</p>
+                <h3 class="mb-panel-title">Multi-site rollout</h3>
+                <p class="mb-panel-body">Review week-two delay logs with each director to turn single-depot pilots into regional plans.</p>
+              </div>
+              <p class="mb-col-metric">Target: 3+ depots / deal</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mb-footer">
+        <p class="mb-footer-meta">NORTHSTAR   /   FIELD LAUNCH   /   2027</p>
+        <p class="mb-footer-num">11</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 12: decision_gate_closing -->
+  <section class="slide-container mb-slide--dark mb-slide--closing" data-slide-index="12">
+    <div class="mb-closing-main">
+      <div class="mb-closing-head">
+        <p class="mb-kicker">MARCH 31, 2027   /   LAUNCH REVIEW</p>
+        <h2 class="mb-title mb-title--closing">Ready to<br>launch?</h2>
+      </div>
+      <div class="mb-gate-list">
+        <div class="mb-gate">
+          <div class="mb-signal-v"></div>
+          <p class="mb-gate-label">HOLD</p>
+          <p class="mb-gate-desc">Keep registration closed until two partners can run the demo without help.</p>
+        </div>
+        <div class="mb-gate">
+          <div class="mb-signal-v"></div>
+          <p class="mb-gate-label">GO</p>
+          <p class="mb-gate-desc">If both pass, the launch lead opens regional onboarding on April 1.</p>
+        </div>
+      </div>
+      <p class="mb-credit">Northstar Operations Group — Internal Readiness Brief</p>
+    </div>
+    <div class="mb-closing-visual">
+      <svg class="mb-dial" data-rasterize="true" width="420" height="420" viewBox="0 0 420 420" xmlns="http://www.w3.org/2000/svg">
+        <line x1="394.0" y1="210.0" x2="414.0" y2="210.0" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="393.1" y1="228.0" x2="413.0" y2="230.0" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="390.5" y1="245.9" x2="410.1" y2="249.8" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="386.1" y1="263.4" x2="405.2" y2="269.2" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="380.0" y1="280.4" x2="398.5" y2="288.1" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="372.3" y1="296.7" x2="389.9" y2="306.2" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="363.0" y1="312.2" x2="379.6" y2="323.3" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="352.2" y1="326.7" x2="367.7" y2="339.4" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="340.1" y1="340.1" x2="354.2" y2="354.2" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="326.7" y1="352.2" x2="339.4" y2="367.7" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="312.2" y1="363.0" x2="323.3" y2="379.6" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="296.7" y1="372.3" x2="306.2" y2="389.9" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="280.4" y1="380.0" x2="288.1" y2="398.5" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="263.4" y1="386.1" x2="269.2" y2="405.2" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="245.9" y1="390.5" x2="249.8" y2="410.1" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="228.0" y1="393.1" x2="230.0" y2="413.0" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="210.0" y1="394.0" x2="210.0" y2="414.0" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="192.0" y1="393.1" x2="190.0" y2="413.0" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="174.1" y1="390.5" x2="170.2" y2="410.1" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="156.6" y1="386.1" x2="150.8" y2="405.2" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="139.6" y1="380.0" x2="131.9" y2="398.5" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="123.3" y1="372.3" x2="113.8" y2="389.9" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="107.8" y1="363.0" x2="96.7" y2="379.6" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="93.3" y1="352.2" x2="80.6" y2="367.7" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="79.9" y1="340.1" x2="65.8" y2="354.2" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="67.8" y1="326.7" x2="52.3" y2="339.4" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="57.0" y1="312.2" x2="40.4" y2="323.3" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="47.7" y1="296.7" x2="30.1" y2="306.2" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="40.0" y1="280.4" x2="21.5" y2="288.1" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="33.9" y1="263.4" x2="14.8" y2="269.2" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="29.5" y1="245.9" x2="9.9" y2="249.8" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="26.9" y1="228.0" x2="7.0" y2="230.0" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="26.0" y1="210.0" x2="6.0" y2="210.0" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="26.9" y1="192.0" x2="7.0" y2="190.0" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="29.5" y1="174.1" x2="9.9" y2="170.2" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="33.9" y1="156.6" x2="14.8" y2="150.8" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="40.0" y1="139.6" x2="21.5" y2="131.9" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="47.7" y1="123.3" x2="30.1" y2="113.8" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="57.0" y1="107.8" x2="40.4" y2="96.7" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="67.8" y1="93.3" x2="52.3" y2="80.6" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="79.9" y1="79.9" x2="65.8" y2="65.8" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="93.3" y1="67.8" x2="80.6" y2="52.3" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="107.8" y1="57.0" x2="96.7" y2="40.4" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="123.3" y1="47.7" x2="113.8" y2="30.1" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="139.6" y1="40.0" x2="131.9" y2="21.5" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="156.6" y1="33.9" x2="150.8" y2="14.8" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="174.1" y1="29.5" x2="170.2" y2="9.9" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="192.0" y1="26.9" x2="190.0" y2="7.0" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="210.0" y1="26.0" x2="210.0" y2="6.0" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="228.0" y1="26.9" x2="230.0" y2="7.0" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="245.9" y1="29.5" x2="249.8" y2="9.9" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="263.4" y1="33.9" x2="269.2" y2="14.8" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="280.4" y1="40.0" x2="288.1" y2="21.5" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="296.7" y1="47.7" x2="306.2" y2="30.1" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="312.2" y1="57.0" x2="323.3" y2="40.4" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="326.7" y1="67.8" x2="339.4" y2="52.3" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="340.1" y1="79.9" x2="354.2" y2="65.8" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="352.2" y1="93.3" x2="367.7" y2="80.6" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="363.0" y1="107.8" x2="379.6" y2="96.7" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="372.3" y1="123.3" x2="389.9" y2="113.8" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="380.0" y1="139.6" x2="398.5" y2="131.9" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="386.1" y1="156.6" x2="405.2" y2="150.8" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="390.5" y1="174.1" x2="410.1" y2="170.2" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <line x1="393.1" y1="192.0" x2="413.0" y2="190.0" stroke="var(--sg-dark-muted)" stroke-width="2"/>
+        <circle cx="210" cy="210" r="160" fill="var(--sg-tint-primary)"/>
+        <circle cx="210" cy="210" r="132" fill="var(--sg-dark-ground)"/>
+        <path d="M 192 140 H 128 V 280 H 192 V 254 H 154 V 166 H 192 Z" fill="var(--sg-dark-text)"/>
+        <path d="M 228 140 H 292 V 280 H 228 V 254 H 266 V 166 H 228 Z" fill="var(--sg-dark-text)"/>
+        <polyline points="172,214 200,242 252,184" fill="none" stroke="var(--mb-signal)" stroke-width="20" stroke-linecap="butt" stroke-linejoin="miter"/>
+      </svg>
+    </div>
+  </section>
+
+</body>
+</html>

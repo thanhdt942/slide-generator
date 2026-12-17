@@ -163,10 +163,25 @@
               "fill_color": { "type": ["string", "null"] },
               "text_color": { "type": "string" },
               "font_size_px": { "type": "number" },
-              "bold": { "type": "boolean" }
+              "bold": { "type": "boolean" },
+              "font_family": { "type": "string", "minLength": 1 }
             }
           }
-        }
+        },
+        "col_widths_px": {
+          "type": "array",
+          "description": "Optional per-column rendered widths in px; length must match cols (enforced at runtime by Zod).",
+          "items": { "type": "number", "exclusiveMinimum": 0 }
+        },
+        "row_heights_px": {
+          "type": "array",
+          "description": "Optional per-row rendered heights in px; length must match rows (enforced at runtime by Zod).",
+          "items": { "type": "number", "exclusiveMinimum": 0 }
+        },
+        "border_color": { "type": ["string", "null"] },
+        "border_width_px": { "type": "number", "minimum": 0 },
+        "cell_padding_x_px": { "type": "number", "minimum": 0 },
+        "cell_padding_y_px": { "type": "number", "minimum": 0 }
       }
     }
   }

@@ -42,6 +42,7 @@ The DOM extractor (`scripts/extract-dom.ts`) and both compilers natively preserv
 | **Inline `<mark>` highlighter** (borderless, shadowless, `border-radius < 2px`) | Collapses into the parent `TextNode.runs[]` with `background_color`, keeping the heading as one editable text box (`<a:highlight>` in PPTX, `TextStyle.backgroundColor` in Google Slides). Inline `<span>` badges with backgrounds stay split as shape + text. |
 | **Pure `transform: rotate(...)` on shapes & text** (block / `inline-block`) | Extracts unrotated `(x, y, w, h)` anchored at the visual center plus normalized `rotation_deg` (`(-180, 180]`), compiling to native `rotate` in PPTX and a centered 2D affine matrix in Google Slides. |
 | **CSS `filter` on `<img>`** (e.g. `grayscale(100%) contrast(1.06)`) | Automatically rasterizes visible, loaded, non-empty filtered `<img>` elements in isolation so toning and `object-fit: cover` framing export cleanly while overlapping HTML text remains editable. |
+| **Borderless & custom-width `<table>`** (`table-layout: fixed`, `<colgroup>`, `border: none`, `padding`) | Extracts rendered `col_widths_px`, `row_heights_px`, border visibility (`border_color: null` / `border_width_px: 0`), averaged cell padding, and `font_family`, compiling to proportional borderless or bordered native tables (PowerPoint preserves exact cell padding and row heights; Google Slides enforces a 32 pt minimum column width, treats row heights as `minRowHeight` floors, and has no cell-padding API). |
 
 ## 3. Forbidden CSS Properties & Valid Alternatives
 

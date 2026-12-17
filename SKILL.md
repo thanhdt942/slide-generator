@@ -12,7 +12,7 @@ Execute the 6 stages below in order. Create a dedicated workspace directory for 
 ## Stage 1: Outline, Template & Design System (`plan.json`)
 
 1. Read `references/design-system.md` (and `templates/README.md` or run `npx tsx scripts/templates.ts list`) to select:
-   - a **template** (`design_system.template`, e.g. `clean-minimal`, `field-notes`, or `neo-tactile` — controls surface grammar, chrome, dark-slide cadence, and layout catalog),
+   - a **template** (`design_system.template`, e.g. `clean-minimal`, `field-notes`, `mission-brief`, or `neo-tactile` — controls surface grammar, chrome, dark-slide cadence, and layout catalog),
    - a **palette** (`palette_preset` and/or `palette` — swappable independently of the template), and
    - a curated **Google Fonts** pairing matched to the presentation's language.
 2. Read the selected template's `templates/<id>/GUIDE.md` for its valid `layout_type` values, chrome rules, and storytelling cadence.

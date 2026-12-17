@@ -56,7 +56,7 @@
       ],
       "properties": {
         "canvas_pattern": { "type": "string", "enum": ["solid", "dot_grid", "ruled_grid"] },
-        "card_style": { "type": "string", "enum": ["flat_hairline", "hard_offset", "borderless_rule"] },
+        "card_style": { "type": "string", "enum": ["flat_hairline", "hard_offset", "borderless_rule", "tonal_block"] },
         "border_width_px": { "type": "number", "minimum": 0 },
         "shadow_offset_px": {
           "type": "object",
@@ -100,7 +100,7 @@
           "minItems": 1,
           "items": { "$ref": "#/$defs/SlideRole" }
         },
-        "decorative_motif": { "type": "string", "enum": ["accent_rule", "geometric_circles_and_dots", "highlighter_tape", "none"] },
+        "decorative_motif": { "type": "string", "enum": ["accent_rule", "geometric_circles_and_dots", "highlighter_tape", "radial_gauge", "none"] },
         "sub_section_nav": { "type": "string", "enum": ["none", "top_pill_tabs"] },
         "takeaway_banner": { "type": "string", "enum": ["none", "bottom_full_width"] }
       }
