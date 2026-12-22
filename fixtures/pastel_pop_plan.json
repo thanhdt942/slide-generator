@@ -1,0 +1,174 @@
+{
+  "meta": {
+    "title": "Sunbeam Roasters — 2027 Retail Growth Strategy",
+    "language": "en",
+    "total_slides": 13
+  },
+  "design_system": {
+    "template": "pastel-pop",
+    "palette_preset": "pastel-confetti",
+    "fonts": {
+      "heading": "Be Vietnam Pro",
+      "body": "Be Vietnam Pro",
+      "mono": "JetBrains Mono"
+    }
+  },
+  "slides": [
+    {
+      "index": 1,
+      "role": "cover",
+      "layout_type": "collage_cover",
+      "title": "Retail Growth Strategy",
+      "subtitle": "Designed around daily regulars, built for repeatable growth",
+      "key_points": [],
+      "speaker_notes": "Welcome stakeholders to the 2027 Sunbeam Roasters retail growth strategy."
+    },
+    {
+      "index": 2,
+      "role": "content",
+      "layout_type": "pill_cloud_agenda",
+      "eyebrow": "Agenda",
+      "title": "Agenda",
+      "key_points": [
+        "Why growth matters now",
+        "Storefront snapshot",
+        "Growth objectives",
+        "Core strategies",
+        "Rollout timeline",
+        "Risks and mitigation"
+      ],
+      "speaker_notes": "Walk through the six chapters of our 2027 retail expansion plan."
+    },
+    {
+      "index": 3,
+      "role": "content",
+      "layout_type": "split_pastel_media",
+      "eyebrow": "Introduction",
+      "title": "Why growth matters now",
+      "key_points": [
+        "Neighborhood coffee habits are shifting toward quality and speed.",
+        "This moment calls for clear focus on how Sunbeam Roasters scales with purpose."
+      ],
+      "speaker_notes": "Frame the market shift driving our retail focus."
+    },
+    {
+      "index": 4,
+      "role": "content",
+      "layout_type": "snapshot_meters_chart",
+      "title": "Storefront snapshot",
+      "subtitle": "A quick view of daily cafe demand and conversion drivers",
+      "key_points": [
+        "Order speed 84%",
+        "Guest satisfaction 92%",
+        "Repeat visits 76%",
+        "Avg guest rating 4 out of 5"
+      ],
+      "speaker_notes": "Highlight strong guest satisfaction and the top five order drivers."
+    },
+    {
+      "index": 5,
+      "role": "content",
+      "layout_type": "three_pastel_cards",
+      "title": "Growth objectives",
+      "key_points": [
+        "01 Loyal regulars: Focus on neighborhood commuters who value dependable morning rituals.",
+        "02 Stronger bundles: Lift average ticket by pairing fresh roasts with seasonal bakery offers.",
+        "03 Repeat cadence: Turn weekly walk-ins into recurring subscribers through simple perks."
+      ],
+      "speaker_notes": "Align the team on three measurable objectives."
+    },
+    {
+      "index": 6,
+      "role": "content",
+      "layout_type": "color_block_split_box",
+      "eyebrow": "Growth Strategy 1",
+      "title": "Attract high-intent regulars",
+      "key_points": [
+        "Where we focus: Commuters within ten minutes, remote workers, and local studio teams.",
+        "How we attract them: Tasting mornings, clear pickup menus, and fast mobile pre-order."
+      ],
+      "speaker_notes": "Review audience focus and acquisition mechanics for Strategy 1."
+    },
+    {
+      "index": 7,
+      "role": "interstitial",
+      "layout_type": "dark_statement",
+      "eyebrow": "Strategic Shift",
+      "title": "Daily habits compound twice as fast as paid promos.",
+      "subtitle": "Every dependable morning visit builds our recurring subscription base.",
+      "key_points": [],
+      "speaker_notes": "Pause on our core operating conviction before moving to packaging and pricing."
+    },
+    {
+      "index": 8,
+      "role": "content",
+      "layout_type": "color_block_split_box",
+      "eyebrow": "Growth Strategy 2",
+      "title": "Package rituals for higher value",
+      "key_points": [
+        "What we bundle: Whole-bean bags, morning espresso pours, and artisan pastry pairings.",
+        "How we price: Three clear tiers with transparent perks and seasonal roast drops."
+      ],
+      "speaker_notes": "Detail bundle design and pricing clarity for Strategy 2."
+    },
+    {
+      "index": 9,
+      "role": "content",
+      "layout_type": "pastel_timeline",
+      "title": "Rollout timeline",
+      "key_points": [
+        "Months 1-2: Menu bundle design and roastery supply alignment.",
+        "Months 3-6: Active neighborhood launch and mobile checkout tuning.",
+        "Months 7-12: Scale top-performing bundles across all twelve cafes."
+      ],
+      "speaker_notes": "Present the three-phase rollout schedule across the year."
+    },
+    {
+      "index": 10,
+      "role": "content",
+      "layout_type": "pastel_data_table",
+      "title": "Risks and mitigation",
+      "subtitle": "Key operational risks and concrete mitigations supporting growth.",
+      "key_points": [
+        "Seasonal foot-traffic dip — Medium — Ops Lead",
+        "Green-bean supply delay — High — Roastery Lead",
+        "Price sensitivity on add-ons — Low — Retail Lead",
+        "Morning queue bottlenecks — Medium — Store Ops"
+      ],
+      "speaker_notes": "Walk through owners and review cadences for each risk."
+    },
+    {
+      "index": 11,
+      "role": "content",
+      "layout_type": "three_framed_boxes",
+      "title": "Key takeaways",
+      "key_points": [
+        "Growth focus: Local coffee demand is evolving and consistency wins repeat visits.",
+        "Clear strategy: Attract daily regulars, elevate morning bundles, and reward loyalty.",
+        "Risk ready: Every supply and queue risk has an owner and a monthly check-in."
+      ],
+      "speaker_notes": "Reinforce the three core takeaways for leadership."
+    },
+    {
+      "index": 12,
+      "role": "interstitial",
+      "layout_type": "pastel_quote_collage",
+      "title": "Great hospitality starts with one unhurried cup every morning.",
+      "subtitle": "Roastery Guild Charter",
+      "key_points": [],
+      "speaker_notes": "Close the narrative arc with a warm guiding quote."
+    },
+    {
+      "index": 13,
+      "role": "closing",
+      "layout_type": "split_pastel_closing",
+      "title": "Contact us",
+      "key_points": [
+        "Email: hello@sunbeamroasters.example",
+        "Social Media: @sunbeamroasters",
+        "Roastery Desk: 555-019-2840"
+      ],
+      "speaker_notes": "Share team contact details for follow-up questions."
+    }
+  ]
+}

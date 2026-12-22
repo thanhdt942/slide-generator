@@ -16,7 +16,13 @@ import {
 } from "../lib/colors.js";
 import { computeBufferedTextRect, normalizeRotationDeg } from "../lib/geometry.js";
 import { CliUsageError, getFlag, requireFlag } from "../lib/cli.js";
-import { DeckPlanSchema, LayoutIRSchema, TableNodeSchema, type LayoutIR } from "../lib/schemas.js";
+import {
+  DeckPlanSchema,
+  LayoutIRSchema,
+  TableNodeSchema,
+  TemplateManifestSchema,
+  type LayoutIR,
+} from "../lib/schemas.js";
 import { fetchAssets, fetchAssetsForPlan } from "../fetch-assets.js";
 import { installSkill } from "../install-skill.js";
 import {
@@ -956,12 +962,13 @@ test("tactile primitives: cached background, hard box-shadow, dashed border, SVG
 test("templates registry decouples layout style from palette, derives extended roles, and enforces reveal_group", () => {
   const summaries = listTemplates();
   const ids = summaries.map((t) => t.id);
-  assert.deepEqual(ids, ["clean-minimal", "field-notes", "mission-brief", "neo-tactile"]);
+  assert.deepEqual(ids, ["clean-minimal", "field-notes", "mission-brief", "neo-tactile", "pastel-pop"]);
 
   const clean = loadTemplate("clean-minimal");
   const fieldNotes = loadTemplate("field-notes");
   const missionBrief = loadTemplate("mission-brief");
   const tactile = loadTemplate("neo-tactile");
+  const pastelPop = loadTemplate("pastel-pop");
   assert.equal(clean.manifest.layouts.length, 10);
   assert.deepEqual(
     clean.manifest.palettes.map((p) => p.id),
@@ -984,14 +991,21 @@ test("templates registry decouples layout style from palette, derives extended r
     tactile.manifest.palettes.map((p) => p.id),
     ["indigo-orange"]
   );
+  assert.equal(pastelPop.manifest.layouts.length, 13);
+  assert.equal(pastelPop.manifest.components.length, 15);
+  assert.deepEqual(
+    pastelPop.manifest.palettes.map((p) => p.id),
+    ["pastel-confetti"]
+  );
   assert.equal(
     new Set([
       clean.manifest.grammar.card_style,
       fieldNotes.manifest.grammar.card_style,
       missionBrief.manifest.grammar.card_style,
       tactile.manifest.grammar.card_style,
+      pastelPop.manifest.grammar.card_style,
     ]).size,
-    4,
+    5,
     "Each shipped template must use a distinct card_style grammar"
   );
   assert.equal(
@@ -1000,24 +1014,28 @@ test("templates registry decouples layout style from palette, derives extended r
       fieldNotes.manifest.chrome.header_style,
       missionBrief.manifest.chrome.header_style,
       tactile.manifest.chrome.header_style,
+      pastelPop.manifest.chrome.header_style,
     ]).size,
-    4,
+    5,
     "Each shipped template must use a distinct header_style"
   );
   assert.deepEqual(fieldNotes.manifest.chrome.dark_roles, ["interstitial"]);
   assert.deepEqual(missionBrief.manifest.chrome.dark_roles, ["cover", "closing"]);
+  assert.deepEqual(pastelPop.manifest.chrome.dark_roles, ["interstitial"]);
+  assert.equal(pastelPop.manifest.chrome.decorative_motif, "pastel_pills");
   assert.equal(missionBrief.manifest.chrome.footer_style, "minimal_counter");
   assert.notEqual(clean.manifest.grammar.canvas_pattern, tactile.manifest.grammar.canvas_pattern);
   assert.notEqual(clean.manifest.chrome.footer_style, tactile.manifest.chrome.footer_style);
 
-  // Every curated preset (8 total) yields readable on_accent and >= 4.5:1 accent_on_dark
+  // Every curated preset (9 total) yields readable on_accent, accent_on_dark, accent_on_light, and pastel tint contrast
   const allPresets = [
     ...clean.manifest.palettes,
     ...fieldNotes.manifest.palettes,
     ...missionBrief.manifest.palettes,
     ...tactile.manifest.palettes,
+    ...pastelPop.manifest.palettes,
   ];
-  assert.equal(allPresets.length, 8);
+  assert.equal(allPresets.length, 9);
   for (const preset of allPresets) {
     const r = resolvePalette(preset.palette);
     assert.ok(
@@ -1032,12 +1050,28 @@ test("templates registry decouples layout style from palette, derives extended r
       contrastRatio(r.ground, r.accent_on_light) >= 2.0,
       `Preset "${preset.id}" accent_on_light contrast below 2.0:1`
     );
+    for (const bg of [
+      r.tint_primary,
+      r.tint_accent,
+      r.tint_accent_strong,
+      r.semantic_ok_bg,
+      r.semantic_warn_bg,
+    ]) {
+      assert.ok(
+        contrastRatio(r.ink, bg) >= 7.0,
+        `Preset "${preset.id}" ink contrast on pastel wash ${bg} below 7.0:1`
+      );
+    }
   }
-  // acid-lime and midnight-signal explicit semantic_warn also meet >= 4.5:1 for cross-template neo-tactile pills
+  // acid-lime, midnight-signal, and pastel-confetti explicit semantic_warn/ok also meet >= 4.5:1
   const limeResolvedPreset = resolvePalette(fieldNotes.manifest.palettes[0].palette);
   assert.ok(contrastRatio(limeResolvedPreset.semantic_warn, limeResolvedPreset.semantic_warn_bg) >= 4.5);
   const signalResolvedPreset = resolvePalette(missionBrief.manifest.palettes[0].palette);
   assert.ok(contrastRatio(signalResolvedPreset.semantic_warn, signalResolvedPreset.semantic_warn_bg) >= 4.5);
+  const pastelResolvedPreset = resolvePalette(pastelPop.manifest.palettes[0].palette);
+  assert.ok(contrastRatio(pastelResolvedPreset.semantic_ok, pastelResolvedPreset.semantic_ok_bg) >= 4.5);
+  assert.ok(contrastRatio(pastelResolvedPreset.semantic_warn, pastelResolvedPreset.semantic_warn_bg) >= 4.5);
+  assert.ok(contrastRatio(pastelResolvedPreset.semantic_danger, pastelResolvedPreset.semantic_danger_bg) >= 4.5);
 
   const fnCssAfterBody = fieldNotes.css.slice(fieldNotes.css.indexOf(".slide-container"));
   assert.equal(
@@ -1050,6 +1084,12 @@ test("templates registry decouples layout style from palette, derives extended r
     /#[0-9a-fA-F]{3,8}\b/.test(mbCssAfterBody),
     false,
     "mission-brief style.css must not hardcode hex colors inside .slide-container rules"
+  );
+  const ppCssAfterBody = pastelPop.css.slice(pastelPop.css.indexOf(".slide-container"));
+  assert.equal(
+    /#[0-9a-fA-F]{3,8}\b/.test(ppCssAfterBody),
+    false,
+    "pastel-pop style.css must not hardcode hex colors inside .slide-container rules"
   );
 
   // Any 7-role palette resolves deterministically to all 25 tokens
@@ -1083,6 +1123,22 @@ test("templates registry decouples layout style from palette, derives extended r
   assert.ok(mbCrossCss.includes("--sg-dark-ground: #111111;"));
   assert.ok(mbCrossCss.includes("--sg-accent-on-dark: #E85D26;"));
   assert.ok(mbCrossCss.includes(".mb-top-rail"));
+
+  const ppIndigoCss = renderTemplateCss({
+    templateId: "pastel-pop",
+    palettePresetId: "strategic-indigo",
+  });
+  assert.ok(ppIndigoCss.includes("--sg-primary: #4F46E5;"));
+  assert.ok(ppIndigoCss.includes("--sg-accent: #10B981;"));
+  assert.ok(ppIndigoCss.includes(".pp-pill-cloud"));
+
+  const ppBroadsideCss = renderTemplateCss({
+    templateId: "pastel-pop",
+    palettePresetId: "broadside",
+  });
+  assert.ok(ppBroadsideCss.includes("--sg-accent: #1A1A18;"));
+  assert.ok(ppBroadsideCss.includes("--sg-on-accent: #F8FAFC;"));
+  assert.ok(ppBroadsideCss.includes(".pp-wash--sky"));
 
   // Existing sample_plan.json defaults to clean-minimal and validates cleanly
   const samplePlan = DeckPlanSchema.parse(
@@ -1259,6 +1315,9 @@ test("templates registry decouples layout style from palette, derives extended r
     assert.ok(fs.existsSync(path.join(installTarget, "templates", "field-notes", "style.css")));
     assert.ok(fs.existsSync(path.join(installTarget, "templates", "mission-brief", "template.json")));
     assert.ok(fs.existsSync(path.join(installTarget, "templates", "mission-brief", "style.css")));
+    assert.ok(fs.existsSync(path.join(installTarget, "templates", "pastel-pop", "template.json")));
+    assert.ok(fs.existsSync(path.join(installTarget, "templates", "pastel-pop", "style.css")));
+    assert.ok(fs.existsSync(path.join(installTarget, "templates", "pastel-pop", "GUIDE.md")));
     assert.ok(fs.existsSync(path.join(installTarget, "templates", "clean-minimal", "style.css")));
     assert.ok(fs.existsSync(path.join(installTarget, "templates", "README.md")));
     assert.equal(
@@ -1284,7 +1343,11 @@ test("neo-tactile 14-slide showcase passes validation, QA, cached-bg extraction,
     /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
   );
   assert.ok(embeddedMatch, "Showcase HTML must wrap generated template CSS in markers");
-  assert.equal(embeddedMatch[1].trim(), expectedCss, "Embedded showcase CSS must match CLI output");
+  assert.equal(
+    embeddedMatch[1].replace(/\r\n/g, "\n").trim(),
+    expectedCss,
+    "Embedded showcase CSS must match CLI output"
+  );
 
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-nt-showcase-"));
   try {
@@ -1715,7 +1778,11 @@ test("field-notes 11-slide showcase passes validation, CSS parity, QA, monochrom
     /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
   );
   assert.ok(embeddedMatch, "Showcase HTML must wrap generated template CSS in markers");
-  assert.equal(embeddedMatch[1].trim(), expectedCss, "Embedded showcase CSS must match CLI output");
+  assert.equal(
+    embeddedMatch[1].replace(/\r\n/g, "\n").trim(),
+    expectedCss,
+    "Embedded showcase CSS must match CLI output"
+  );
 
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-fn-showcase-"));
   try {
@@ -2086,7 +2153,11 @@ test("mission-brief 12-slide showcase passes validation, CSS parity, QA, borderl
     /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
   );
   assert.ok(embeddedMatch, "Showcase HTML must wrap generated template CSS in markers");
-  assert.equal(embeddedMatch[1].trim(), expectedCss, "Embedded showcase CSS must match CLI output");
+  assert.equal(
+    embeddedMatch[1].replace(/\r\n/g, "\n").trim(),
+    expectedCss,
+    "Embedded showcase CSS must match CLI output"
+  );
 
   // Confirm no third-party reference brand names leak into showcase, plan, or template package
   for (const rel of [
@@ -2191,6 +2262,255 @@ test("mission-brief 12-slide showcase passes validation, CSS parity, QA, borderl
     assert.ok(swappedDial && swappedDial.type === "image");
     const [[dr, dg, db]] = await samplePngPixels(tmpRoot, swappedDial.src, [{ fx: 0.68, fy: 0.36 }]);
     assert.ok(db > dr + 120 && dg < 120, `Expected dark-blue radar wedge (#1D4ED8), got rgb(${dr},${dg},${db})`);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("template manifest supports pastel-pop grammar enums and CRLF-safe CSS rendering", () => {
+  const baseManifest = JSON.parse(
+    fs.readFileSync(path.resolve("templates/clean-minimal/template.json"), "utf-8")
+  );
+  const parsed = TemplateManifestSchema.parse({
+    ...baseManifest,
+    id: "pastel-probe",
+    grammar: {
+      ...baseManifest.grammar,
+      card_style: "pastel_panel",
+      border_width_px: 1.5,
+      radius: { card_px: 0, badge_px: 16, pill_px: 999 },
+    },
+    chrome: {
+      ...baseManifest.chrome,
+      header_style: "underlined_kicker",
+      decorative_motif: "pastel_pills",
+    },
+  });
+  assert.equal(parsed.grammar.card_style, "pastel_panel");
+  assert.equal(parsed.chrome.header_style, "underlined_kicker");
+  assert.equal(parsed.chrome.decorative_motif, "pastel_pills");
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-crlf-"));
+  try {
+    const dir = path.join(tmpRoot, "pastel-probe");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "template.json"), JSON.stringify(parsed));
+    fs.writeFileSync(path.join(dir, "style.css"), ".slide-container {\r\n  background-color: var(--sg-ground);\r\n}\r\n");
+    fs.writeFileSync(path.join(dir, "GUIDE.md"), "# Probe\r\n");
+    const rendered = renderTemplateCss({ templateId: "pastel-probe", templatesDir: tmpRoot });
+    assert.equal(rendered.includes("\r\n"), false, "renderTemplateCss must normalize CRLF to LF");
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("pastel-pop 13-slide showcase passes validation, CSS parity, QA, pastel washes, bordered table, SVG rasters, and PPTX compilation", async () => {
+  const planPath = path.resolve("fixtures/pastel_pop_plan.json");
+  const htmlPath = path.resolve("fixtures/pastel_pop_showcase.html");
+  const validation = validatePlanFile(planPath);
+  assert.equal(validation.valid, true, JSON.stringify(validation.errors));
+  assert.deepEqual(validation.warnings, []);
+  assert.equal(validation.template_id, "pastel-pop");
+
+  const expectedCss = buildTemplateCssFile({ planPath }).css.trim();
+  const showcaseHtml = fs.readFileSync(htmlPath, "utf-8");
+  const embeddedMatch = showcaseHtml.match(
+    /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
+  );
+  assert.ok(embeddedMatch, "Showcase HTML must wrap generated template CSS in markers");
+  assert.equal(
+    embeddedMatch[1].replace(/\r\n/g, "\n").trim(),
+    expectedCss,
+    "Embedded showcase CSS must match CLI output"
+  );
+
+  // Confirm zero third-party reference brand names or stock attribution leak into shipped files
+  for (const rel of [
+    "fixtures/pastel_pop_showcase.html",
+    "fixtures/pastel_pop_plan.json",
+    "templates/pastel-pop/template.json",
+    "templates/pastel-pop/style.css",
+    "templates/pastel-pop/GUIDE.md",
+  ]) {
+    assert.equal(
+      /dream travel|sarina gwan|slidescarnival|pexels|pixabay|sketchify/i.test(
+        fs.readFileSync(path.resolve(rel), "utf-8")
+      ),
+      false,
+      `Third-party reference leak in ${rel}`
+    );
+  }
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-pp-showcase-"));
+  try {
+    const qaDir = path.join(tmpRoot, "qa");
+    const rasterDir = path.join(tmpRoot, "raster");
+    const irPath = path.join(tmpRoot, "layout_ir.json");
+    const pptxPath = path.join(tmpRoot, "pastel-pop.pptx");
+
+    const qa = await runQaScreenshot({ htmlPath, outDir: qaDir });
+    assert.equal(qa.total_slides, 13);
+    assert.deepEqual(qa.overflow_slides, []);
+
+    const ir = await extractDom({ htmlPath, outPath: irPath, rasterDir });
+    assert.equal(ir.slides.length, 13);
+    assert.equal(ir.slides.some((s) => Boolean(s.background_image)), false);
+
+    // Verify rotating cream, espresso dark interstitial, and 6 pastel wash canvases
+    assert.equal(ir.slides[0].background_color, "#FFFAF1");
+    assert.equal(ir.slides[5].background_color, "#F5C7E2");
+    assert.equal(ir.slides[6].background_color, "#3C201F");
+    assert.equal(ir.slides[7].background_color, "#C7D157");
+    assert.equal(ir.slides[8].background_color, "#C6EFFD");
+    assert.equal(ir.slides[9].background_color, "#75BBEE");
+    assert.equal(ir.slides[10].background_color, "#ECBEFC");
+    assert.equal(ir.slides[11].background_color, "#FFB07A");
+
+    // Slide 2 agenda cloud emits 6 thick 4px pastel-ringed capsule shapes
+    const s2Pills = ir.slides[1].elements.filter(
+      (e): e is Extract<typeof e, { type: "shape" }> =>
+        e.type === "shape" && e.border_width_px === 4 && e.border_radius_px >= 20
+    );
+    assert.equal(s2Pills.length, 6);
+
+    // Slide 4 snapshot emits 3 rounded pastel meter fills, 5 horizontal #75BBEE native bar shapes, and 1 rasterized star SVG
+    const s4MeterFills = ir.slides[3].elements.filter(
+      (e): e is Extract<typeof e, { type: "shape" }> =>
+        e.type === "shape" &&
+        Math.abs(e.h - 28) <= 1 &&
+        e.border_radius_px >= 14 &&
+        ["#C7D157", "#C6EFFD", "#ECBEFC"].includes(e.fill_color ?? "")
+    );
+    assert.equal(s4MeterFills.length, 3);
+    const s4Bars = ir.slides[3].elements.filter(
+      (e): e is Extract<typeof e, { type: "shape" }> =>
+        e.type === "shape" && e.fill_color === "#75BBEE" && Math.abs(e.h - 34) <= 1
+    );
+    assert.equal(s4Bars.length, 5);
+    // Exact axis alignment: 28% / 20% bar widths stay in exact 28:20 ratio (1.40x) and axis rule starts cleanly at bar x
+    const s4AxisLine = ir.slides[3].elements.find(
+      (e): e is Extract<typeof e, { type: "shape" }> =>
+        e.type === "shape" && e.h <= 2 && e.w >= 400 && Math.abs(e.x - s4Bars[0].x) <= 2
+    );
+    assert.ok(s4AxisLine, "Slide 4 bar axis hairline must align cleanly with bar plot start x");
+    assert.ok(Math.abs(s4Bars[0].w / s4Bars[2].w - 28 / 20) < 0.03);
+    assert.equal(ir.slides[3].elements.filter((e) => e.type === "image").length, 1);
+
+    // Slide 6 divided cream strategy box emits a center vertical 1.5px ink divider bar
+    const s6CenterRule = ir.slides[5].elements.find(
+      (e): e is Extract<typeof e, { type: "shape" }> =>
+        e.type === "shape" && e.fill_color === "#3C201F" && e.w <= 2 && e.h >= 300
+    );
+    assert.ok(s6CenterRule, "Slide 6 split box must emit a center vertical divider shape");
+
+    // Slide 9 timeline emits 3 circular 28x28 ink nodes
+    const s9Nodes = ir.slides[8].elements.filter(
+      (e): e is Extract<typeof e, { type: "shape" }> =>
+        e.type === "shape" && e.fill_color === "#3C201F" && Math.abs(e.w - 28) <= 1 && Math.abs(e.h - 28) <= 1
+    );
+    assert.equal(s9Nodes.length, 3);
+
+    // Slide 3 & 13 split layouts must not emit redundant full-height ground-colored rectangles behind copy
+    for (const splitIdx of [3, 13]) {
+      const redundantGround = ir.slides[splitIdx - 1].elements.find(
+        (e): e is Extract<typeof e, { type: "shape" }> =>
+          e.type === "shape" && e.fill_color === "#FFFAF1" && e.h >= 718 && e.w >= 600
+      );
+      assert.equal(redundantGround, undefined, `Slide ${splitIdx} must not emit redundant full-height ground shape`);
+    }
+
+    // Slide 10 extracts as a 1.5px #3C201F bordered semantic table with custom column widths (col 3 > col 2 * 2)
+    const s10Table = ir.slides[9].elements.find(
+      (e): e is Extract<typeof e, { type: "table" }> => e.type === "table"
+    );
+    assert.ok(s10Table);
+    assert.equal(s10Table.rows, 5);
+    assert.equal(s10Table.cols, 5);
+    assert.equal(s10Table.border_color, "#3C201F");
+    assert.ok(s10Table.border_width_px && s10Table.border_width_px >= 1);
+    assert.ok(s10Table.col_widths_px && s10Table.col_widths_px[2] > s10Table.col_widths_px[1] * 2);
+
+    // Every rasterized inline SVG stays bounded inside 1280x720
+    for (const slide of ir.slides) {
+      for (const img of slide.elements.filter((e) => e.type === "image")) {
+        assert.ok(
+          img.x >= 0 && img.y >= 0 && img.x + img.w <= 1280.5 && img.y + img.h <= 720.5,
+          `Raster image out of bounds on slide ${slide.index}`
+        );
+      }
+    }
+
+    await compilePptx({ irPath, outPath: pptxPath });
+    const zipEntries = readZipEntries(fs.readFileSync(pptxPath));
+    assert.ok(zipEntries.has("ppt/slides/slide1.xml"));
+    assert.ok(zipEntries.has("ppt/slides/slide13.xml"));
+    const slide10Xml = zipEntries.get("ppt/slides/slide10.xml")!.toString("utf-8");
+    assert.ok(slide10Xml.includes("3C201F"), "Slide 10 bordered table must emit #3C201F border/header color");
+    const s10GridCols = Array.from(slide10Xml.matchAll(/<a:gridCol w="(\d+)"/g)).map((m) =>
+      Number.parseInt(m[1], 10)
+    );
+    assert.equal(s10GridCols.length, 5);
+    assert.ok(s10GridCols[2] > s10GridCols[1] * 2);
+
+    // Broadside dark-accent palette swap automatically flips Slide 10 sky-wash title to #F8FAFC (on_accent)
+    // and section_divider dark/sky variants keep .pp-lead, .pp-kicker, .pp-divider-rule, and .pp-pill--dark-tag legible
+    const broadsideCss = renderTemplateCss({
+      templateId: "pastel-pop",
+      palettePresetId: "broadside",
+    }).trim();
+    const swappedHtmlPath = path.join(tmpRoot, "broadside.html");
+    const dividerProbeSlides = `
+      <section class="slide-container pp-slide--divider pp-slide--dark" data-slide-index="14">
+        <p class="pp-kicker">Chapter Two</p>
+        <div class="pp-pill--dark-tag">Pause</div>
+        <h2 class="pp-title">Dark Divider</h2>
+        <div class="pp-divider-rule"></div>
+        <p class="pp-lead">Readable dark divider copy</p>
+      </section>
+      <section class="slide-container pp-slide--divider pp-wash pp-wash--sky" data-slide-index="15">
+        <p class="pp-kicker">Chapter Three</p>
+        <h2 class="pp-title">Sky Divider</h2>
+        <div class="pp-divider-rule"></div>
+        <p class="pp-lead">Readable sky divider copy</p>
+      </section>
+    </body>`;
+    const swappedHtml = showcaseHtml
+      .replace(
+        /\/\* BEGIN GENERATED TEMPLATE CSS \*\/[\s\S]*?\/\* END GENERATED TEMPLATE CSS \*\//,
+        () => `/* BEGIN GENERATED TEMPLATE CSS */\n${broadsideCss}\n/* END GENERATED TEMPLATE CSS */`
+      )
+      .replace("</body>", dividerProbeSlides);
+    fs.writeFileSync(swappedHtmlPath, swappedHtml, "utf-8");
+    const swappedIr = await extractDom({
+      htmlPath: swappedHtmlPath,
+      outPath: path.join(tmpRoot, "swapped_ir.json"),
+      rasterDir: path.join(tmpRoot, "swapped_raster"),
+    });
+    assert.equal(swappedIr.slides[9].background_color, "#1A1A18");
+    const s10Title = swappedIr.slides[9].elements.find(
+      (e): e is Extract<typeof e, { type: "text" }> => e.type === "text" && e.text === "Risks and mitigation"
+    );
+    assert.equal(s10Title?.color, "#F8FAFC");
+    const s14Lead = swappedIr.slides[13].elements.find(
+      (e): e is Extract<typeof e, { type: "text" }> => e.type === "text" && e.text === "Readable dark divider copy"
+    );
+    const s14Kicker = swappedIr.slides[13].elements.find(
+      (e): e is Extract<typeof e, { type: "text" }> => e.type === "text" && e.text === "CHAPTER TWO"
+    );
+    const s14PillShape = swappedIr.slides[13].elements.find(
+      (e): e is Extract<typeof e, { type: "shape" }> => e.type === "shape" && e.border_width_px === 3
+    );
+    assert.ok(s14Lead && contrastRatio(s14Lead.color, "#111111") >= 4.5);
+    assert.ok(s14Kicker && contrastRatio(s14Kicker.color, "#111111") >= 4.5);
+    assert.equal(s14PillShape?.fill_color, "#111111", ".pp-pill--dark-tag must fill with dark_ground for >= 4.5:1 AA");
+    const s15Lead = swappedIr.slides[14].elements.find(
+      (e): e is Extract<typeof e, { type: "text" }> => e.type === "text" && e.text === "Readable sky divider copy"
+    );
+    const s15Rule = swappedIr.slides[14].elements.find(
+      (e): e is Extract<typeof e, { type: "shape" }> => e.type === "shape" && Math.abs(e.w - 96) <= 1 && Math.abs(e.h - 4) <= 1
+    );
+    assert.equal(s15Lead?.color, "#F8FAFC");
+    assert.equal(s15Rule?.fill_color, "#F8FAFC");
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

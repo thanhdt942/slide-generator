@@ -111,7 +111,13 @@ export const PalettePresetSchema = z.object({
 
 export const SurfaceGrammarSchema = z.object({
   canvas_pattern: CanvasPatternSchema,
-  card_style: z.enum(["flat_hairline", "hard_offset", "borderless_rule", "tonal_block"]),
+  card_style: z.enum([
+    "flat_hairline",
+    "hard_offset",
+    "borderless_rule",
+    "tonal_block",
+    "pastel_panel",
+  ]),
   border_width_px: z.number().nonnegative(),
   shadow_offset_px: z.object({
     x: z.number(),
@@ -126,7 +132,13 @@ export const SurfaceGrammarSchema = z.object({
 });
 
 export const ChromeConfigSchema = z.object({
-  header_style: z.enum(["inline_eyebrow", "pill_eyebrow_brand", "editorial_bar", "bare_title"]),
+  header_style: z.enum([
+    "inline_eyebrow",
+    "pill_eyebrow_brand",
+    "editorial_bar",
+    "bare_title",
+    "underlined_kicker",
+  ]),
   title_style: z.enum(["action_statement", "question_led", "editorial_headline"]),
   footer_style: z.enum(["none", "segmented_progress_pills", "minimal_counter"]),
   brand_slot: z.enum(["none", "top_right", "bottom_left"]),
@@ -136,6 +148,7 @@ export const ChromeConfigSchema = z.object({
     "geometric_circles_and_dots",
     "highlighter_tape",
     "radial_gauge",
+    "pastel_pills",
     "none",
   ]),
   sub_section_nav: z.enum(["none", "top_pill_tabs"]),

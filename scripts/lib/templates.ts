@@ -320,7 +320,7 @@ export function loadTemplate(
     dir,
     cssPath,
     guidePath,
-    css: fs.readFileSync(cssPath, "utf-8"),
+    css: fs.readFileSync(cssPath, "utf-8").replace(/\r\n/g, "\n"),
   };
 }
 

@@ -56,7 +56,7 @@
       ],
       "properties": {
         "canvas_pattern": { "type": "string", "enum": ["solid", "dot_grid", "ruled_grid"] },
-        "card_style": { "type": "string", "enum": ["flat_hairline", "hard_offset", "borderless_rule", "tonal_block"] },
+        "card_style": { "type": "string", "enum": ["flat_hairline", "hard_offset", "borderless_rule", "tonal_block", "pastel_panel"] },
         "border_width_px": { "type": "number", "minimum": 0 },
         "shadow_offset_px": {
           "type": "object",
@@ -91,7 +91,7 @@
         "takeaway_banner"
       ],
       "properties": {
-        "header_style": { "type": "string", "enum": ["inline_eyebrow", "pill_eyebrow_brand", "editorial_bar", "bare_title"] },
+        "header_style": { "type": "string", "enum": ["inline_eyebrow", "pill_eyebrow_brand", "editorial_bar", "bare_title", "underlined_kicker"] },
         "title_style": { "type": "string", "enum": ["action_statement", "question_led", "editorial_headline"] },
         "footer_style": { "type": "string", "enum": ["none", "segmented_progress_pills", "minimal_counter"] },
         "brand_slot": { "type": "string", "enum": ["none", "top_right", "bottom_left"] },
@@ -100,7 +100,7 @@
           "minItems": 1,
           "items": { "$ref": "#/$defs/SlideRole" }
         },
-        "decorative_motif": { "type": "string", "enum": ["accent_rule", "geometric_circles_and_dots", "highlighter_tape", "radial_gauge", "none"] },
+        "decorative_motif": { "type": "string", "enum": ["accent_rule", "geometric_circles_and_dots", "highlighter_tape", "radial_gauge", "pastel_pills", "none"] },
         "sub_section_nav": { "type": "string", "enum": ["none", "top_pill_tabs"] },
         "takeaway_banner": { "type": "string", "enum": ["none", "bottom_full_width"] }
       }
