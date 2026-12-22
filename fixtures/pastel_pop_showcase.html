@@ -109,6 +109,10 @@ body {
   color: var(--sg-ink);
 }
 
+.pp-wash .pp-footer-cue {
+  color: var(--sg-ink);
+}
+
 .pp-wash--sky {
   background-color: var(--pp-wash-sky);
   color: var(--sg-on-accent);
@@ -117,12 +121,17 @@ body {
 .pp-wash--sky .pp-title,
 .pp-wash--sky .pp-header-sub,
 .pp-wash--sky .pp-kicker,
+.pp-wash--sky .pp-lead,
 .pp-wash--sky .pp-footer-cue {
   color: var(--sg-on-accent);
 }
 
 .pp-wash--sky .pp-kicker {
   border-bottom-color: var(--sg-on-accent);
+}
+
+.pp-wash--sky .pp-divider-rule {
+  background-color: var(--sg-on-accent);
 }
 
 /* Dark espresso interstitial / divider shell */
@@ -136,6 +145,15 @@ body {
 
 .pp-slide--dark .pp-title {
   color: var(--sg-dark-text);
+}
+
+.pp-slide--dark .pp-lead {
+  color: var(--sg-dark-muted);
+}
+
+.pp-slide--dark .pp-kicker {
+  color: var(--sg-dark-text);
+  border-bottom-color: var(--sg-accent-on-dark);
 }
 
 .pp-slide--dark .pp-footer-cue {
@@ -425,7 +443,7 @@ body {
 .pp-pill--dark-tag {
   align-self: flex-start;
   padding: 10px 24px;
-  background-color: var(--sg-dark-surface);
+  background-color: var(--sg-dark-ground);
   border: 3px solid var(--sg-accent-on-dark);
   border-radius: var(--sg-radius-pill);
   font-family: var(--sg-font-heading);
@@ -441,7 +459,6 @@ body {
   flex: 1.08;
   min-width: 0;
   padding: 58px 56px 40px 64px;
-  background-color: var(--sg-ground);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -654,6 +671,15 @@ body {
   gap: 10px;
 }
 
+.pp-bar-plot {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
 .pp-bar-fill {
   height: 34px;
   background-color: var(--pp-wash-sky);
@@ -661,6 +687,8 @@ body {
 }
 
 .pp-bar-val {
+  width: 42px;
+  flex-shrink: 0;
   margin: 0;
   font-family: var(--sg-font-mono);
   font-size: 15px;
@@ -672,8 +700,9 @@ body {
   display: flex;
   flex-direction: row;
   justify-content: space-between;
-  padding-left: 226px;
-  padding-top: 4px;
+  margin-left: 226px;
+  margin-right: 52px;
+  padding-top: 6px;
   border-top: 1px solid var(--sg-border-subtle);
   font-size: 14px;
   font-weight: 500;
@@ -1179,35 +1208,35 @@ body {
         <div class="pp-bar-row">
           <p class="pp-bar-label">Subscription bags</p>
           <div class="pp-bar-track">
-            <div class="pp-bar-fill" style="width: 86%;"></div>
+            <div class="pp-bar-plot"><div class="pp-bar-fill" style="width: 93.33%;"></div></div>
             <p class="pp-bar-val">28%</p>
           </div>
         </div>
         <div class="pp-bar-row">
           <p class="pp-bar-label">Morning bundles</p>
           <div class="pp-bar-track">
-            <div class="pp-bar-fill" style="width: 74%;"></div>
+            <div class="pp-bar-plot"><div class="pp-bar-fill" style="width: 80%;"></div></div>
             <p class="pp-bar-val">24%</p>
           </div>
         </div>
         <div class="pp-bar-row">
           <p class="pp-bar-label">Seasonal pours</p>
           <div class="pp-bar-track">
-            <div class="pp-bar-fill" style="width: 62%;"></div>
+            <div class="pp-bar-plot"><div class="pp-bar-fill" style="width: 66.67%;"></div></div>
             <p class="pp-bar-val">20%</p>
           </div>
         </div>
         <div class="pp-bar-row">
           <p class="pp-bar-label">Bakery pairings</p>
           <div class="pp-bar-track">
-            <div class="pp-bar-fill" style="width: 50%;"></div>
+            <div class="pp-bar-plot"><div class="pp-bar-fill" style="width: 53.33%;"></div></div>
             <p class="pp-bar-val">16%</p>
           </div>
         </div>
         <div class="pp-bar-row">
           <p class="pp-bar-label">Mobile pre-order</p>
           <div class="pp-bar-track">
-            <div class="pp-bar-fill" style="width: 38%;"></div>
+            <div class="pp-bar-plot"><div class="pp-bar-fill" style="width: 40%;"></div></div>
             <p class="pp-bar-val">12%</p>
           </div>
         </div>

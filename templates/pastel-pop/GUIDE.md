@@ -142,6 +142,17 @@ Read this guide in **Stage 1** (when selecting `design_system.template: "pastel-
 </section>
 ```
 
+### Section Divider (`section_divider`)
+```html
+<section class="slide-container pp-slide--divider pp-wash pp-wash--ice" data-slide-index="5">
+  <div class="pp-pill pp-pill--tag pp-pill--lime">Section 02</div>
+  <h2 class="pp-title">Growth Strategies</h2>
+  <div class="pp-divider-rule"></div>
+  <p class="pp-lead pp-lead--regular">Two focused plays to expand recurring neighborhood demand.</p>
+</section>
+```
+> Add `.pp-slide--dark` instead of `.pp-wash.pp-wash--*` (with `.pp-pill--dark-tag`) for a dark espresso chapter divider.
+
 ### Dark Espresso Interstitial (`dark_statement`)
 ```html
 <section class="slide-container pp-slide--dark" data-slide-index="7">
@@ -150,3 +161,13 @@ Read this guide in **Stage 1** (when selecting `design_system.template: "pastel-
   <p class="pp-lead pp-lead--dark">Every loyalty touchpoint feeds directly into next quarter's recurring base.</p>
 </section>
 ```
+
+## 5. Generating CSS & Swapping Palettes
+
+```bash
+npx tsx scripts/templates.ts css --plan ./workspace/<slug>/plan.json --out ./workspace/<slug>/template.css
+npx tsx scripts/templates.ts css --template pastel-pop --palette strategic-indigo
+npx tsx scripts/templates.ts css --template pastel-pop --palette broadside
+```
+
+See [fixtures/pastel_pop_showcase.html](../../fixtures/pastel_pop_showcase.html) and [fixtures/pastel_pop_plan.json](../../fixtures/pastel_pop_plan.json) for a complete 13-slide offline reference deck exercising all layout families.

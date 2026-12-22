@@ -2373,13 +2373,51 @@ test("pastel-pop 13-slide showcase passes validation, CSS parity, QA, pastel was
     );
     assert.equal(s2Pills.length, 6);
 
-    // Slide 4 snapshot emits 5 horizontal #75BBEE native bar shapes + 1 rasterized star SVG
+    // Slide 4 snapshot emits 3 rounded pastel meter fills, 5 horizontal #75BBEE native bar shapes, and 1 rasterized star SVG
+    const s4MeterFills = ir.slides[3].elements.filter(
+      (e): e is Extract<typeof e, { type: "shape" }> =>
+        e.type === "shape" &&
+        Math.abs(e.h - 28) <= 1 &&
+        e.border_radius_px >= 14 &&
+        ["#C7D157", "#C6EFFD", "#ECBEFC"].includes(e.fill_color ?? "")
+    );
+    assert.equal(s4MeterFills.length, 3);
     const s4Bars = ir.slides[3].elements.filter(
       (e): e is Extract<typeof e, { type: "shape" }> =>
         e.type === "shape" && e.fill_color === "#75BBEE" && Math.abs(e.h - 34) <= 1
     );
     assert.equal(s4Bars.length, 5);
+    // Exact axis alignment: 28% / 20% bar widths stay in exact 28:20 ratio (1.40x) and axis rule starts cleanly at bar x
+    const s4AxisLine = ir.slides[3].elements.find(
+      (e): e is Extract<typeof e, { type: "shape" }> =>
+        e.type === "shape" && e.h <= 2 && e.w >= 400 && Math.abs(e.x - s4Bars[0].x) <= 2
+    );
+    assert.ok(s4AxisLine, "Slide 4 bar axis hairline must align cleanly with bar plot start x");
+    assert.ok(Math.abs(s4Bars[0].w / s4Bars[2].w - 28 / 20) < 0.03);
     assert.equal(ir.slides[3].elements.filter((e) => e.type === "image").length, 1);
+
+    // Slide 6 divided cream strategy box emits a center vertical 1.5px ink divider bar
+    const s6CenterRule = ir.slides[5].elements.find(
+      (e): e is Extract<typeof e, { type: "shape" }> =>
+        e.type === "shape" && e.fill_color === "#3C201F" && e.w <= 2 && e.h >= 300
+    );
+    assert.ok(s6CenterRule, "Slide 6 split box must emit a center vertical divider shape");
+
+    // Slide 9 timeline emits 3 circular 28x28 ink nodes
+    const s9Nodes = ir.slides[8].elements.filter(
+      (e): e is Extract<typeof e, { type: "shape" }> =>
+        e.type === "shape" && e.fill_color === "#3C201F" && Math.abs(e.w - 28) <= 1 && Math.abs(e.h - 28) <= 1
+    );
+    assert.equal(s9Nodes.length, 3);
+
+    // Slide 3 & 13 split layouts must not emit redundant full-height ground-colored rectangles behind copy
+    for (const splitIdx of [3, 13]) {
+      const redundantGround = ir.slides[splitIdx - 1].elements.find(
+        (e): e is Extract<typeof e, { type: "shape" }> =>
+          e.type === "shape" && e.fill_color === "#FFFAF1" && e.h >= 718 && e.w >= 600
+      );
+      assert.equal(redundantGround, undefined, `Slide ${splitIdx} must not emit redundant full-height ground shape`);
+    }
 
     // Slide 10 extracts as a 1.5px #3C201F bordered semantic table with custom column widths (col 3 > col 2 * 2)
     const s10Table = ir.slides[9].elements.find(
@@ -2415,15 +2453,33 @@ test("pastel-pop 13-slide showcase passes validation, CSS parity, QA, pastel was
     assert.ok(s10GridCols[2] > s10GridCols[1] * 2);
 
     // Broadside dark-accent palette swap automatically flips Slide 10 sky-wash title to #F8FAFC (on_accent)
+    // and section_divider dark/sky variants keep .pp-lead, .pp-kicker, .pp-divider-rule, and .pp-pill--dark-tag legible
     const broadsideCss = renderTemplateCss({
       templateId: "pastel-pop",
       palettePresetId: "broadside",
     }).trim();
     const swappedHtmlPath = path.join(tmpRoot, "broadside.html");
-    const swappedHtml = showcaseHtml.replace(
-      /\/\* BEGIN GENERATED TEMPLATE CSS \*\/[\s\S]*?\/\* END GENERATED TEMPLATE CSS \*\//,
-      () => `/* BEGIN GENERATED TEMPLATE CSS */\n${broadsideCss}\n/* END GENERATED TEMPLATE CSS */`
-    );
+    const dividerProbeSlides = `
+      <section class="slide-container pp-slide--divider pp-slide--dark" data-slide-index="14">
+        <p class="pp-kicker">Chapter Two</p>
+        <div class="pp-pill--dark-tag">Pause</div>
+        <h2 class="pp-title">Dark Divider</h2>
+        <div class="pp-divider-rule"></div>
+        <p class="pp-lead">Readable dark divider copy</p>
+      </section>
+      <section class="slide-container pp-slide--divider pp-wash pp-wash--sky" data-slide-index="15">
+        <p class="pp-kicker">Chapter Three</p>
+        <h2 class="pp-title">Sky Divider</h2>
+        <div class="pp-divider-rule"></div>
+        <p class="pp-lead">Readable sky divider copy</p>
+      </section>
+    </body>`;
+    const swappedHtml = showcaseHtml
+      .replace(
+        /\/\* BEGIN GENERATED TEMPLATE CSS \*\/[\s\S]*?\/\* END GENERATED TEMPLATE CSS \*\//,
+        () => `/* BEGIN GENERATED TEMPLATE CSS */\n${broadsideCss}\n/* END GENERATED TEMPLATE CSS */`
+      )
+      .replace("</body>", dividerProbeSlides);
     fs.writeFileSync(swappedHtmlPath, swappedHtml, "utf-8");
     const swappedIr = await extractDom({
       htmlPath: swappedHtmlPath,
@@ -2435,6 +2491,26 @@ test("pastel-pop 13-slide showcase passes validation, CSS parity, QA, pastel was
       (e): e is Extract<typeof e, { type: "text" }> => e.type === "text" && e.text === "Risks and mitigation"
     );
     assert.equal(s10Title?.color, "#F8FAFC");
+    const s14Lead = swappedIr.slides[13].elements.find(
+      (e): e is Extract<typeof e, { type: "text" }> => e.type === "text" && e.text === "Readable dark divider copy"
+    );
+    const s14Kicker = swappedIr.slides[13].elements.find(
+      (e): e is Extract<typeof e, { type: "text" }> => e.type === "text" && e.text === "CHAPTER TWO"
+    );
+    const s14PillShape = swappedIr.slides[13].elements.find(
+      (e): e is Extract<typeof e, { type: "shape" }> => e.type === "shape" && e.border_width_px === 3
+    );
+    assert.ok(s14Lead && contrastRatio(s14Lead.color, "#111111") >= 4.5);
+    assert.ok(s14Kicker && contrastRatio(s14Kicker.color, "#111111") >= 4.5);
+    assert.equal(s14PillShape?.fill_color, "#111111", ".pp-pill--dark-tag must fill with dark_ground for >= 4.5:1 AA");
+    const s15Lead = swappedIr.slides[14].elements.find(
+      (e): e is Extract<typeof e, { type: "text" }> => e.type === "text" && e.text === "Readable sky divider copy"
+    );
+    const s15Rule = swappedIr.slides[14].elements.find(
+      (e): e is Extract<typeof e, { type: "shape" }> => e.type === "shape" && Math.abs(e.w - 96) <= 1 && Math.abs(e.h - 4) <= 1
+    );
+    assert.equal(s15Lead?.color, "#F8FAFC");
+    assert.equal(s15Rule?.fill_color, "#F8FAFC");
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
