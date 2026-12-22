@@ -962,12 +962,13 @@ test("tactile primitives: cached background, hard box-shadow, dashed border, SVG
 test("templates registry decouples layout style from palette, derives extended roles, and enforces reveal_group", () => {
   const summaries = listTemplates();
   const ids = summaries.map((t) => t.id);
-  assert.deepEqual(ids, ["clean-minimal", "field-notes", "mission-brief", "neo-tactile"]);
+  assert.deepEqual(ids, ["clean-minimal", "field-notes", "mission-brief", "neo-tactile", "pastel-pop"]);
 
   const clean = loadTemplate("clean-minimal");
   const fieldNotes = loadTemplate("field-notes");
   const missionBrief = loadTemplate("mission-brief");
   const tactile = loadTemplate("neo-tactile");
+  const pastelPop = loadTemplate("pastel-pop");
   assert.equal(clean.manifest.layouts.length, 10);
   assert.deepEqual(
     clean.manifest.palettes.map((p) => p.id),
@@ -990,14 +991,21 @@ test("templates registry decouples layout style from palette, derives extended r
     tactile.manifest.palettes.map((p) => p.id),
     ["indigo-orange"]
   );
+  assert.equal(pastelPop.manifest.layouts.length, 13);
+  assert.equal(pastelPop.manifest.components.length, 15);
+  assert.deepEqual(
+    pastelPop.manifest.palettes.map((p) => p.id),
+    ["pastel-confetti"]
+  );
   assert.equal(
     new Set([
       clean.manifest.grammar.card_style,
       fieldNotes.manifest.grammar.card_style,
       missionBrief.manifest.grammar.card_style,
       tactile.manifest.grammar.card_style,
+      pastelPop.manifest.grammar.card_style,
     ]).size,
-    4,
+    5,
     "Each shipped template must use a distinct card_style grammar"
   );
   assert.equal(
@@ -1006,24 +1014,28 @@ test("templates registry decouples layout style from palette, derives extended r
       fieldNotes.manifest.chrome.header_style,
       missionBrief.manifest.chrome.header_style,
       tactile.manifest.chrome.header_style,
+      pastelPop.manifest.chrome.header_style,
     ]).size,
-    4,
+    5,
     "Each shipped template must use a distinct header_style"
   );
   assert.deepEqual(fieldNotes.manifest.chrome.dark_roles, ["interstitial"]);
   assert.deepEqual(missionBrief.manifest.chrome.dark_roles, ["cover", "closing"]);
+  assert.deepEqual(pastelPop.manifest.chrome.dark_roles, ["interstitial"]);
+  assert.equal(pastelPop.manifest.chrome.decorative_motif, "pastel_pills");
   assert.equal(missionBrief.manifest.chrome.footer_style, "minimal_counter");
   assert.notEqual(clean.manifest.grammar.canvas_pattern, tactile.manifest.grammar.canvas_pattern);
   assert.notEqual(clean.manifest.chrome.footer_style, tactile.manifest.chrome.footer_style);
 
-  // Every curated preset (8 total) yields readable on_accent and >= 4.5:1 accent_on_dark
+  // Every curated preset (9 total) yields readable on_accent, accent_on_dark, accent_on_light, and pastel tint contrast
   const allPresets = [
     ...clean.manifest.palettes,
     ...fieldNotes.manifest.palettes,
     ...missionBrief.manifest.palettes,
     ...tactile.manifest.palettes,
+    ...pastelPop.manifest.palettes,
   ];
-  assert.equal(allPresets.length, 8);
+  assert.equal(allPresets.length, 9);
   for (const preset of allPresets) {
     const r = resolvePalette(preset.palette);
     assert.ok(
@@ -1038,12 +1050,28 @@ test("templates registry decouples layout style from palette, derives extended r
       contrastRatio(r.ground, r.accent_on_light) >= 2.0,
       `Preset "${preset.id}" accent_on_light contrast below 2.0:1`
     );
+    for (const bg of [
+      r.tint_primary,
+      r.tint_accent,
+      r.tint_accent_strong,
+      r.semantic_ok_bg,
+      r.semantic_warn_bg,
+    ]) {
+      assert.ok(
+        contrastRatio(r.ink, bg) >= 7.0,
+        `Preset "${preset.id}" ink contrast on pastel wash ${bg} below 7.0:1`
+      );
+    }
   }
-  // acid-lime and midnight-signal explicit semantic_warn also meet >= 4.5:1 for cross-template neo-tactile pills
+  // acid-lime, midnight-signal, and pastel-confetti explicit semantic_warn/ok also meet >= 4.5:1
   const limeResolvedPreset = resolvePalette(fieldNotes.manifest.palettes[0].palette);
   assert.ok(contrastRatio(limeResolvedPreset.semantic_warn, limeResolvedPreset.semantic_warn_bg) >= 4.5);
   const signalResolvedPreset = resolvePalette(missionBrief.manifest.palettes[0].palette);
   assert.ok(contrastRatio(signalResolvedPreset.semantic_warn, signalResolvedPreset.semantic_warn_bg) >= 4.5);
+  const pastelResolvedPreset = resolvePalette(pastelPop.manifest.palettes[0].palette);
+  assert.ok(contrastRatio(pastelResolvedPreset.semantic_ok, pastelResolvedPreset.semantic_ok_bg) >= 4.5);
+  assert.ok(contrastRatio(pastelResolvedPreset.semantic_warn, pastelResolvedPreset.semantic_warn_bg) >= 4.5);
+  assert.ok(contrastRatio(pastelResolvedPreset.semantic_danger, pastelResolvedPreset.semantic_danger_bg) >= 4.5);
 
   const fnCssAfterBody = fieldNotes.css.slice(fieldNotes.css.indexOf(".slide-container"));
   assert.equal(
@@ -1056,6 +1084,12 @@ test("templates registry decouples layout style from palette, derives extended r
     /#[0-9a-fA-F]{3,8}\b/.test(mbCssAfterBody),
     false,
     "mission-brief style.css must not hardcode hex colors inside .slide-container rules"
+  );
+  const ppCssAfterBody = pastelPop.css.slice(pastelPop.css.indexOf(".slide-container"));
+  assert.equal(
+    /#[0-9a-fA-F]{3,8}\b/.test(ppCssAfterBody),
+    false,
+    "pastel-pop style.css must not hardcode hex colors inside .slide-container rules"
   );
 
   // Any 7-role palette resolves deterministically to all 25 tokens
@@ -1089,6 +1123,22 @@ test("templates registry decouples layout style from palette, derives extended r
   assert.ok(mbCrossCss.includes("--sg-dark-ground: #111111;"));
   assert.ok(mbCrossCss.includes("--sg-accent-on-dark: #E85D26;"));
   assert.ok(mbCrossCss.includes(".mb-top-rail"));
+
+  const ppIndigoCss = renderTemplateCss({
+    templateId: "pastel-pop",
+    palettePresetId: "strategic-indigo",
+  });
+  assert.ok(ppIndigoCss.includes("--sg-primary: #4F46E5;"));
+  assert.ok(ppIndigoCss.includes("--sg-accent: #10B981;"));
+  assert.ok(ppIndigoCss.includes(".pp-pill-cloud"));
+
+  const ppBroadsideCss = renderTemplateCss({
+    templateId: "pastel-pop",
+    palettePresetId: "broadside",
+  });
+  assert.ok(ppBroadsideCss.includes("--sg-accent: #1A1A18;"));
+  assert.ok(ppBroadsideCss.includes("--sg-on-accent: #F8FAFC;"));
+  assert.ok(ppBroadsideCss.includes(".pp-wash--sky"));
 
   // Existing sample_plan.json defaults to clean-minimal and validates cleanly
   const samplePlan = DeckPlanSchema.parse(
@@ -1265,6 +1315,9 @@ test("templates registry decouples layout style from palette, derives extended r
     assert.ok(fs.existsSync(path.join(installTarget, "templates", "field-notes", "style.css")));
     assert.ok(fs.existsSync(path.join(installTarget, "templates", "mission-brief", "template.json")));
     assert.ok(fs.existsSync(path.join(installTarget, "templates", "mission-brief", "style.css")));
+    assert.ok(fs.existsSync(path.join(installTarget, "templates", "pastel-pop", "template.json")));
+    assert.ok(fs.existsSync(path.join(installTarget, "templates", "pastel-pop", "style.css")));
+    assert.ok(fs.existsSync(path.join(installTarget, "templates", "pastel-pop", "GUIDE.md")));
     assert.ok(fs.existsSync(path.join(installTarget, "templates", "clean-minimal", "style.css")));
     assert.ok(fs.existsSync(path.join(installTarget, "templates", "README.md")));
     assert.equal(

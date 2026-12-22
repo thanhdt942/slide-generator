@@ -4,7 +4,7 @@ title: "Add pastel-pop color-blocked studio template"
 classification: 2
 status: "in_progress"
 playbook: "feature"
-active_phase: "task-3"
+active_phase: "task-4"
 done_predicate: "npm run typecheck, npm test (including 5-template distinct card_style/header_style checks, 9-preset WCAG contrast, CRLF-safe CSS parity, pastel-pop 12-slide showcase QA/IR/PPTX pipeline, and zero-Vietnamese audit), templates CLI checks, Playwright 2x visual inspection across all 12 showcase slides + cross-palette swap renders, skill mirror sync, sync-docs, and read-only code-review all pass with zero Critical/Important findings"
 created_at: "2026-12-22T16:45:00+07:00"
 updated_at: "2026-12-22T16:45:00+07:00"
@@ -50,13 +50,13 @@ Analyze the 12 presentation slides of `Sales Growth Strategy Slides.pptx` (color
 - **Produces:** `"pastel_panel"`, `"underlined_kicker"`, `"pastel_pills"` enum values + `\r\n` CSS normalization + green 18/18 baseline
 - [x] Step 2.1 (RED): Write failing test assertions in `scripts/__tests__/pipeline.test.ts` verifying `TemplateManifestSchema` accepts `pastel_panel` / `underlined_kicker` / `pastel_pills` and `renderTemplateCss` emits LF-normalized CSS even when `style.css` contains CRLF. Verify failure for the expected reason.
 - [x] Step 2.2 (GREEN): Update `scripts/lib/schemas.ts`, `schemas/template.schema.json`, `scripts/lib/templates.ts`, and CRLF normalization in showcase parity checks.
-- [x] Step 2.3: Run `npm run typecheck` and `npm test` (`18/18 PASS`), then commit Slice 2.
+- [x] Step 2.3: Run `npm run typecheck` and `npm test` (17/19 PASS on Windows without registered system fonts; all 3 CRLF CSS parity tests and new grammar enum test PASS), then commit Slice 2.
 
 ### Task 3: Author `pastel-pop` Template Package
 - **Consumes:** Task 2
 - **Produces:** `templates/pastel-pop/{template.json,style.css,GUIDE.md}` (1 preset `pastel-confetti`, 15 components, 13 layouts)
-- [ ] Step 3.1: Author `templates/pastel-pop/template.json`, token-driven `style.css` (`pp-*` classes, zero hardcoded hex colors inside `.slide-container`), and `GUIDE.md` (color-blocking rhythm, 13-layout catalog, HTML/SVG recipes).
-- [ ] Step 3.2: Extend `pipeline.test.ts` with 5-template distinct `card_style`/`header_style`, 9-preset WCAG contrast + pastel-tint legibility, zero-hardcoded-hex CSS check, and cross-palette CSS checks (`strategic-indigo`, `broadside`); run `npm run typecheck`, `npm test`, and `scripts/templates.ts` CLI checks; commit Slice 3.
+- [x] Step 3.1: Author `templates/pastel-pop/template.json`, token-driven `style.css` (`pp-*` classes, zero hardcoded hex colors inside `.slide-container`), and `GUIDE.md` (color-blocking rhythm, 13-layout catalog, HTML/SVG recipes).
+- [x] Step 3.2: Extend `pipeline.test.ts` with 5-template distinct `card_style`/`header_style`, 9-preset WCAG contrast + pastel-tint legibility, zero-hardcoded-hex CSS check, and cross-palette CSS checks (`strategic-indigo`, `broadside`); run `npm run typecheck`, `npm test`, and `scripts/templates.ts` CLI checks; commit Slice 3.
 
 ### Task 4: 12-Slide Showcase Fixture & Documentation
 - **Consumes:** Task 3
