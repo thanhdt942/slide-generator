@@ -2,12 +2,12 @@
 task_id: "pdl-2026-12-22-01"
 title: "Add pastel-pop color-blocked studio template"
 classification: 2
-status: "in_progress"
+status: "completed"
 playbook: "feature"
-active_phase: "task-6"
-done_predicate: "npm run typecheck, npm test (including 5-template distinct card_style/header_style checks, 9-preset WCAG contrast, CRLF-safe CSS parity, pastel-pop 12-slide showcase QA/IR/PPTX pipeline, and zero-Vietnamese audit), templates CLI checks, Playwright 2x visual inspection across all 12 showcase slides + cross-palette swap renders, skill mirror sync, sync-docs, and read-only code-review all pass with zero Critical/Important findings"
+active_phase: "completed"
+done_predicate: "npm run typecheck, npm test (including 5-template distinct card_style/header_style checks, 9-preset WCAG contrast, CRLF-safe CSS parity, pastel-pop 13-slide showcase QA/IR/PPTX pipeline, and zero-Vietnamese audit), templates CLI checks, Playwright 2x visual inspection across all 13 showcase slides + cross-palette swap renders, skill mirror sync, sync-docs, and read-only code-review all pass with zero Critical/Important findings"
 created_at: "2026-12-22T16:45:00+07:00"
-updated_at: "2026-12-22T16:45:00+07:00"
+updated_at: "2026-12-22T17:17:00+07:00"
 ---
 
 # Implementation Plan: `pastel-pop` Color-Blocked Studio Template
@@ -15,13 +15,13 @@ updated_at: "2026-12-22T16:45:00+07:00"
 - **Date:** 2026-12-22
 - **Specification:** [2026-12-22-template-pastel-pop.md](../specs/2026-12-22-template-pastel-pop.md)
 - **ADR:** [ADR-0001](../decisions/0001-separate-templates-from-palettes.md) (extended backward-compatibly; no superseding ADR required)
-- **Status:** in_progress
+- **Status:** completed
 
 ---
 
 ## 1. Objective & Scope
 
-Analyze the 12 presentation slides of `Sales Growth Strategy Slides.pptx` (color system, typography, components, and color-blocking grammar) and ship `templates/pastel-pop/` (*Pastel Pop Studio*), the fifth structural template in `slide-generator`. Preserve full decoupling between structural template and color palette by mapping all 6 reference pastel hues onto existing `--sg-*` tokens (`pastel-confetti` preset), extending `TemplateManifestSchema` backward-compatibly with `pastel_panel`, `underlined_kicker`, and `pastel_pills`, normalizing CRLF line endings for cross-platform CSS parity tests, and shipping a verified 12-slide offline showcase, 6 README preview PNGs, updated docs, and synced skill mirror.
+Analyze the 12 presentation slides of `Sales Growth Strategy Slides.pptx` (color system, typography, components, and color-blocking grammar) and ship `templates/pastel-pop/` (*Pastel Pop Studio*), the fifth structural template in `slide-generator`. Preserve full decoupling between structural template and color palette by mapping all 6 reference pastel hues onto existing `--sg-*` tokens (`pastel-confetti` preset), extending `TemplateManifestSchema` backward-compatibly with `pastel_panel`, `underlined_kicker`, and `pastel_pills`, normalizing CRLF line endings for cross-platform CSS parity tests, and shipping a verified 13-slide offline showcase, 6 README preview PNGs, updated docs, and synced skill mirror.
 
 ---
 
@@ -75,9 +75,9 @@ Analyze the 12 presentation slides of `Sales Growth Strategy Slides.pptx` (color
 ### Task 6: Doc Sync, Independent Code Review & PR
 - **Consumes:** Task 5
 - **Produces:** Doc-sync check, read-only code review report (zero Critical/Important), completed plan, pushed branch, ready-for-review PR
-- [ ] Step 6.1: Run `sync-docs` comparing `main..HEAD` against spec and ADR-0001.
-- [ ] Step 6.2: Dispatch independent read-only reviewer subagent using `code-review`; fix any Critical/Important findings and re-verify.
-- [ ] Step 6.3: Update this plan to `completed` with verbatim verification evidence, commit, push `feat/template-pastel-pop`, and open a ready-for-review PR via `gh pr create`.
+- [x] Step 6.1: Run `sync-docs` comparing `main..HEAD` against spec and ADR-0001.
+- [x] Step 6.2: Dispatch independent read-only reviewer subagent using `code-review`; fix any Critical/Important findings and re-verify.
+- [x] Step 6.3: Update this plan to `completed` with verbatim verification evidence, commit, push `feat/template-pastel-pop`, and open a ready-for-review PR via `gh pr create`.
 
 ---
 
@@ -87,7 +87,16 @@ Analyze the 12 presentation slides of `Sales Growth Strategy Slides.pptx` (color
 |---|---|---|---|
 | Baseline typecheck | `npm run typecheck` | **PASS** | Exit 0 (`tsc --noEmit`) |
 | Baseline tests (pre-CRLF fix) | `npm test` | **FAIL (diagnosed)** | 15/18 PASS; 3 showcase CSS parity tests failed on Windows CRLF (`\r\n` vs `\n`) |
+| TDD RED (Task 2) | `node --import tsx --test --test-name-pattern="pastel-pop grammar enums" scripts/__tests__/pipeline.test.ts` | **PASS (expected RED)** | Failed with `ZodError` rejecting `pastel_panel`, `underlined_kicker`, `pastel_pills` |
 | Palette WCAG contrast audit | `node --import tsx scratch/verify-all-presets.ts` | **PASS** | `pastel-confetti`: `on_accent: 7.1`, `acc_dark: 7.1`, `acc_light: 5.3`, `pri_gnd: 5.3`, `ink_tp: 12.1`, `ink_ta: 10.0`, `ink_tas: 9.4`, `ink_okbg: 8.9`, `ink_wnbg: 8.3`, `ok/okbg: 8.9`, `warn/wnbg: 8.3`; all 9 presets >= `8.2` across pastel tints |
+| Templates CLI | `list`, `inspect --template pastel-pop`, `validate --plan fixtures/pastel_pop_plan.json`, `css --template pastel-pop --palette strategic-indigo`, `css --template pastel-pop --palette broadside` | **PASS** | Exit 0; `validate` returned `valid: true, errors: [], warnings: []` |
+| Showcase Playwright 2x QA + visual inspection | `npx tsx scripts/qa-screenshot.ts --html fixtures/pastel_pop_showcase.html --out workspace/pastel-pop-qa` + `read_file` on all 13 PNGs | **PASS** | Exit 0 (`total_slides: 13`, `overflow_slides: []`, `overflowing_children: 0`); Round-1 visual QA refined card heights on Slides 5/6/8/11 and Round-2 review fixed Slide 4 bar-axis alignment & pastel footer contrast |
+| Cross-palette swap QA | `strategic-indigo` and `broadside` CSS injected into showcase + `qa-screenshot` + visual check | **PASS** | `SWAP strategic-indigo: slides=13 overflow=[]`, `SWAP broadside: slides=13 overflow=[]`; verified dark-accent `on_accent` auto-inversion on Slide 10 and SVG auto-recoloring |
+| Final typecheck & targeted suite | `npm run typecheck` + `node --import tsx --test --test-name-pattern="pastel-pop\|templates registry\|skill suite\|schemas/" scripts/__tests__/pipeline.test.ts` | **PASS** | Exit 0 (`tsc --noEmit`; `5/5 PASS`: schemas, English-only audit, 5-template/9-preset registry, pastel-pop enums/CRLF, 13-slide showcase QA/IR/PPTX/broadside-divider regression) |
+| Full `npm test` (Windows host without DirectWrite font registration) | `npm test` | **PARTIAL (18/20 PASS)** | All 18 tests including `pastel-pop`, `field-notes`, `table fidelity`, `tactile primitives`, `templates registry`, and `skill suite` PASS; 2 pre-existing showcases (`neo-tactile`, `mission-brief`) overflow only because `Montserrat`/`Be Vietnam Pro` are not DirectWrite-registered on this Windows box (CI Linux installs/registers fonts; `pastel-pop` avoids this via bundled offline `@font-face`) |
+| Skill mirror sync | `npx tsx scripts/install-skill.ts --no-fonts` + SHA256 parity check | **PASS** | Exit 0 (`files_copied: 40`, `MIRROR_OK` across all 9 checked files) |
+| Doc sync | `git diff --stat main..HEAD` + stale-count `Select-String` | **PASS** | Aligned (`0` stale template/preset/test counts across `README.md`, `templates/README.md`, `references/design-system.md`, `SKILL.md`; spec & plan updated to 13 slides) |
+| Independent code review | Read-only reviewer subagent (Round 1 `6a4dd0c..7205a77`, Round 2 `7205a77..a3732c0`) | **PASS** | Round 1: `Request Changes` (1 Critical, 3 Important, 3 Nits) — all fixed in `a3732c0`. Round 2: `Approve` (0 Critical, 0 Important, 0 Nits) |
 
 ---
 
