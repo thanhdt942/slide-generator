@@ -2303,3 +2303,139 @@ test("template manifest supports pastel-pop grammar enums and CRLF-safe CSS rend
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
+
+test("pastel-pop 13-slide showcase passes validation, CSS parity, QA, pastel washes, bordered table, SVG rasters, and PPTX compilation", async () => {
+  const planPath = path.resolve("fixtures/pastel_pop_plan.json");
+  const htmlPath = path.resolve("fixtures/pastel_pop_showcase.html");
+  const validation = validatePlanFile(planPath);
+  assert.equal(validation.valid, true, JSON.stringify(validation.errors));
+  assert.deepEqual(validation.warnings, []);
+  assert.equal(validation.template_id, "pastel-pop");
+
+  const expectedCss = buildTemplateCssFile({ planPath }).css.trim();
+  const showcaseHtml = fs.readFileSync(htmlPath, "utf-8");
+  const embeddedMatch = showcaseHtml.match(
+    /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
+  );
+  assert.ok(embeddedMatch, "Showcase HTML must wrap generated template CSS in markers");
+  assert.equal(
+    embeddedMatch[1].replace(/\r\n/g, "\n").trim(),
+    expectedCss,
+    "Embedded showcase CSS must match CLI output"
+  );
+
+  // Confirm zero third-party reference brand names or stock attribution leak into shipped files
+  for (const rel of [
+    "fixtures/pastel_pop_showcase.html",
+    "fixtures/pastel_pop_plan.json",
+    "templates/pastel-pop/template.json",
+    "templates/pastel-pop/style.css",
+    "templates/pastel-pop/GUIDE.md",
+  ]) {
+    assert.equal(
+      /dream travel|sarina gwan|slidescarnival|pexels|pixabay|sketchify/i.test(
+        fs.readFileSync(path.resolve(rel), "utf-8")
+      ),
+      false,
+      `Third-party reference leak in ${rel}`
+    );
+  }
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-pp-showcase-"));
+  try {
+    const qaDir = path.join(tmpRoot, "qa");
+    const rasterDir = path.join(tmpRoot, "raster");
+    const irPath = path.join(tmpRoot, "layout_ir.json");
+    const pptxPath = path.join(tmpRoot, "pastel-pop.pptx");
+
+    const qa = await runQaScreenshot({ htmlPath, outDir: qaDir });
+    assert.equal(qa.total_slides, 13);
+    assert.deepEqual(qa.overflow_slides, []);
+
+    const ir = await extractDom({ htmlPath, outPath: irPath, rasterDir });
+    assert.equal(ir.slides.length, 13);
+    assert.equal(ir.slides.some((s) => Boolean(s.background_image)), false);
+
+    // Verify rotating cream, espresso dark interstitial, and 6 pastel wash canvases
+    assert.equal(ir.slides[0].background_color, "#FFFAF1");
+    assert.equal(ir.slides[5].background_color, "#F5C7E2");
+    assert.equal(ir.slides[6].background_color, "#3C201F");
+    assert.equal(ir.slides[7].background_color, "#C7D157");
+    assert.equal(ir.slides[8].background_color, "#C6EFFD");
+    assert.equal(ir.slides[9].background_color, "#75BBEE");
+    assert.equal(ir.slides[10].background_color, "#ECBEFC");
+    assert.equal(ir.slides[11].background_color, "#FFB07A");
+
+    // Slide 2 agenda cloud emits 6 thick 4px pastel-ringed capsule shapes
+    const s2Pills = ir.slides[1].elements.filter(
+      (e): e is Extract<typeof e, { type: "shape" }> =>
+        e.type === "shape" && e.border_width_px === 4 && e.border_radius_px >= 20
+    );
+    assert.equal(s2Pills.length, 6);
+
+    // Slide 4 snapshot emits 5 horizontal #75BBEE native bar shapes + 1 rasterized star SVG
+    const s4Bars = ir.slides[3].elements.filter(
+      (e): e is Extract<typeof e, { type: "shape" }> =>
+        e.type === "shape" && e.fill_color === "#75BBEE" && Math.abs(e.h - 34) <= 1
+    );
+    assert.equal(s4Bars.length, 5);
+    assert.equal(ir.slides[3].elements.filter((e) => e.type === "image").length, 1);
+
+    // Slide 10 extracts as a 1.5px #3C201F bordered semantic table with custom column widths (col 3 > col 2 * 2)
+    const s10Table = ir.slides[9].elements.find(
+      (e): e is Extract<typeof e, { type: "table" }> => e.type === "table"
+    );
+    assert.ok(s10Table);
+    assert.equal(s10Table.rows, 5);
+    assert.equal(s10Table.cols, 5);
+    assert.equal(s10Table.border_color, "#3C201F");
+    assert.ok(s10Table.border_width_px && s10Table.border_width_px >= 1);
+    assert.ok(s10Table.col_widths_px && s10Table.col_widths_px[2] > s10Table.col_widths_px[1] * 2);
+
+    // Every rasterized inline SVG stays bounded inside 1280x720
+    for (const slide of ir.slides) {
+      for (const img of slide.elements.filter((e) => e.type === "image")) {
+        assert.ok(
+          img.x >= 0 && img.y >= 0 && img.x + img.w <= 1280.5 && img.y + img.h <= 720.5,
+          `Raster image out of bounds on slide ${slide.index}`
+        );
+      }
+    }
+
+    await compilePptx({ irPath, outPath: pptxPath });
+    const zipEntries = readZipEntries(fs.readFileSync(pptxPath));
+    assert.ok(zipEntries.has("ppt/slides/slide1.xml"));
+    assert.ok(zipEntries.has("ppt/slides/slide13.xml"));
+    const slide10Xml = zipEntries.get("ppt/slides/slide10.xml")!.toString("utf-8");
+    assert.ok(slide10Xml.includes("3C201F"), "Slide 10 bordered table must emit #3C201F border/header color");
+    const s10GridCols = Array.from(slide10Xml.matchAll(/<a:gridCol w="(\d+)"/g)).map((m) =>
+      Number.parseInt(m[1], 10)
+    );
+    assert.equal(s10GridCols.length, 5);
+    assert.ok(s10GridCols[2] > s10GridCols[1] * 2);
+
+    // Broadside dark-accent palette swap automatically flips Slide 10 sky-wash title to #F8FAFC (on_accent)
+    const broadsideCss = renderTemplateCss({
+      templateId: "pastel-pop",
+      palettePresetId: "broadside",
+    }).trim();
+    const swappedHtmlPath = path.join(tmpRoot, "broadside.html");
+    const swappedHtml = showcaseHtml.replace(
+      /\/\* BEGIN GENERATED TEMPLATE CSS \*\/[\s\S]*?\/\* END GENERATED TEMPLATE CSS \*\//,
+      () => `/* BEGIN GENERATED TEMPLATE CSS */\n${broadsideCss}\n/* END GENERATED TEMPLATE CSS */`
+    );
+    fs.writeFileSync(swappedHtmlPath, swappedHtml, "utf-8");
+    const swappedIr = await extractDom({
+      htmlPath: swappedHtmlPath,
+      outPath: path.join(tmpRoot, "swapped_ir.json"),
+      rasterDir: path.join(tmpRoot, "swapped_raster"),
+    });
+    assert.equal(swappedIr.slides[9].background_color, "#1A1A18");
+    const s10Title = swappedIr.slides[9].elements.find(
+      (e): e is Extract<typeof e, { type: "text" }> => e.type === "text" && e.text === "Risks and mitigation"
+    );
+    assert.equal(s10Title?.color, "#F8FAFC");
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});

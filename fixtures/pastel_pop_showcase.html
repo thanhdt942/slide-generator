@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280, initial-scale=1.0" />
+  <title>Pastel Pop Studio — Sunbeam Roasters 2027 Growth Strategy</title>
+  <style>
+/* BEGIN GENERATED TEMPLATE CSS */
+/* Template: pastel-pop (Pastel Pop Studio) */
+:root {
+  --sg-ground: #FFFAF1;
+  --sg-surface: #FFFFFF;
+  --sg-dark-ground: #3C201F;
+  --sg-dark-surface: #522E2D;
+  --sg-dark-text: #FFFAF1;
+  --sg-dark-muted: #DFCFC8;
+  --sg-primary: #266DA8;
+  --sg-accent: #75BBEE;
+  --sg-on-accent: #3C201F;
+  --sg-accent-on-dark: #75BBEE;
+  --sg-accent-on-light: #266DA8;
+  --sg-text-primary: #3C201F;
+  --sg-text-muted: #6B4E4B;
+  --sg-ink: #3C201F;
+  --sg-tint-primary: #C6EFFD;
+  --sg-tint-accent: #F5C7E2;
+  --sg-tint-accent-strong: #ECBEFC;
+  --sg-grid-dot: #E0D7CF;
+  --sg-border-subtle: #DFD5C8;
+  --sg-ok: #3C201F;
+  --sg-ok-bg: #C7D157;
+  --sg-warn: #3C201F;
+  --sg-warn-bg: #FFB07A;
+  --sg-danger: #B42A1E;
+  --sg-danger-bg: #FDE2DF;
+  --sg-font-heading: "Be Vietnam Pro", "Be Vietnam Pro", "Inter", Arial, sans-serif;
+  --sg-font-body: "Be Vietnam Pro", "Be Vietnam Pro", "Inter", Arial, sans-serif;
+  --sg-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --sg-border-w: 1.5px;
+  --sg-shadow-x: 0px;
+  --sg-shadow-y: 0px;
+  --sg-radius-card: 0px;
+  --sg-radius-badge: 16px;
+  --sg-radius-pill: 999px;
+  --sg-pattern-image: none;
+  --sg-pattern-size: auto;
+}
+
+/* Pastel Pop Studio — token-driven warm-cream and rotating pastel color-block stylesheet */
+body {
+  margin: 0;
+  padding: 0;
+  background: #1e293b;
+  font-family: var(--sg-font-body);
+  color: var(--sg-text-primary);
+}
+
+.slide-container,
+.slide-container * {
+  box-sizing: border-box;
+}
+
+.slide-container {
+  --pp-wash-blush: var(--sg-tint-accent);
+  --pp-wash-lime: var(--sg-ok-bg);
+  --pp-wash-ice: var(--sg-tint-primary);
+  --pp-wash-lavender: var(--sg-tint-accent-strong);
+  --pp-wash-peach: var(--sg-warn-bg);
+  --pp-wash-sky: var(--sg-accent);
+  width: 1280px;
+  height: 720px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--sg-ground);
+  background-image: var(--sg-pattern-image);
+  background-size: var(--sg-pattern-size);
+  color: var(--sg-text-primary);
+}
+
+/* Pastel wash canvas modifiers */
+.pp-wash {
+  background-image: none;
+}
+
+.pp-wash--blush {
+  background-color: var(--pp-wash-blush);
+  color: var(--sg-ink);
+}
+
+.pp-wash--lime {
+  background-color: var(--pp-wash-lime);
+  color: var(--sg-ink);
+}
+
+.pp-wash--ice {
+  background-color: var(--pp-wash-ice);
+  color: var(--sg-ink);
+}
+
+.pp-wash--lavender {
+  background-color: var(--pp-wash-lavender);
+  color: var(--sg-ink);
+}
+
+.pp-wash--peach {
+  background-color: var(--pp-wash-peach);
+  color: var(--sg-ink);
+}
+
+.pp-wash--sky {
+  background-color: var(--pp-wash-sky);
+  color: var(--sg-on-accent);
+}
+
+.pp-wash--sky .pp-title,
+.pp-wash--sky .pp-header-sub,
+.pp-wash--sky .pp-kicker,
+.pp-wash--sky .pp-footer-cue {
+  color: var(--sg-on-accent);
+}
+
+.pp-wash--sky .pp-kicker {
+  border-bottom-color: var(--sg-on-accent);
+}
+
+/* Dark espresso interstitial / divider shell */
+.pp-slide--dark {
+  background-color: var(--sg-dark-ground);
+  background-image: none;
+  color: var(--sg-dark-text);
+  padding: 64px 72px 54px 72px;
+  justify-content: space-between;
+}
+
+.pp-slide--dark .pp-title {
+  color: var(--sg-dark-text);
+}
+
+.pp-slide--dark .pp-footer-cue {
+  color: var(--sg-dark-muted);
+}
+
+/* Slide padding shells */
+.pp-slide--content {
+  padding: 50px 64px 36px 64px;
+  gap: 26px;
+}
+
+.pp-slide--split {
+  padding: 0;
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.pp-slide--cover {
+  padding: 44px 64px;
+  align-items: center;
+  justify-content: center;
+}
+
+.pp-slide--quote {
+  padding: 48px 64px;
+  align-items: center;
+  justify-content: center;
+}
+
+.pp-slide--divider {
+  padding: 72px 76px;
+  justify-content: center;
+  gap: 24px;
+}
+
+/* Header chrome: underlined uppercase kicker + display title */
+.pp-header {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.pp-header--split {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 36px;
+}
+
+.pp-kicker {
+  display: inline-block;
+  align-self: flex-start;
+  margin: 0;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--sg-ink);
+  font-family: var(--sg-font-heading);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sg-ink);
+}
+
+.pp-title {
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 56px;
+  font-weight: 400;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--sg-ink);
+}
+
+.pp-title--cover {
+  font-size: 72px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-align: center;
+  color: var(--sg-ink);
+}
+
+.pp-title--statement {
+  font-size: 62px;
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  max-width: 980px;
+}
+
+.pp-header-sub {
+  margin: 6px 0 0 0;
+  max-width: 390px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.38;
+  text-align: right;
+  color: var(--sg-ink);
+  flex-shrink: 0;
+}
+
+.pp-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pp-footer-cue {
+  margin: 0;
+  flex-shrink: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sg-text-muted);
+}
+
+/* Framed editorial visual tiles */
+.pp-media-frame {
+  border: var(--sg-border-w) solid var(--sg-ink);
+  background-color: var(--sg-ground);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pp-media-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pp-media-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Layout 1: collage_cover */
+.pp-cover-tile {
+  position: absolute;
+  z-index: 1;
+}
+
+.pp-cover-tile--tl {
+  top: 40px;
+  left: 42px;
+  width: 226px;
+  height: 148px;
+}
+
+.pp-cover-tile--tr {
+  top: 84px;
+  right: 48px;
+  width: 210px;
+  height: 248px;
+}
+
+.pp-cover-tile--bl {
+  bottom: 58px;
+  left: 96px;
+  width: 174px;
+  height: 212px;
+}
+
+.pp-cover-tile--br {
+  bottom: 34px;
+  right: 54px;
+  width: 246px;
+  height: 158px;
+}
+
+.pp-cover-center {
+  position: relative;
+  z-index: 2;
+  width: 640px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  text-align: center;
+}
+
+.pp-cover-brand {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.pp-cover-brand-name {
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--sg-ink);
+}
+
+.pp-cover-subtitle {
+  margin: 0;
+  max-width: 480px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.38;
+  color: var(--sg-ink);
+}
+
+.pp-cover-author {
+  margin: 6px 0 0 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--sg-text-muted);
+}
+
+/* Layout 2: pill_cloud_agenda */
+.pp-pill-cloud {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+.pp-pill-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.pp-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 40px;
+  background-color: var(--sg-ground);
+  border: 4px solid var(--pp-wash-lime);
+  border-radius: var(--sg-radius-pill);
+  font-family: var(--sg-font-heading);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--sg-ink);
+  white-space: nowrap;
+}
+
+.pp-pill--lime { border-color: var(--pp-wash-lime); }
+.pp-pill--lavender { border-color: var(--pp-wash-lavender); }
+.pp-pill--ice { border-color: var(--pp-wash-ice); }
+.pp-pill--peach { border-color: var(--pp-wash-peach); }
+.pp-pill--blush { border-color: var(--pp-wash-blush); }
+.pp-pill--sky { border-color: var(--pp-wash-sky); }
+
+.pp-pill--contact {
+  align-self: flex-start;
+  padding: 12px 30px;
+  font-size: 23px;
+  font-weight: 400;
+  border-width: 3.5px;
+  border-color: var(--pp-wash-lavender);
+}
+
+.pp-pill--tag {
+  align-self: flex-start;
+  padding: 10px 24px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-width: 3px;
+}
+
+.pp-pill--dark-tag {
+  align-self: flex-start;
+  padding: 10px 24px;
+  background-color: var(--sg-dark-surface);
+  border: 3px solid var(--sg-accent-on-dark);
+  border-radius: var(--sg-radius-pill);
+  font-family: var(--sg-font-heading);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sg-accent-on-dark);
+}
+
+/* Layout 3 & 11: split_pastel_media / split_pastel_closing */
+.pp-split-copy {
+  flex: 1.08;
+  min-width: 0;
+  padding: 58px 56px 40px 64px;
+  background-color: var(--sg-ground);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.pp-split-copy-main {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.pp-split-media {
+  flex: 0.92;
+  min-width: 0;
+  padding: 58px 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pp-split-media .pp-media-frame {
+  width: 100%;
+  height: 100%;
+}
+
+.pp-lead-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pp-lead {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.44;
+  color: var(--sg-ink);
+}
+
+.pp-lead--regular {
+  font-weight: 400;
+}
+
+.pp-lead--dark {
+  color: var(--sg-dark-muted);
+  font-weight: 400;
+  max-width: 820px;
+}
+
+.pp-contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 8px;
+}
+
+.pp-contact-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pp-contact-label {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--sg-ink);
+}
+
+/* Layout 4: snapshot_meters_chart */
+.pp-frame-box {
+  background-color: var(--sg-ground);
+  border: var(--sg-border-w) solid var(--sg-ink);
+  border-radius: var(--sg-radius-card);
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pp-meters-grid {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 20px 30px 24px 30px;
+}
+
+.pp-meter-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.pp-meter-label {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--sg-ink);
+}
+
+.pp-meter-val {
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--sg-ink);
+}
+
+.pp-meter {
+  width: 100%;
+  height: 28px;
+  background-color: var(--sg-ink);
+  border-radius: var(--sg-radius-pill);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  overflow: hidden;
+}
+
+.pp-meter-fill {
+  height: 28px;
+  border-radius: var(--sg-radius-pill);
+}
+
+.pp-meter-fill--lime { background-color: var(--pp-wash-lime); }
+.pp-meter-fill--ice { background-color: var(--pp-wash-ice); }
+.pp-meter-fill--lavender { background-color: var(--pp-wash-lavender); }
+
+.pp-stars {
+  display: block;
+  width: 184px;
+  height: 30px;
+}
+
+.pp-snapshot-bottom {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 44px;
+}
+
+.pp-snapshot-note {
+  width: 340px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pp-note-heading {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--sg-ink);
+}
+
+.pp-note-body {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.42;
+  color: var(--sg-ink);
+}
+
+.pp-bar-chart {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pp-bar-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+
+.pp-bar-label {
+  width: 210px;
+  flex-shrink: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: right;
+  color: var(--sg-ink);
+}
+
+.pp-bar-track {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.pp-bar-fill {
+  height: 34px;
+  background-color: var(--pp-wash-sky);
+  border-radius: 0;
+}
+
+.pp-bar-val {
+  margin: 0;
+  font-family: var(--sg-font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--sg-text-muted);
+}
+
+.pp-bar-axis {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  padding-left: 226px;
+  padding-top: 4px;
+  border-top: 1px solid var(--sg-border-subtle);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sg-text-muted);
+}
+
+/* Layout 5: three_pastel_cards */
+.pp-pastel-grid {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  gap: 36px;
+  align-items: center;
+  padding: 12px 0 8px 0;
+}
+
+.pp-pastel-card {
+  flex: 1;
+  min-width: 0;
+  min-height: 340px;
+  border-radius: var(--sg-radius-badge);
+  padding: 36px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 18px;
+  color: var(--sg-ink);
+}
+
+.pp-pastel-card--blush { background-color: var(--pp-wash-blush); }
+.pp-pastel-card--lime { background-color: var(--pp-wash-lime); }
+.pp-pastel-card--peach { background-color: var(--pp-wash-peach); }
+.pp-pastel-card--ice { background-color: var(--pp-wash-ice); }
+.pp-pastel-card--lavender { background-color: var(--pp-wash-lavender); }
+
+.pp-card-index {
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--sg-ink);
+}
+
+.pp-card-title {
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.22;
+  color: var(--sg-ink);
+}
+
+.pp-card-body {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.46;
+  color: var(--sg-ink);
+}
+
+/* Layout 6: color_block_split_box */
+.pp-split-box {
+  flex: 1;
+  min-height: 0;
+  background-color: var(--sg-ground);
+  border: var(--sg-border-w) solid var(--sg-ink);
+  border-radius: var(--sg-radius-card);
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.pp-split-box-col {
+  flex: 1;
+  min-width: 0;
+  padding: 36px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+}
+
+.pp-split-box-col--left {
+  border-right: var(--sg-border-w) solid var(--sg-ink);
+}
+
+.pp-box-heading {
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.24;
+  color: var(--sg-ink);
+}
+
+.pp-bullet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pp-bullet-item {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.44;
+  color: var(--sg-ink);
+}
+
+/* Layout 7: pastel_timeline */
+.pp-timeline-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 32px;
+}
+
+.pp-timeline-track {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 0 162px;
+}
+
+.pp-timeline-node {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--sg-radius-pill);
+  background-color: var(--sg-ink);
+  flex-shrink: 0;
+}
+
+.pp-timeline-line {
+  flex: 1;
+  height: 2px;
+  background-color: var(--sg-ink);
+}
+
+.pp-timeline-cards {
+  display: flex;
+  flex-direction: row;
+  gap: 40px;
+  align-items: stretch;
+}
+
+.pp-timeline-card {
+  flex: 1;
+  min-width: 0;
+  min-height: 210px;
+  justify-content: flex-start;
+  padding: 28px 30px;
+  gap: 16px;
+}
+
+/* Layout 8: pastel_data_table */
+.pp-table-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.pp-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  background-color: var(--sg-ground);
+  border: var(--sg-border-w) solid var(--sg-ink);
+}
+
+.pp-table th {
+  background-color: var(--sg-dark-ground);
+  color: var(--sg-dark-text);
+  font-family: var(--sg-font-heading);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+  padding: 18px 20px;
+  border: var(--sg-border-w) solid var(--sg-ink);
+}
+
+.pp-table td {
+  background-color: var(--sg-ground);
+  color: var(--sg-ink);
+  font-family: var(--sg-font-body);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.38;
+  text-align: left;
+  padding: 16px 20px;
+  border: var(--sg-border-w) solid var(--sg-ink);
+  vertical-align: middle;
+}
+
+.pp-table td.pp-td-strong {
+  font-weight: 700;
+}
+
+/* Layout 9: three_framed_boxes */
+.pp-framed-grid {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  gap: 32px;
+  align-items: center;
+  padding: 12px 0 8px 0;
+}
+
+.pp-framed-card {
+  flex: 1;
+  min-width: 0;
+  min-height: 310px;
+  padding: 36px 32px;
+  gap: 20px;
+  justify-content: flex-start;
+}
+
+.pp-framed-body {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.48;
+  color: var(--sg-ink);
+}
+
+/* Layout 10: pastel_quote_collage */
+.pp-quote-tile {
+  position: absolute;
+  z-index: 1;
+}
+
+.pp-quote-tile--tl {
+  top: 38px;
+  left: 48px;
+  width: 210px;
+  height: 136px;
+}
+
+.pp-quote-tile--tr {
+  top: 26px;
+  right: 260px;
+  width: 200px;
+  height: 152px;
+}
+
+.pp-quote-tile--bl {
+  bottom: 34px;
+  left: 140px;
+  width: 196px;
+  height: 176px;
+}
+
+.pp-quote-tile--br {
+  bottom: 42px;
+  right: 52px;
+  width: 244px;
+  height: 156px;
+}
+
+.pp-quote {
+  position: relative;
+  z-index: 2;
+  max-width: 780px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  text-align: center;
+}
+
+.pp-quote-text {
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 54px;
+  font-weight: 400;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  color: var(--sg-ink);
+}
+
+.pp-quote-attr {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--sg-ink);
+}
+
+/* Layout 12: section_divider */
+.pp-divider-rule {
+  width: 96px;
+  height: 4px;
+  background-color: var(--sg-ink);
+}
+
+.pp-slide--dark .pp-divider-rule {
+  background-color: var(--sg-accent-on-dark);
+}
+/* END GENERATED TEMPLATE CSS */
+
+/* Local bundled static TTF bindings for deterministic offline rendering across OSes */
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-weight: 400;
+  font-style: normal;
+  src: url("../assets/fonts/bevietnampro/BeVietnamPro-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-weight: 500;
+  font-style: normal;
+  src: url("../assets/fonts/bevietnampro/BeVietnamPro-Medium.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-weight: 600;
+  font-style: normal;
+  src: url("../assets/fonts/bevietnampro/BeVietnamPro-SemiBold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-weight: 700;
+  font-style: normal;
+  src: url("../assets/fonts/bevietnampro/BeVietnamPro-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-weight: 800;
+  font-style: normal;
+  src: url("../assets/fonts/bevietnampro/BeVietnamPro-ExtraBold.ttf") format("truetype");
+}
+  </style>
+</head>
+<body>
+  <!-- SLIDE 1: collage_cover (Warm Cream) -->
+  <section class="slide-container pp-slide--cover" data-slide-index="1">
+    <div class="pp-media-frame pp-cover-tile pp-cover-tile--tl"><svg data-rasterize="true" class="pp-media-svg" width="226" height="148" viewBox="0 0 226 148" xmlns="http://www.w3.org/2000/svg">
+  <rect width="226" height="148" fill="var(--pp-wash-ice)" />
+  <circle cx="174" cy="40" r="24" fill="var(--pp-wash-peach)" />
+  <rect x="40" y="64" width="84" height="58" rx="14" fill="var(--sg-ground)" stroke="var(--sg-ink)" stroke-width="3" />
+  <rect x="122" y="76" width="24" height="28" rx="10" fill="none" stroke="var(--sg-ink)" stroke-width="3" />
+  <rect x="30" y="122" width="112" height="10" rx="5" fill="var(--sg-ink)" />
+  <rect x="58" y="34" width="6" height="20" rx="3" fill="var(--sg-ink)" />
+  <rect x="78" y="26" width="6" height="28" rx="3" fill="var(--sg-ink)" />
+  <rect x="98" y="36" width="6" height="18" rx="3" fill="var(--sg-ink)" />
+</svg></div>
+    <div class="pp-media-frame pp-cover-tile pp-cover-tile--tr"><svg data-rasterize="true" class="pp-media-svg" width="210" height="248" viewBox="0 0 210 248" xmlns="http://www.w3.org/2000/svg">
+  <rect width="210" height="248" fill="var(--pp-wash-blush)" />
+  <rect x="24" y="26" width="162" height="196" rx="18" fill="var(--sg-ground)" stroke="var(--sg-ink)" stroke-width="3" />
+  <circle cx="105" cy="94" r="40" fill="var(--pp-wash-lime)" stroke="var(--sg-ink)" stroke-width="3" />
+  <circle cx="105" cy="94" r="16" fill="var(--sg-ink)" />
+  <rect x="52" y="152" width="106" height="18" rx="9" fill="var(--pp-wash-lavender)" stroke="var(--sg-ink)" stroke-width="2.5" />
+  <rect x="68" y="182" width="74" height="14" rx="7" fill="var(--pp-wash-sky)" />
+</svg></div>
+    <div class="pp-media-frame pp-cover-tile pp-cover-tile--bl"><svg data-rasterize="true" class="pp-media-svg" width="174" height="212" viewBox="0 0 174 212" xmlns="http://www.w3.org/2000/svg">
+  <rect width="174" height="212" fill="var(--pp-wash-lavender)" />
+  <rect x="36" y="138" width="102" height="52" rx="10" fill="var(--pp-wash-peach)" stroke="var(--sg-ink)" stroke-width="3" />
+  <line x1="87" y1="138" x2="87" y2="54" stroke="var(--sg-ink)" stroke-width="4" />
+  <circle cx="62" cy="84" r="24" fill="var(--pp-wash-lime)" stroke="var(--sg-ink)" stroke-width="3" />
+  <circle cx="112" cy="70" r="22" fill="var(--sg-ground)" stroke="var(--sg-ink)" stroke-width="3" />
+  <circle cx="87" cy="42" r="16" fill="var(--pp-wash-ice)" stroke="var(--sg-ink)" stroke-width="3" />
+</svg></div>
+    <div class="pp-media-frame pp-cover-tile pp-cover-tile--br"><svg data-rasterize="true" class="pp-media-svg" width="246" height="158" viewBox="0 0 246 158" xmlns="http://www.w3.org/2000/svg">
+  <rect width="246" height="158" fill="var(--pp-wash-peach)" />
+  <rect x="28" y="42" width="190" height="94" fill="var(--sg-ground)" stroke="var(--sg-ink)" stroke-width="3" />
+  <rect x="28" y="24" width="48" height="26" fill="var(--pp-wash-lime)" stroke="var(--sg-ink)" stroke-width="2.5" />
+  <rect x="76" y="24" width="48" height="26" fill="var(--pp-wash-blush)" stroke="var(--sg-ink)" stroke-width="2.5" />
+  <rect x="124" y="24" width="48" height="26" fill="var(--pp-wash-ice)" stroke="var(--sg-ink)" stroke-width="2.5" />
+  <rect x="172" y="24" width="46" height="26" fill="var(--pp-wash-lavender)" stroke="var(--sg-ink)" stroke-width="2.5" />
+  <rect x="46" y="70" width="64" height="46" fill="var(--pp-wash-ice)" stroke="var(--sg-ink)" stroke-width="2.5" />
+  <rect x="132" y="70" width="66" height="66" fill="var(--pp-wash-sky)" stroke="var(--sg-ink)" stroke-width="2.5" />
+  <circle cx="182" cy="106" r="5" fill="var(--sg-ink)" />
+</svg></div>
+
+    <div class="pp-cover-center">
+      <div class="pp-cover-brand">
+        <svg data-rasterize="true" width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="12" height="12" fill="var(--pp-wash-lime)" />
+          <rect x="16" y="0" width="12" height="12" fill="var(--pp-wash-lime)" />
+          <rect x="0" y="16" width="12" height="12" fill="var(--pp-wash-lime)" />
+          <rect x="16" y="16" width="12" height="12" fill="var(--pp-wash-lime)" />
+        </svg>
+        <p class="pp-cover-brand-name">Sunbeam Roasters</p>
+      </div>
+      <h1 class="pp-title pp-title--cover">Retail Growth Strategy</h1>
+      <p class="pp-cover-subtitle">Designed around daily regulars, built for repeatable growth</p>
+      <p class="pp-cover-author">Retail Strategy Team · 2027</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: pill_cloud_agenda (Warm Cream) -->
+  <section class="slide-container pp-slide--content" data-slide-index="2">
+    <div class="pp-header">
+      <p class="pp-kicker">Agenda</p>
+    </div>
+    <div class="pp-pill-cloud">
+      <div class="pp-pill-row">
+        <div class="pp-pill pp-pill--lime">Why growth matters now</div>
+      </div>
+      <div class="pp-pill-row">
+        <div class="pp-pill pp-pill--lavender">Storefront snapshot</div>
+        <div class="pp-pill pp-pill--ice">Growth objectives</div>
+      </div>
+      <div class="pp-pill-row">
+        <div class="pp-pill pp-pill--peach">Core strategies</div>
+        <div class="pp-pill pp-pill--blush">Timeline</div>
+      </div>
+      <div class="pp-pill-row">
+        <div class="pp-pill pp-pill--sky">Risks and mitigation</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: split_pastel_media (Split Cream + Lavender) -->
+  <section class="slide-container pp-slide--split" data-slide-index="3">
+    <div class="pp-split-copy">
+      <div class="pp-split-copy-main">
+        <p class="pp-kicker">Introduction</p>
+        <h2 class="pp-title">Why growth matters now</h2>
+        <div class="pp-lead-stack">
+          <p class="pp-lead">Neighborhood coffee habits are evolving, and so are daily guest expectations.</p>
+          <p class="pp-lead">This moment calls for clear focus on how Sunbeam Roasters grows with purpose.</p>
+        </div>
+      </div>
+      <p class="pp-footer-cue">Section 01 · Introduction</p>
+    </div>
+    <div class="pp-split-media pp-wash pp-wash--lavender">
+      <div class="pp-media-frame"><svg data-rasterize="true" class="pp-media-svg" width="474" height="604" viewBox="0 0 474 604" xmlns="http://www.w3.org/2000/svg">
+  <rect width="474" height="604" fill="var(--sg-ground)" />
+  <rect x="0" y="0" width="474" height="390" fill="var(--pp-wash-peach)" />
+  <rect x="34" y="34" width="180" height="240" rx="16" fill="var(--pp-wash-ice)" stroke="var(--sg-ink)" stroke-width="3" />
+  <circle cx="124" cy="128" r="46" fill="var(--sg-ground)" stroke="var(--sg-ink)" stroke-width="3" />
+  <rect x="242" y="54" width="196" height="196" rx="98" fill="var(--pp-wash-lime)" stroke="var(--sg-ink)" stroke-width="3" />
+  <circle cx="340" cy="152" r="44" fill="var(--sg-ground)" stroke="var(--sg-ink)" stroke-width="3" />
+  <rect x="0" y="390" width="474" height="4" fill="var(--sg-ink)" />
+  <rect x="44" y="316" width="386" height="154" rx="22" fill="var(--pp-wash-blush)" stroke="var(--sg-ink)" stroke-width="3" />
+  <rect x="86" y="358" width="110" height="72" rx="14" fill="var(--sg-ground)" stroke="var(--sg-ink)" stroke-width="3" />
+  <rect x="218" y="358" width="170" height="24" rx="12" fill="var(--pp-wash-sky)" stroke="var(--sg-ink)" stroke-width="2.5" />
+  <rect x="218" y="398" width="124" height="22" rx="11" fill="var(--pp-wash-lime)" stroke="var(--sg-ink)" stroke-width="2.5" />
+  <rect x="64" y="506" width="346" height="48" rx="24" fill="var(--pp-wash-lavender)" stroke="var(--sg-ink)" stroke-width="3" />
+  <circle cx="104" cy="530" r="10" fill="var(--sg-ink)" />
+  <circle cx="144" cy="530" r="10" fill="var(--sg-ink)" />
+  <circle cx="184" cy="530" r="10" fill="var(--sg-ink)" />
+</svg></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: snapshot_meters_chart (Warm Cream) -->
+  <section class="slide-container pp-slide--content" data-slide-index="4">
+    <div class="pp-header pp-header--split">
+      <h2 class="pp-title">Storefront snapshot</h2>
+      <p class="pp-header-sub">A quick view of daily cafe demand and conversion drivers</p>
+    </div>
+
+    <div class="pp-frame-box pp-meters-grid">
+      <div class="pp-meter-col">
+        <p class="pp-meter-label">Order speed</p>
+        <p class="pp-meter-val">84%</p>
+        <div class="pp-meter">
+          <div class="pp-meter-fill pp-meter-fill--lime" style="width: 84%;"></div>
+        </div>
+      </div>
+      <div class="pp-meter-col">
+        <p class="pp-meter-label">Guest satisfaction</p>
+        <p class="pp-meter-val">92%</p>
+        <div class="pp-meter">
+          <div class="pp-meter-fill pp-meter-fill--ice" style="width: 92%;"></div>
+        </div>
+      </div>
+      <div class="pp-meter-col">
+        <p class="pp-meter-label">Repeat intent</p>
+        <p class="pp-meter-val">76%</p>
+        <div class="pp-meter">
+          <div class="pp-meter-fill pp-meter-fill--lavender" style="width: 76%;"></div>
+        </div>
+      </div>
+      <div class="pp-meter-col">
+        <p class="pp-meter-label">Avg guest rating</p>
+        <p class="pp-meter-val">4 out of 5</p>
+        <svg data-rasterize="true" class="pp-stars" width="184" height="30" viewBox="0 0 184 30" xmlns="http://www.w3.org/2000/svg">
+  <polygon points="15,2 19,10 28,11 21,17 23,27 15,22 7,27 9,17 2,11 11,10" fill="var(--pp-wash-peach)" />
+  <polygon points="53,2 57,10 66,11 59,17 61,27 53,22 45,27 47,17 40,11 49,10" fill="var(--pp-wash-peach)" />
+  <polygon points="91,2 95,10 104,11 97,17 99,27 91,22 83,27 85,17 78,11 87,10" fill="var(--pp-wash-peach)" />
+  <polygon points="129,2 133,10 142,11 135,17 137,27 129,22 121,27 123,17 116,11 125,10" fill="var(--pp-wash-peach)" />
+  <polygon points="167,2 171,10 180,11 173,17 175,27 167,22 159,27 161,17 154,11 163,10" fill="var(--sg-ink)" />
+</svg>
+      </div>
+    </div>
+
+    <div class="pp-snapshot-bottom">
+      <div class="pp-snapshot-note">
+        <p class="pp-note-heading">Top Order Drivers</p>
+        <p class="pp-note-body">Curated morning bundles and bean subscriptions lift basket size most.</p>
+      </div>
+      <div class="pp-bar-chart">
+        <div class="pp-bar-row">
+          <p class="pp-bar-label">Subscription bags</p>
+          <div class="pp-bar-track">
+            <div class="pp-bar-fill" style="width: 86%;"></div>
+            <p class="pp-bar-val">28%</p>
+          </div>
+        </div>
+        <div class="pp-bar-row">
+          <p class="pp-bar-label">Morning bundles</p>
+          <div class="pp-bar-track">
+            <div class="pp-bar-fill" style="width: 74%;"></div>
+            <p class="pp-bar-val">24%</p>
+          </div>
+        </div>
+        <div class="pp-bar-row">
+          <p class="pp-bar-label">Seasonal pours</p>
+          <div class="pp-bar-track">
+            <div class="pp-bar-fill" style="width: 62%;"></div>
+            <p class="pp-bar-val">20%</p>
+          </div>
+        </div>
+        <div class="pp-bar-row">
+          <p class="pp-bar-label">Bakery pairings</p>
+          <div class="pp-bar-track">
+            <div class="pp-bar-fill" style="width: 50%;"></div>
+            <p class="pp-bar-val">16%</p>
+          </div>
+        </div>
+        <div class="pp-bar-row">
+          <p class="pp-bar-label">Mobile pre-order</p>
+          <div class="pp-bar-track">
+            <div class="pp-bar-fill" style="width: 38%;"></div>
+            <p class="pp-bar-val">12%</p>
+          </div>
+        </div>
+        <div class="pp-bar-axis">
+          <span>0%</span>
+          <span>10%</span>
+          <span>20%</span>
+          <span>30%</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: three_pastel_cards (Warm Cream) -->
+  <section class="slide-container pp-slide--content" data-slide-index="5">
+    <div class="pp-header">
+      <h2 class="pp-title">Growth objectives</h2>
+    </div>
+    <div class="pp-pastel-grid">
+      <div class="pp-pastel-card pp-pastel-card--blush">
+        <p class="pp-card-index">01</p>
+        <h3 class="pp-card-title">Loyal regulars</h3>
+        <p class="pp-card-body">We focus on commuters and neighborhood guests who value dependable craft and quick pickup.</p>
+      </div>
+      <div class="pp-pastel-card pp-pastel-card--lime">
+        <p class="pp-card-index">02</p>
+        <h3 class="pp-card-title">Stronger bundles</h3>
+        <p class="pp-card-body">We lift average order value by pairing whole-bean bags, morning espresso, and bakery add-ons.</p>
+      </div>
+      <div class="pp-pastel-card pp-pastel-card--peach">
+        <p class="pp-card-index">03</p>
+        <h3 class="pp-card-title">Repeat cadence</h3>
+        <p class="pp-card-body">We turn walk-in visitors into long-term regulars through simple punch-free loyalty perks.</p>
+      </div>
+    </div>
+    <p class="pp-footer-cue">Section 02 · Growth Objectives</p>
+  </section>
+
+  <!-- SLIDE 6: color_block_split_box (Full-Bleed Blush Pink) -->
+  <section class="slide-container pp-slide--content pp-wash pp-wash--blush" data-slide-index="6">
+    <div class="pp-header">
+      <p class="pp-kicker">Growth Strategy 1</p>
+      <h2 class="pp-title">Attract high-intent regulars</h2>
+    </div>
+    <div class="pp-split-box">
+      <div class="pp-split-box-col pp-split-box-col--left">
+        <h3 class="pp-box-heading">Where we focus</h3>
+        <div class="pp-bullet-list">
+          <p class="pp-bullet-item">• Weekday commuters passing within ten minutes of each storefront</p>
+          <p class="pp-bullet-item">• Neighborhood remote workers looking for consistent morning seating</p>
+          <p class="pp-bullet-item">• Local studio and office managers ordering weekly bean drops</p>
+        </div>
+      </div>
+      <div class="pp-split-box-col">
+        <h3 class="pp-box-heading">How we attract them</h3>
+        <div class="pp-bullet-list">
+          <p class="pp-bullet-item">• Neighborhood tasting mornings with clear seasonal roast notes</p>
+          <p class="pp-bullet-item">• Visible window menus highlighting speed and transparent pricing</p>
+          <p class="pp-bullet-item">• One-tap mobile pre-order shelves ready in under three minutes</p>
+        </div>
+      </div>
+    </div>
+    <p class="pp-footer-cue">Section 03 · Acquisition Focus</p>
+  </section>
+
+  <!-- SLIDE 7: dark_statement (Full-Bleed Deep Espresso) -->
+  <section class="slide-container pp-slide--dark" data-slide-index="7">
+    <div class="pp-pill--dark-tag">Strategic Shift</div>
+    <h2 class="pp-title pp-title--statement">Daily habits compound twice as fast as paid promos.</h2>
+    <p class="pp-lead pp-lead--dark">Every dependable morning visit builds our recurring subscription base without discount fatigue.</p>
+  </section>
+
+  <!-- SLIDE 8: color_block_split_box (Full-Bleed Olive Lime) -->
+  <section class="slide-container pp-slide--content pp-wash pp-wash--lime" data-slide-index="8">
+    <div class="pp-header">
+      <p class="pp-kicker">Growth Strategy 2</p>
+      <h2 class="pp-title">Package rituals for higher value</h2>
+    </div>
+    <div class="pp-split-box">
+      <div class="pp-split-box-col pp-split-box-col--left">
+        <h3 class="pp-box-heading">What we bundle</h3>
+        <div class="pp-bullet-list">
+          <p class="pp-bullet-item">• Single-origin whole-bean bags paired with a complimentary bar drink</p>
+          <p class="pp-bullet-item">• Weekday commuter sets combining batch brew and fresh pastry</p>
+          <p class="pp-bullet-item">• Optional monthly home-brewer refills with grind customization</p>
+        </div>
+      </div>
+      <div class="pp-split-box-col">
+        <h3 class="pp-box-heading">How we price</h3>
+        <div class="pp-bullet-list">
+          <p class="pp-bullet-item">• Three clear tiers tailored to solo drinkers and home offices</p>
+          <p class="pp-bullet-item">• All-in shelf prices with zero surprise add-on fees at checkout</p>
+          <p class="pp-bullet-item">• Limited seasonal harvest drops that reward active members first</p>
+        </div>
+      </div>
+    </div>
+    <p class="pp-footer-cue">Section 03 · Packaging & Pricing</p>
+  </section>
+
+  <!-- SLIDE 9: pastel_timeline (Full-Bleed Ice Cyan) -->
+  <section class="slide-container pp-slide--content pp-wash pp-wash--ice" data-slide-index="9">
+    <div class="pp-header">
+      <h2 class="pp-title">Rollout timeline</h2>
+    </div>
+    <div class="pp-timeline-wrap">
+      <div class="pp-timeline-track">
+        <div class="pp-timeline-node"></div>
+        <div class="pp-timeline-line"></div>
+        <div class="pp-timeline-node"></div>
+        <div class="pp-timeline-line"></div>
+        <div class="pp-timeline-node"></div>
+      </div>
+      <div class="pp-timeline-cards">
+        <div class="pp-frame-box pp-timeline-card">
+          <h3 class="pp-box-heading">Months 1–2</h3>
+          <p class="pp-framed-body">Menu bundle design, packaging print runs, and roastery supply alignment.</p>
+        </div>
+        <div class="pp-frame-box pp-timeline-card">
+          <h3 class="pp-box-heading">Months 3–6</h3>
+          <p class="pp-framed-body">Active neighborhood launch, tasting mornings, and checkout tuning.</p>
+        </div>
+        <div class="pp-frame-box pp-timeline-card">
+          <h3 class="pp-box-heading">Months 7–12</h3>
+          <p class="pp-framed-body">Scale top-performing morning bundles across all twelve cafe locations.</p>
+        </div>
+      </div>
+    </div>
+    <p class="pp-footer-cue">Section 04 · Execution Timeline</p>
+  </section>
+
+  <!-- SLIDE 10: pastel_data_table (Full-Bleed Sky Blue) -->
+  <section class="slide-container pp-slide--content pp-wash pp-wash--sky" data-slide-index="10">
+    <div class="pp-header pp-header--split">
+      <h2 class="pp-title">Risks and mitigation</h2>
+      <p class="pp-header-sub">Key operational risks and concrete steps supporting steady growth.</p>
+    </div>
+    <div class="pp-table-wrap">
+      <table class="pp-table">
+        <colgroup>
+          <col style="width: 24%;" />
+          <col style="width: 12%;" />
+          <col style="width: 34%;" />
+          <col style="width: 15%;" />
+          <col style="width: 15%;" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Risk</th>
+            <th>Level</th>
+            <th>Mitigation Strategy</th>
+            <th>Owner</th>
+            <th>Review</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="pp-td-strong">Seasonal foot-traffic dip</td>
+            <td>Medium</td>
+            <td>Offset slow afternoons with iced flight bundles and subscriber perks</td>
+            <td>Retail Lead</td>
+            <td>Monthly</td>
+          </tr>
+          <tr>
+            <td class="pp-td-strong">Green-bean supply delay</td>
+            <td>High</td>
+            <td>Maintain dual-origin safety stock with direct-trade farm partners</td>
+            <td>Roastery Ops</td>
+            <td>Weekly</td>
+          </tr>
+          <tr>
+            <td class="pp-td-strong">Price sensitivity</td>
+            <td>Low</td>
+            <td>Keep entry drip pricing steady while adding tiered pastry value</td>
+            <td>Brand Lead</td>
+            <td>Quarterly</td>
+          </tr>
+          <tr>
+            <td class="pp-td-strong">Morning rush queues</td>
+            <td>Medium</td>
+            <td>Route mobile pickup orders to a dedicated batch-and-pastry lane</td>
+            <td>Store Ops</td>
+            <td>Monthly</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="pp-footer-cue">Section 05 · Risk Register</p>
+  </section>
+
+  <!-- SLIDE 11: three_framed_boxes (Full-Bleed Soft Lavender) -->
+  <section class="slide-container pp-slide--content pp-wash pp-wash--lavender" data-slide-index="11">
+    <div class="pp-header">
+      <h2 class="pp-title">Key takeaways</h2>
+    </div>
+    <div class="pp-framed-grid">
+      <div class="pp-frame-box pp-framed-card">
+        <h3 class="pp-box-heading">Growth focus</h3>
+        <p class="pp-framed-body">Neighborhood coffee habits are evolving, and consistent craft wins repeat mornings.</p>
+      </div>
+      <div class="pp-frame-box pp-framed-card">
+        <h3 class="pp-box-heading">Clear strategy</h3>
+        <p class="pp-framed-body">We grow by attracting daily regulars, offering stronger bundles, and rewarding subscriptions.</p>
+      </div>
+      <div class="pp-frame-box pp-framed-card">
+        <h3 class="pp-box-heading">Risk ready</h3>
+        <p class="pp-framed-body">Every supply, pricing, and queue bottleneck has a clear owner and recurring review.</p>
+      </div>
+    </div>
+    <p class="pp-footer-cue">Section 06 · Summary</p>
+  </section>
+
+  <!-- SLIDE 12: pastel_quote_collage (Full-Bleed Warm Peach) -->
+  <section class="slide-container pp-slide--quote pp-wash pp-wash--peach" data-slide-index="12">
+    <div class="pp-media-frame pp-quote-tile pp-quote-tile--tl"><svg data-rasterize="true" class="pp-media-svg" width="210" height="136" viewBox="0 0 210 136" xmlns="http://www.w3.org/2000/svg">
+  <rect width="210" height="136" fill="var(--pp-wash-ice)" />
+  <rect x="24" y="24" width="162" height="88" rx="12" fill="var(--sg-ground)" stroke="var(--sg-ink)" stroke-width="2.5" />
+  <circle cx="66" cy="68" r="22" fill="var(--pp-wash-lime)" stroke="var(--sg-ink)" stroke-width="2.5" />
+  <rect x="104" y="52" width="62" height="12" rx="6" fill="var(--pp-wash-sky)" />
+  <rect x="104" y="72" width="46" height="12" rx="6" fill="var(--pp-wash-blush)" />
+</svg></div>
+    <div class="pp-media-frame pp-quote-tile pp-quote-tile--tr"><svg data-rasterize="true" class="pp-media-svg" width="200" height="152" viewBox="0 0 200 152" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="152" fill="var(--pp-wash-lavender)" />
+  <circle cx="100" cy="76" r="46" fill="var(--sg-ground)" stroke="var(--sg-ink)" stroke-width="3" />
+  <circle cx="100" cy="76" r="22" fill="var(--pp-wash-peach)" stroke="var(--sg-ink)" stroke-width="2.5" />
+</svg></div>
+    <div class="pp-media-frame pp-quote-tile pp-quote-tile--bl"><svg data-rasterize="true" class="pp-media-svg" width="196" height="176" viewBox="0 0 196 176" xmlns="http://www.w3.org/2000/svg">
+  <rect width="196" height="176" fill="var(--pp-wash-lime)" />
+  <rect x="30" y="28" width="136" height="120" rx="16" fill="var(--sg-ground)" stroke="var(--sg-ink)" stroke-width="3" />
+  <rect x="52" y="54" width="92" height="24" rx="12" fill="var(--pp-wash-blush)" stroke="var(--sg-ink)" stroke-width="2" />
+  <rect x="52" y="94" width="68" height="24" rx="12" fill="var(--pp-wash-ice)" stroke="var(--sg-ink)" stroke-width="2" />
+</svg></div>
+    <div class="pp-media-frame pp-quote-tile pp-quote-tile--br"><svg data-rasterize="true" class="pp-media-svg" width="244" height="156" viewBox="0 0 244 156" xmlns="http://www.w3.org/2000/svg">
+  <rect width="244" height="156" fill="var(--pp-wash-blush)" />
+  <rect x="24" y="24" width="196" height="108" rx="14" fill="var(--sg-ground)" stroke="var(--sg-ink)" stroke-width="3" />
+  <circle cx="76" cy="78" r="26" fill="var(--pp-wash-sky)" stroke="var(--sg-ink)" stroke-width="2.5" />
+  <circle cx="122" cy="78" r="26" fill="var(--pp-wash-lime)" stroke="var(--sg-ink)" stroke-width="2.5" />
+  <circle cx="168" cy="78" r="26" fill="var(--pp-wash-lavender)" stroke="var(--sg-ink)" stroke-width="2.5" />
+</svg></div>
+    <div class="pp-quote">
+      <p class="pp-quote-text">“Great hospitality starts with one unhurried cup every morning.”</p>
+      <p class="pp-quote-attr">Sunbeam Roastery Charter</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 13: split_pastel_closing (Split Olive Lime + Warm Cream) -->
+  <section class="slide-container pp-slide--split" data-slide-index="13">
+    <div class="pp-split-media pp-wash pp-wash--lime">
+      <div class="pp-media-frame"><svg data-rasterize="true" class="pp-media-svg" width="474" height="604" viewBox="0 0 474 604" xmlns="http://www.w3.org/2000/svg">
+  <rect width="474" height="604" fill="var(--pp-wash-blush)" />
+  <rect x="42" y="42" width="390" height="520" rx="22" fill="var(--sg-ground)" stroke="var(--sg-ink)" stroke-width="3" />
+  <circle cx="144" cy="176" r="56" fill="var(--pp-wash-peach)" stroke="var(--sg-ink)" stroke-width="3" />
+  <circle cx="326" cy="176" r="56" fill="var(--pp-wash-ice)" stroke="var(--sg-ink)" stroke-width="3" />
+  <circle cx="236" cy="286" r="70" fill="var(--pp-wash-lavender)" stroke="var(--sg-ink)" stroke-width="3" />
+  <circle cx="236" cy="286" r="24" fill="var(--sg-ground)" stroke="var(--sg-ink)" stroke-width="3" />
+  <rect x="88" y="394" width="298" height="36" rx="18" fill="var(--pp-wash-lime)" stroke="var(--sg-ink)" stroke-width="3" />
+  <rect x="122" y="454" width="230" height="36" rx="18" fill="var(--pp-wash-sky)" stroke="var(--sg-ink)" stroke-width="3" />
+  <circle cx="114" cy="96" r="10" fill="var(--pp-wash-lime)" stroke="var(--sg-ink)" stroke-width="2" />
+  <circle cx="364" cy="96" r="10" fill="var(--pp-wash-sky)" stroke="var(--sg-ink)" stroke-width="2" />
+  <circle cx="114" cy="524" r="10" fill="var(--pp-wash-peach)" stroke="var(--sg-ink)" stroke-width="2" />
+  <circle cx="364" cy="524" r="10" fill="var(--pp-wash-lavender)" stroke="var(--sg-ink)" stroke-width="2" />
+</svg></div>
+    </div>
+    <div class="pp-split-copy">
+      <div class="pp-split-copy-main">
+        <h2 class="pp-title">Contact us</h2>
+        <div class="pp-contact-list">
+          <div class="pp-contact-item">
+            <p class="pp-contact-label">Email</p>
+            <div class="pp-pill pp-pill--contact">hello@sunbeamroasters.example</div>
+          </div>
+          <div class="pp-contact-item">
+            <p class="pp-contact-label">Social Media</p>
+            <div class="pp-pill pp-pill--contact">@sunbeamroasters</div>
+          </div>
+          <div class="pp-contact-item">
+            <p class="pp-contact-label">Roastery Desk</p>
+            <div class="pp-pill pp-pill--contact">555-019-2840</div>
+          </div>
+        </div>
+      </div>
+      <p class="pp-footer-cue">Sunbeam Roasters · 2027 Growth Plan</p>
+    </div>
+  </section>
+</body>
+</html>

@@ -6,7 +6,7 @@ Read this document in **Stage 1** before writing `plan.json`.
 
 `slide-generator` separates **structural template** from **color palette** so you can change a deck's entire visual and layout grammar independently of its colors:
 
-- **Template (`design_system.template`):** Lives in `templates/<id>/` (`template.json`, `style.css`, `GUIDE.md`). Controls canvas pattern (`solid`, `dot_grid`, `ruled_grid`), card style (`flat_hairline`, `hard_offset`, `borderless_rule`, `tonal_block`), border/radius/shadow geometry, header/footer chrome, which slide roles use `dark_ground`, density caps, and the available `layout_type` catalog.
+- **Template (`design_system.template`):** Lives in `templates/<id>/` (`template.json`, `style.css`, `GUIDE.md`). Controls canvas pattern (`solid`, `dot_grid`, `ruled_grid`), card style (`flat_hairline`, `hard_offset`, `borderless_rule`, `tonal_block`, `pastel_panel`), border/radius/shadow geometry, header/footer chrome, which slide roles use `dark_ground`, density caps, and the available `layout_type` catalog.
 - **Palette (`design_system.palette_preset` + `design_system.palette`):** Controls semantic colors only. Any 7-role palette can drive any template; omitted extended roles are derived automatically via sRGB mixing when `scripts/templates.ts css` runs.
 
 ### Shipped Templates
@@ -17,6 +17,7 @@ Read this document in **Stage 1** before writing `plan.json`.
 | `field-notes` | User research readouts, interview guides, discovery playbooks, editorial workshops | Card-free warm paper, open-bottom hairline rules, `0px` corners, inline `<mark>` highlighter, `-3deg` tilted tape labels, full-bleed B&W photos, bare titles, zero footer | `interstitial` | 13 | `templates/field-notes/GUIDE.md` |
 | `mission-brief` | Go-to-market plans, product launches, operational rollouts, readiness reviews | Photo-free flat borderless `0px` tonal blocks, full-width dark top rail, hairline metadata footer, rectangular signal bars, radial-gauge SVGs, borderless zebra tables | `cover`, `closing` (+ optional dark divider) | 13 | `templates/mission-brief/GUIDE.md` |
 | `neo-tactile` | Technical seminars, workshops, architecture & research decks | `24px` dot-grid canvas, `2.5px` ink borders, `6px` hard offset shadows, alternating fill/shadow rhythm, pill eyebrows, segmented progress strip, takeaway banners, question-led titles | `cover`, `divider`, `interstitial`, `closing` (+ `dark_takeaways_grid`) | 27 | `templates/neo-tactile/GUIDE.md` |
+| `pastel-pop` | Sales growth strategies, retail & brand playbooks, team kickoffs | Warm cream canvas + rotating full-bleed pastel washes, sharp `1.5px`-framed cream boxes, borderless rounded pastel cards, thick `4px` pastel-ringed capsule pills, underlined uppercase kickers, pill progress meters | `interstitial` (+ optional dark divider) | 13 | `templates/pastel-pop/GUIDE.md` |
 
 Inspect all installed templates (including custom ones added under `templates/`) with:
 
@@ -40,7 +41,7 @@ Every deck specifies **7 core roles** in `design_system.palette` whenever `desig
 
 Templates such as `neo-tactile` also accept optional extended roles (`ink`, `dark_surface`, `dark_text`, `dark_muted`, `tint_primary`, `tint_accent`, `tint_accent_strong`, `grid_dot`, `border_subtle`, `semantic_ok`, `semantic_ok_bg`, `semantic_warn`, `semantic_warn_bg`, `semantic_danger`, `semantic_danger_bg`). When omitted, `resolvePalette()` derives them deterministically from the 7 core roles, along with WCAG 2.1 contrast tokens `--sg-on-accent` (highest-contrast `ink` vs. `dark_text` on `accent`), `--sg-accent-on-dark` (`accent`, `primary`, or `dark_text` meeting `>= 4.5:1` on `dark_ground`), and `--sg-accent-on-light` (`accent` or `primary` visible on `ground` at `>= 2.0:1` and distinct from `ink` at `>= 1.5:1`, falling back to visible `accent`/`primary` or `ink` rather than `dark_text`).
 
-### 8 Curated Palette Presets (Cross-Template)
+### 9 Curated Palette Presets (Cross-Template)
 
 Any preset ID can be used on **any** template via `design_system.palette_preset` or `--palette <id>`. All presets follow the 7-role core contract above; `Cartesian`, `Broadside`, and `Swiss Modern` are adapted from [zarazhangrui/frontend-slides](https://github.com/zarazhangrui/frontend-slides) & `beautiful-html-templates` (MIT License) for high-contrast, natively editable presentations.
 
@@ -77,6 +78,12 @@ Any preset ID can be used on **any** template via `design_system.palette_preset`
 |---|---|---|---|---|---|---|---|---|---|
 | **Indigo & Vivid Orange** | `indigo-orange` | `#FAF9FC` | `#FFFFFF` | `#1B144B` | `#383070` | `#EE7621` | `#1B144B` | `#554F73` | Engineering seminars, architecture deep dives, workshops |
 
+#### Pastel Color-Blocked Playbook (`pastel-pop`)
+
+| Preset | `id` | `ground` | `surface` | `dark_ground` | `primary` | `accent` | `text_primary` | `text_muted` | Best For |
+|---|---|---|---|---|---|---|---|---|---|
+| **Warm Cream & Pastel Pop** | `pastel-confetti` | `#FFFAF1` | `#FFFFFF` | `#3C201F` | `#266DA8` | `#75BBEE` | `#3C201F` | `#6B4E4B` | Growth strategies, brand/retail playbooks, team kickoffs (maps blush `#F5C7E2`, lime `#C7D157`, ice `#C6EFFD`, lavender `#ECBEFC`, peach `#FFB07A`, and sky `#75BBEE` onto existing semantic wash tokens) |
+
 ## 3. Curated Google Fonts (English & Multilingual Support)
 
 Select from the verified Google Fonts below (maximum **2 primary font families** per deck, optionally paired with `JetBrains Mono` for metrics or code):
@@ -110,3 +117,4 @@ Layouts are owned by each template rather than shared globally. Read `templates/
 - `field-notes` keeps content slides to 20–42 words, 2–7-word bare editorial headlines, 40%+ whitespace, zero bullet dots, and strictly forbids consecutive identical `layout_type`.
 - `mission-brief` keeps content slides to up to 55 words, 9-word operational action titles, 35%+ whitespace, zero bullet dots or status pills, and strictly forbids consecutive identical `layout_type`.
 - `neo-tactile` favors question-led titles (5–12 words), phrase-level bullets (2–6 words), bottom takeaway banners, and allows consecutive identical `layout_type` **only** for progressive-reveal diagrams sharing `reveal_group`.
+- `pastel-pop` pairs concise editorial headlines (<= 8 words), up to 55 content words, 35%+ whitespace, rotating full-bleed pastel washes (never repeating the same wash back-to-back), and strictly forbids consecutive identical `layout_type`.

@@ -14,10 +14,11 @@ Each directory under `templates/<id>/` defines a complete, self-contained **stru
 | `field-notes` | Card-free `borderless_rule` (open-bottom hairlines), `0px` corners, tilted `-3deg` tape tags, `<mark>` highlights, B&W full-bleed photos | Solid | Bare title, no footer, optional bottom-left closing credit | `interstitial` | Editorial headlines | 13 | `acid-lime` |
 | `mission-brief` | Flat borderless `0px` `tonal_block` panels (dark anchors & pale tints), no shadows, rectangular signal bars, radial-gauge SVGs | Solid | Full-width `14px` dark top rail (`editorial_bar`), hairline metadata counter footer (`minimal_counter`) | `cover`, `closing` (+ optional dark divider) | Action statements | 13 | `midnight-signal` |
 | `neo-tactile` | `2.5px` ink border, `6px` hard offset shadows, alternating fill/shadow rhythm | `24px` dot grid | Pill eyebrow, brand slot, segmented progress pills, bottom takeaway banner | `cover`, `divider`, `interstitial`, `closing` (+ optional `dark_takeaways_grid`) | Question-led | 27 | `indigo-orange` |
+| `pastel-pop` | Dual `pastel_panel`: rotating full-bleed pastel washes, sharp `1.5px`-framed cream boxes, borderless `16px`-rounded pastel cards, thick `4px` ringed pills | Solid | Underlined uppercase kicker (`underlined_kicker`), optional split subtitle, no footer | `interstitial` (+ optional dark divider) | Editorial headlines | 13 | `pastel-confetti` |
 
 ## Swapping Layout Style vs. Color Palette
 
-- **Change layout style, keep colors:** Set `design_system.template` to `"clean-minimal"`, `"field-notes"`, `"mission-brief"`, or `"neo-tactile"` in `plan.json` while keeping your 7-role `palette` (extended and WCAG contrast roles are derived automatically).
+- **Change layout style, keep colors:** Set `design_system.template` to `"clean-minimal"`, `"field-notes"`, `"mission-brief"`, `"neo-tactile"`, or `"pastel-pop"` in `plan.json` while keeping your 7-role `palette` (extended and WCAG contrast roles are derived automatically).
 - **Change colors, keep layout style:** Set `design_system.palette_preset` (any preset from the active template or a sibling template) or edit `design_system.palette`.
 - **Inspect or generate CSS via CLI:**
 
@@ -28,6 +29,7 @@ npx tsx scripts/templates.ts css --plan ./workspace/<slug>/plan.json
 npx tsx scripts/templates.ts css --template neo-tactile --palette strategic-indigo
 npx tsx scripts/templates.ts css --template field-notes --palette broadside
 npx tsx scripts/templates.ts css --template mission-brief --palette strategic-indigo
+npx tsx scripts/templates.ts css --template pastel-pop --palette strategic-indigo
 npx tsx scripts/templates.ts validate --plan ./workspace/<slug>/plan.json
 ```
 

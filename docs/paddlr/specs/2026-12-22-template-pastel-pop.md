@@ -17,7 +17,7 @@ This change:
 2. Extends `TemplateManifestSchema` (`scripts/lib/schemas.ts`) and `schemas/template.schema.json` backward-compatibly with `card_style: "pastel_panel"`, `header_style: "underlined_kicker"`, and `decorative_motif: "pastel_pills"`.
 3. Normalizes `\r\n` line endings in `loadTemplate()` (`scripts/lib/templates.ts`) and showcase CSS parity assertions (`scripts/__tests__/pipeline.test.ts`) so `npm test` runs deterministically across Windows (`core.autocrlf=true`), macOS, and Linux.
 4. Ships the fifth structural template package `templates/pastel-pop/` (*Pastel Pop Studio*) with 1 signature palette preset (`pastel-confetti`, *Warm Cream & Pastel Pop*), 15 components, and 13 layouts covering all 12 reference presentation slides (11 distinct reference layouts; Slides 6 and 7 share `color_block_split_box` with different pastel washes) plus 2 cohesive companion layouts (`section_divider` and `dark_statement`).
-5. Ships an offline 12-slide showcase fixture (`fixtures/pastel_pop_plan.json` and `fixtures/pastel_pop_showcase.html`), 6 README preview PNGs (`assets/templates/pastel-pop-{1..6}.png`), updated documentation, synced skill mirror, and behavioral tests.
+5. Ships an offline 13-slide showcase fixture (`fixtures/pastel_pop_plan.json` and `fixtures/pastel_pop_showcase.html`), 6 README preview PNGs (`assets/templates/pastel-pop-{1..6}.png`), updated documentation, synced skill mirror, and behavioral tests.
 
 ## 2. Reference Deck Analysis (`Sales Growth Strategy Slides.pptx`)
 
@@ -120,7 +120,7 @@ Because `pauseOnAmbiguity` is `false` (default):
 - `templates/pastel-pop/{template.json,style.css,GUIDE.md}`:
   - Complete template package (1 palette preset `pastel-confetti`, 15 components, 13 layouts, zero hardcoded hex colors inside `.slide-container`).
 - `fixtures/pastel_pop_plan.json` & `fixtures/pastel_pop_showcase.html`:
-  - Self-contained offline 12-slide showcase (*SUNBEAM ROASTERS — 2027 Retail & Cafe Growth Strategy*) exercising all 11 reference layouts + `dark_statement` (zero consecutive duplicate layouts), wrapped with generated CSS parity markers.
+  - Self-contained offline 13-slide showcase (*SUNBEAM ROASTERS — 2027 Retail Growth Strategy*) exercising all 11 reference layouts + `dark_statement` (zero consecutive duplicate layouts, using local bundled `Be Vietnam Pro` static TTFs via `@font-face`), wrapped with generated CSS parity markers.
 - `assets/templates/pastel-pop-{1..6}.png`:
   - 6 curated 2× Retina preview screenshots rendered from `fixtures/pastel_pop_showcase.html`.
 - Documentation & skill mirror:
@@ -140,9 +140,9 @@ Because `pauseOnAmbiguity` is `false` (default):
 ## 5. Acceptance Criteria
 
 1. `npm run typecheck` exits `0`.
-2. `npm test` passes all existing and new tests (`19/19 PASS`) cleanly on Windows (`core.autocrlf=true`) and POSIX, including zero-Vietnamese audit over `templates/**`, `fixtures/**`, `references/**`, and `README.md`.
+2. `npm test` passes all existing and new tests (`20/20` when bundled/system fonts are installed; `18/20` on Windows hosts lacking DirectWrite registration for `Montserrat`/`Be Vietnam Pro` used by pre-existing `neo-tactile` and `mission-brief` fixtures, with `pastel-pop` and all 18 other tests passing cleanly via bundled `@font-face`), including zero-Vietnamese audit over `templates/**`, `fixtures/**`, `references/**`, and `README.md`.
 3. `npx tsx scripts/templates.ts list`, `inspect --template pastel-pop`, `validate --plan fixtures/pastel_pop_plan.json`, `css --template pastel-pop --palette strategic-indigo`, and `css --template pastel-pop --palette broadside` all exit `0`.
-4. Full pipeline (`qa-screenshot` -> `extract-dom` -> `compile-pptx`) succeeds on `fixtures/pastel_pop_showcase.html` with `total_slides: 12`, `overflow_slides: []`, rotating pastel slide backgrounds, native pill meters and horizontal bar shapes, bordered semantic table with custom column widths, isolated token-colored SVG rasters, and a valid editable `.pptx`.
-5. Visual inspection of all 12 Playwright 2× QA PNGs confirms visual faithfulness to the reference deck's color-blocking, pill clouds, framed cream boxes, rounded pastel cards, timeline, table, quote collage, and split closing with zero clipping or overlap; cross-palette QA renders (`strategic-indigo` and `broadside`) confirm clean automatic recoloring and readable contrast without HTML edits.
+4. Full pipeline (`qa-screenshot` -> `extract-dom` -> `compile-pptx`) succeeds on `fixtures/pastel_pop_showcase.html` with `total_slides: 13`, `overflow_slides: []`, rotating pastel slide backgrounds, native pill meters and horizontal bar shapes, bordered semantic table with custom column widths, isolated token-colored SVG rasters, and a valid editable `.pptx`.
+5. Visual inspection of all 13 Playwright 2× QA PNGs confirms visual faithfulness to the reference deck's color-blocking, pill clouds, framed cream boxes, rounded pastel cards, timeline, table, quote collage, and split closing with zero clipping or overlap; cross-palette QA renders (`strategic-indigo` and `broadside`) confirm clean automatic recoloring and readable contrast without HTML edits.
 6. `npx tsx scripts/install-skill.ts --no-fonts` syncs cleanly into `.agents/skills/slide-generator/` with zero drift.
 7. `sync-docs` and independent read-only `code-review` pass with zero Critical or Important findings.

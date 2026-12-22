@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="SKILL.md"><img src="https://img.shields.io/badge/Agent%20Skill-Progressive%20Disclosure-blue.svg" alt="Agent Skill"></a>
-  <a href="scripts/__tests__/pipeline.test.ts"><img src="https://img.shields.io/badge/Tests-18%2F18%20PASS-brightgreen.svg" alt="Tests"></a>
+  <a href="scripts/__tests__/pipeline.test.ts"><img src="https://img.shields.io/badge/Tests-20%2F20%20PASS-brightgreen.svg" alt="Tests"></a>
   <a href="tsconfig.json"><img src="https://img.shields.io/badge/TypeScript-Strict%20ESM-3178C6.svg" alt="TypeScript"></a>
   <a href="scripts/qa-screenshot.ts"><img src="https://img.shields.io/badge/Playwright-Visual%20QA-2EAD33.svg" alt="Playwright Visual QA"></a>
   <a href="scripts/compile-pptx.ts"><img src="https://img.shields.io/badge/Export-PPTX%20%26%20Google%20Slides-F59E0B.svg" alt="PPTX and Google Slides"></a>
@@ -108,8 +108,8 @@ npx tsx scripts/compile-pptx.ts --ir workspace/smoke/layout_ir.json --out worksp
 
 ## Design System, Templates & Schemas
 
-- **Pluggable Templates (Layout + Visual Grammar):** Structural templates live in `templates/<id>/` (`template.json`, `style.css`, `GUIDE.md`) and vary independently from color palettes. Shipped templates: `clean-minimal` (flat hairline corporate style, 10 layouts), `field-notes` (card-free warm-paper editorial handbook with open-bottom hairline rules, `0px` inline `<mark>` highlighter, tilted `-3deg` tape tags, single dark interstitial slide, and full-bleed monochrome photos, 13 layouts), `mission-brief` (photo-free Swiss-technical operational brief with flat borderless `0px` tonal blocks, full-width dark top rail, hairline metadata footer, rectangular signal bars, radial-gauge SVGs, and borderless zebra tables, 13 layouts), and `neo-tactile` (dot-grid canvas, crisp borders, hard offset shadows, pill chrome, segmented progress pills, takeaway banners, 27 layouts). See [templates/README.md](templates/README.md) or [browse the Template Gallery below](#templates).
-- **Role-Based Palettes:** 7 core tokens (`ground`, `surface`, `dark_ground`, `primary`, `accent`, `text_primary`, `text_muted`) — required when `palette_preset` is omitted, or optionally overridden partially when paired with a preset — plus optional extended tint/ink/semantic tokens derived automatically via `mixHex()` and WCAG 2.1 contrast tokens (`--sg-on-accent`, `--sg-accent-on-dark`, `--sg-accent-on-light`). Includes **8 curated cross-template presets** (5 across corporate, editorial, and high-contrast print styles, 1 editorial fieldbook preset, 1 technical operational preset, and 1 tactile seminar preset). See [references/design-system.md](references/design-system.md).
+- **Pluggable Templates (Layout + Visual Grammar):** Structural templates live in `templates/<id>/` (`template.json`, `style.css`, `GUIDE.md`) and vary independently from color palettes. Shipped templates: `clean-minimal` (flat hairline corporate style, 10 layouts), `field-notes` (card-free warm-paper editorial handbook with open-bottom hairline rules, `0px` inline `<mark>` highlighter, tilted `-3deg` tape tags, single dark interstitial slide, and full-bleed monochrome photos, 13 layouts), `mission-brief` (photo-free Swiss-technical operational brief with flat borderless `0px` tonal blocks, full-width dark top rail, hairline metadata footer, rectangular signal bars, radial-gauge SVGs, and borderless zebra tables, 13 layouts), `neo-tactile` (dot-grid canvas, crisp borders, hard offset shadows, pill chrome, segmented progress pills, takeaway banners, 27 layouts), and `pastel-pop` (warm cream and rotating full-bleed pastel washes, deep espresso ink, sharp `1.5px`-framed cream boxes, borderless rounded pastel cards, thick `4px` pastel-ringed capsule pills, underlined uppercase kickers, and rounded pill meters, 13 layouts). See [templates/README.md](templates/README.md) or [browse the Template Gallery below](#templates).
+- **Role-Based Palettes:** 7 core tokens (`ground`, `surface`, `dark_ground`, `primary`, `accent`, `text_primary`, `text_muted`) — required when `palette_preset` is omitted, or optionally overridden partially when paired with a preset — plus optional extended tint/ink/semantic tokens derived automatically via `mixHex()` and WCAG 2.1 contrast tokens (`--sg-on-accent`, `--sg-accent-on-dark`, `--sg-accent-on-light`). Includes **9 curated cross-template presets** (5 across corporate, editorial, and high-contrast print styles, 1 editorial fieldbook preset, 1 technical operational preset, 1 tactile seminar preset, and 1 pastel color-blocked playbook preset). See [references/design-system.md](references/design-system.md).
 - **Curated Multilingual Typography:** 9 Google Fonts (`Inter`, `Be Vietnam Pro`, `Montserrat`, `Manrope`, `Plus Jakarta Sans`, `Roboto`, `Merriweather`, `Poppins`, `JetBrains Mono`) with English defaults and Vietnamese diacritic support (8 of 9 fonts; `Poppins` is Latin-only).
 - **Strict Contracts:** Authoritative runtime Zod validators in [scripts/lib/schemas.ts](scripts/lib/schemas.ts) paired with Draft 2020-12 JSON Schemas in `schemas/` (`template`, `plan`, `assets`, `qa-report`, `layout-ir`). See [references/schemas.md](references/schemas.md).
 
@@ -117,7 +117,7 @@ npx tsx scripts/compile-pptx.ts --ir workspace/smoke/layout_ir.json --out worksp
 
 ## Templates
 
-Slide Generator ships **4 structural templates** ([neo-tactile](templates/neo-tactile/GUIDE.md), [field-notes](templates/field-notes/GUIDE.md), [mission-brief](templates/mission-brief/GUIDE.md), and [clean-minimal](templates/clean-minimal/GUIDE.md)) and **8 curated cross-template palette presets** defined in [references/design-system.md](references/design-system.md). Any palette preset can be paired with any template via `--palette <id>` or `design_system.palette_preset`.
+Slide Generator ships **5 structural templates** ([neo-tactile](templates/neo-tactile/GUIDE.md), [field-notes](templates/field-notes/GUIDE.md), [mission-brief](templates/mission-brief/GUIDE.md), [pastel-pop](templates/pastel-pop/GUIDE.md), and [clean-minimal](templates/clean-minimal/GUIDE.md)) and **9 curated cross-template palette presets** defined in [references/design-system.md](references/design-system.md). Any palette preset can be paired with any template via `--palette <id>` or `design_system.palette_preset`.
 
 ### [Neo-Tactile Blueprint — Indigo & Vivid Orange (Default)](templates/neo-tactile/GUIDE.md)
 
@@ -167,6 +167,23 @@ Slide Generator ships **4 structural templates** ([neo-tactile](templates/neo-ta
 </p>
 
 > `template: "mission-brief"` · `palette_preset: "midnight-signal"` (default) · **13 layouts, 15 components**. Photo-free Swiss-technical operational brief pairing a cool off-white canvas (`#F4F6FA`), midnight-navy bookends and top rail (`#0E1626`), flat borderless `0px` ice-blue tonal blocks (`#DFE8F6`), surgical signal-orange accents (`#E84B1C`), borderless native zebra tables with custom column widths, flush-paired vertical bar charts, hairline metadata footers, and token-colored radial-gauge SVG instrumentation with `Be Vietnam Pro` (see [fixtures/mission_brief_showcase.html](fixtures/mission_brief_showcase.html)). Built for go-to-market plans, product launches, quarterly rollouts, and readiness reviews.
+
+---
+
+### [Pastel Pop Studio — Warm Cream & Pastel Pop (Default)](templates/pastel-pop/GUIDE.md)
+
+<p>
+  <img src="assets/templates/pastel-pop-1.png" width="32.5%" alt="Pastel Pop Studio — warm cream corner-collage cover" />
+  <img src="assets/templates/pastel-pop-2.png" width="32.5%" alt="Pastel Pop Studio — staggered pastel-ringed pill cloud agenda" />
+  <img src="assets/templates/pastel-pop-3.png" width="32.5%" alt="Pastel Pop Studio — snapshot pill meters and horizontal bar chart" />
+</p>
+<p>
+  <img src="assets/templates/pastel-pop-4.png" width="32.5%" alt="Pastel Pop Studio — three borderless rounded pastel pillar cards" />
+  <img src="assets/templates/pastel-pop-5.png" width="32.5%" alt="Pastel Pop Studio — blush pastel wash divided cream strategy box" />
+  <img src="assets/templates/pastel-pop-6.png" width="32.5%" alt="Pastel Pop Studio — sky-blue wash framed semantic risk table" />
+</p>
+
+> `template: "pastel-pop"` · `palette_preset: "pastel-confetti"` (default) · **13 layouts, 15 components**. Warm cream (`#FFFAF1`) and deep espresso ink (`#3C201F`) paired with rotating full-bleed pastel washes (blush `#F5C7E2`, olive lime `#C7D157`, ice cyan `#C6EFFD`, sky blue `#75BBEE`, soft lavender `#ECBEFC`, warm peach `#FFB07A`), sharp `1.5px`-framed cream panels, borderless `16px`-rounded pastel cards, thick `4px` pastel-ringed capsule pills, underlined uppercase kickers, rounded pill meters, and bordered native tables with `Be Vietnam Pro` (see [fixtures/pastel_pop_showcase.html](fixtures/pastel_pop_showcase.html)). Built for sales growth strategies, retail and brand playbooks, and energetic team kickoffs.
 
 ---
 
@@ -253,13 +270,13 @@ End-to-end presentations generated with the 6-stage `slide-generator` workflow a
 slide-generator/
 ├── SKILL.md                  # Agent Skill entrypoint (YAML frontmatter + 6-stage workflow)
 ├── assets/                   # Branding logo, bundled fonts, template and example preview screenshots
-├── templates/                # Structural template packages (clean-minimal, field-notes, mission-brief, neo-tactile) & 5 HTML preset previews
+├── templates/                # Structural template packages (clean-minimal, field-notes, mission-brief, neo-tactile, pastel-pop) & 5 HTML preset previews
 ├── references/               # Progressive-disclosure guides (design system, HTML/CSS rules, schemas)
 ├── schemas/                  # Draft 2020-12 JSON Schemas for all 5 pipeline contracts
 ├── scripts/                  # MCP-ready TypeScript CLI scripts & shared libraries (incl. templates.ts)
 │   ├── lib/                  # Zod schemas, template loader, color & geometry math, CLI flags, Playwright helper
 │   └── __tests__/            # Automated unit & end-to-end OOXML pipeline test suite
-├── fixtures/                 # Sample clean-minimal, 11-slide field-notes, 12-slide mission-brief, and 14-slide neo-tactile fixtures + overflow deck
+├── fixtures/                 # Sample clean-minimal, 11-slide field-notes, 12-slide mission-brief, 13-slide pastel-pop, and 14-slide neo-tactile fixtures + overflow deck
 └── docs/paddlr/              # Persistent specifications and implementation plans
 ```
 

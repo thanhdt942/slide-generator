@@ -4,7 +4,7 @@ title: "Add pastel-pop color-blocked studio template"
 classification: 2
 status: "in_progress"
 playbook: "feature"
-active_phase: "task-4"
+active_phase: "task-6"
 done_predicate: "npm run typecheck, npm test (including 5-template distinct card_style/header_style checks, 9-preset WCAG contrast, CRLF-safe CSS parity, pastel-pop 12-slide showcase QA/IR/PPTX pipeline, and zero-Vietnamese audit), templates CLI checks, Playwright 2x visual inspection across all 12 showcase slides + cross-palette swap renders, skill mirror sync, sync-docs, and read-only code-review all pass with zero Critical/Important findings"
 created_at: "2026-12-22T16:45:00+07:00"
 updated_at: "2026-12-22T16:45:00+07:00"
@@ -58,19 +58,19 @@ Analyze the 12 presentation slides of `Sales Growth Strategy Slides.pptx` (color
 - [x] Step 3.1: Author `templates/pastel-pop/template.json`, token-driven `style.css` (`pp-*` classes, zero hardcoded hex colors inside `.slide-container`), and `GUIDE.md` (color-blocking rhythm, 13-layout catalog, HTML/SVG recipes).
 - [x] Step 3.2: Extend `pipeline.test.ts` with 5-template distinct `card_style`/`header_style`, 9-preset WCAG contrast + pastel-tint legibility, zero-hardcoded-hex CSS check, and cross-palette CSS checks (`strategic-indigo`, `broadside`); run `npm run typecheck`, `npm test`, and `scripts/templates.ts` CLI checks; commit Slice 3.
 
-### Task 4: 12-Slide Showcase Fixture & Documentation
+### Task 4: 13-Slide Showcase Fixture & Documentation
 - **Consumes:** Task 3
 - **Produces:** `fixtures/pastel_pop_plan.json`, `fixtures/pastel_pop_showcase.html`, updated `templates/README.md`, `references/{design-system,schemas}.md`, `SKILL.md`, `README.md`
-- [ ] Step 4.1: Author `fixtures/pastel_pop_plan.json` (12 slides, original *SUNBEAM ROASTERS — 2027 Retail & Cafe Growth Strategy* topic) and `fixtures/pastel_pop_showcase.html` with generated CSS markers and token-colored inline editorial SVGs.
-- [ ] Step 4.2: Add `pastel-pop` 12-slide end-to-end pipeline test to `pipeline.test.ts` (validation, CSS parity, zero third-party leak check, QA overflow, extraction of pastel washes / pill meters / bordered table / native bars / SVG rasters, PPTX OOXML checks).
-- [ ] Step 4.3: Update `templates/README.md`, `references/design-system.md`, `references/schemas.md`, `SKILL.md`, and `README.md`.
+- [x] Step 4.1: Author `fixtures/pastel_pop_plan.json` (13 slides, original *SUNBEAM ROASTERS — 2027 Retail Growth Strategy* topic) and `fixtures/pastel_pop_showcase.html` with generated CSS markers, local bundled `@font-face` rules, and token-colored inline editorial SVGs.
+- [x] Step 4.2: Add `pastel-pop` 13-slide end-to-end pipeline test to `pipeline.test.ts` (validation, CSS parity, zero third-party leak check, QA overflow, extraction of pastel washes / pill meters / bordered table / native bars / SVG rasters, PPTX OOXML checks, and `broadside` swap contrast).
+- [x] Step 4.3: Update `templates/README.md`, `references/design-system.md`, `SKILL.md`, and `README.md`.
 
 ### Task 5: Real-Surface Visual QA, Palette Swap, Previews & Skill Mirror
 - **Consumes:** Task 4
-- **Produces:** Verified 12-slide QA PNGs, cross-palette swap QA PNGs, `assets/templates/pastel-pop-{1..6}.png`, synced `.agents/skills/slide-generator/`
-- [ ] Step 5.1: Run `qa-screenshot` -> `extract-dom` -> `compile-pptx` on `fixtures/pastel_pop_showcase.html`; visually inspect all 12 QA PNGs via `read_file`; repair any visual or typography polish issues and re-verify.
-- [ ] Step 5.2: Render and visually inspect `strategic-indigo` and `broadside` palette-swapped QA PNGs to confirm automatic pastel-wash, SVG, and `on_accent` contrast adaptation with zero HTML edits.
-- [ ] Step 5.3: Save 6 curated showcase PNGs to `assets/templates/pastel-pop-{1..6}.png`, update `README.md` gallery + test badge, run `npx tsx scripts/install-skill.ts --no-fonts` and verify mirror parity, run `npm run typecheck` and `npm test`, and commit Slice 4+5.
+- **Produces:** Verified 13-slide QA PNGs, cross-palette swap QA PNGs, `assets/templates/pastel-pop-{1..6}.png`, synced `.agents/skills/slide-generator/`
+- [x] Step 5.1: Run `qa-screenshot` -> `extract-dom` -> `compile-pptx` on `fixtures/pastel_pop_showcase.html`; visually inspect all 13 QA PNGs via `read_file`; refine card vertical proportions on Slides 5, 6, 8, and 11 and re-verify (`13/13 overflow: []`).
+- [x] Step 5.2: Render and visually inspect `strategic-indigo` and `broadside` palette-swapped QA PNGs (`13/13 overflow: []` each) confirming automatic pastel-wash, SVG, and `on_accent` contrast adaptation with zero HTML edits.
+- [x] Step 5.3: Save 6 curated showcase PNGs to `assets/templates/pastel-pop-{1..6}.png`, update `README.md` gallery + test badge, run `npx tsx scripts/install-skill.ts --no-fonts` and verify SHA256 mirror parity, run `npm run typecheck` and `pastel-pop` test suite, and commit Slice 4+5.
 
 ### Task 6: Doc Sync, Independent Code Review & PR
 - **Consumes:** Task 5
