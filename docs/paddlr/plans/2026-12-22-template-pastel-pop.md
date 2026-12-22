@@ -4,7 +4,7 @@ title: "Add pastel-pop color-blocked studio template"
 classification: 2
 status: "in_progress"
 playbook: "feature"
-active_phase: "task-2"
+active_phase: "task-3"
 done_predicate: "npm run typecheck, npm test (including 5-template distinct card_style/header_style checks, 9-preset WCAG contrast, CRLF-safe CSS parity, pastel-pop 12-slide showcase QA/IR/PPTX pipeline, and zero-Vietnamese audit), templates CLI checks, Playwright 2x visual inspection across all 12 showcase slides + cross-palette swap renders, skill mirror sync, sync-docs, and read-only code-review all pass with zero Critical/Important findings"
 created_at: "2026-12-22T16:45:00+07:00"
 updated_at: "2026-12-22T16:45:00+07:00"
@@ -48,9 +48,9 @@ Analyze the 12 presentation slides of `Sales Growth Strategy Slides.pptx` (color
 ### Task 2: Schema Enum Extensions & Cross-Platform CRLF Fix (TDD)
 - **Consumes:** Task 1, `scripts/lib/schemas.ts`, `schemas/template.schema.json`, `scripts/lib/templates.ts`, `scripts/__tests__/pipeline.test.ts`
 - **Produces:** `"pastel_panel"`, `"underlined_kicker"`, `"pastel_pills"` enum values + `\r\n` CSS normalization + green 18/18 baseline
-- [ ] Step 2.1 (RED): Write failing test assertions in `scripts/__tests__/pipeline.test.ts` verifying `TemplateManifestSchema` accepts `pastel_panel` / `underlined_kicker` / `pastel_pills` and `renderTemplateCss` emits LF-normalized CSS even when `style.css` contains CRLF. Verify failure for the expected reason.
-- [ ] Step 2.2 (GREEN): Update `scripts/lib/schemas.ts`, `schemas/template.schema.json`, `scripts/lib/templates.ts`, and CRLF normalization in showcase parity checks.
-- [ ] Step 2.3: Run `npm run typecheck` and `npm test` (`18/18 PASS`), then commit Slice 2.
+- [x] Step 2.1 (RED): Write failing test assertions in `scripts/__tests__/pipeline.test.ts` verifying `TemplateManifestSchema` accepts `pastel_panel` / `underlined_kicker` / `pastel_pills` and `renderTemplateCss` emits LF-normalized CSS even when `style.css` contains CRLF. Verify failure for the expected reason.
+- [x] Step 2.2 (GREEN): Update `scripts/lib/schemas.ts`, `schemas/template.schema.json`, `scripts/lib/templates.ts`, and CRLF normalization in showcase parity checks.
+- [x] Step 2.3: Run `npm run typecheck` and `npm test` (`18/18 PASS`), then commit Slice 2.
 
 ### Task 3: Author `pastel-pop` Template Package
 - **Consumes:** Task 2

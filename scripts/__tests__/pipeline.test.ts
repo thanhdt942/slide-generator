@@ -16,7 +16,13 @@ import {
 } from "../lib/colors.js";
 import { computeBufferedTextRect, normalizeRotationDeg } from "../lib/geometry.js";
 import { CliUsageError, getFlag, requireFlag } from "../lib/cli.js";
-import { DeckPlanSchema, LayoutIRSchema, TableNodeSchema, type LayoutIR } from "../lib/schemas.js";
+import {
+  DeckPlanSchema,
+  LayoutIRSchema,
+  TableNodeSchema,
+  TemplateManifestSchema,
+  type LayoutIR,
+} from "../lib/schemas.js";
 import { fetchAssets, fetchAssetsForPlan } from "../fetch-assets.js";
 import { installSkill } from "../install-skill.js";
 import {
@@ -1284,7 +1290,11 @@ test("neo-tactile 14-slide showcase passes validation, QA, cached-bg extraction,
     /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
   );
   assert.ok(embeddedMatch, "Showcase HTML must wrap generated template CSS in markers");
-  assert.equal(embeddedMatch[1].trim(), expectedCss, "Embedded showcase CSS must match CLI output");
+  assert.equal(
+    embeddedMatch[1].replace(/\r\n/g, "\n").trim(),
+    expectedCss,
+    "Embedded showcase CSS must match CLI output"
+  );
 
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-nt-showcase-"));
   try {
@@ -1715,7 +1725,11 @@ test("field-notes 11-slide showcase passes validation, CSS parity, QA, monochrom
     /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
   );
   assert.ok(embeddedMatch, "Showcase HTML must wrap generated template CSS in markers");
-  assert.equal(embeddedMatch[1].trim(), expectedCss, "Embedded showcase CSS must match CLI output");
+  assert.equal(
+    embeddedMatch[1].replace(/\r\n/g, "\n").trim(),
+    expectedCss,
+    "Embedded showcase CSS must match CLI output"
+  );
 
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-fn-showcase-"));
   try {
@@ -2086,7 +2100,11 @@ test("mission-brief 12-slide showcase passes validation, CSS parity, QA, borderl
     /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
   );
   assert.ok(embeddedMatch, "Showcase HTML must wrap generated template CSS in markers");
-  assert.equal(embeddedMatch[1].trim(), expectedCss, "Embedded showcase CSS must match CLI output");
+  assert.equal(
+    embeddedMatch[1].replace(/\r\n/g, "\n").trim(),
+    expectedCss,
+    "Embedded showcase CSS must match CLI output"
+  );
 
   // Confirm no third-party reference brand names leak into showcase, plan, or template package
   for (const rel of [
@@ -2191,6 +2209,43 @@ test("mission-brief 12-slide showcase passes validation, CSS parity, QA, borderl
     assert.ok(swappedDial && swappedDial.type === "image");
     const [[dr, dg, db]] = await samplePngPixels(tmpRoot, swappedDial.src, [{ fx: 0.68, fy: 0.36 }]);
     assert.ok(db > dr + 120 && dg < 120, `Expected dark-blue radar wedge (#1D4ED8), got rgb(${dr},${dg},${db})`);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("template manifest supports pastel-pop grammar enums and CRLF-safe CSS rendering", () => {
+  const baseManifest = JSON.parse(
+    fs.readFileSync(path.resolve("templates/clean-minimal/template.json"), "utf-8")
+  );
+  const parsed = TemplateManifestSchema.parse({
+    ...baseManifest,
+    id: "pastel-probe",
+    grammar: {
+      ...baseManifest.grammar,
+      card_style: "pastel_panel",
+      border_width_px: 1.5,
+      radius: { card_px: 0, badge_px: 16, pill_px: 999 },
+    },
+    chrome: {
+      ...baseManifest.chrome,
+      header_style: "underlined_kicker",
+      decorative_motif: "pastel_pills",
+    },
+  });
+  assert.equal(parsed.grammar.card_style, "pastel_panel");
+  assert.equal(parsed.chrome.header_style, "underlined_kicker");
+  assert.equal(parsed.chrome.decorative_motif, "pastel_pills");
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-crlf-"));
+  try {
+    const dir = path.join(tmpRoot, "pastel-probe");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "template.json"), JSON.stringify(parsed));
+    fs.writeFileSync(path.join(dir, "style.css"), ".slide-container {\r\n  background-color: var(--sg-ground);\r\n}\r\n");
+    fs.writeFileSync(path.join(dir, "GUIDE.md"), "# Probe\r\n");
+    const rendered = renderTemplateCss({ templateId: "pastel-probe", templatesDir: tmpRoot });
+    assert.equal(rendered.includes("\r\n"), false, "renderTemplateCss must normalize CRLF to LF");
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
