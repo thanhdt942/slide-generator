@@ -26,9 +26,11 @@ import {
 import { fetchAssets, fetchAssetsForPlan } from "../fetch-assets.js";
 import { installSkill } from "../install-skill.js";
 import {
+  checkTemplate,
   discoverTemplates,
   getDefaultUserTemplatesDir,
   getDefaultWorkspaceTemplatesDir,
+  initLocalTemplate,
   listTemplateAssets,
   listTemplates,
   loadTemplate,
@@ -39,6 +41,7 @@ import {
   rewriteTemplateAssetUrls,
   validatePlanAgainstTemplate,
 } from "../lib/templates.js";
+import { inspectPptxFile } from "../lib/pptx-inspect.js";
 import { buildTemplateCssFile, getTemplatesList, inspectTemplate, validatePlanFile } from "../templates.js";
 import { runQaScreenshot } from "../qa-screenshot.js";
 import { withSlidesPage } from "../lib/browser.js";
@@ -2773,6 +2776,314 @@ test("layered template registry resolves precedence, isolates broken local draft
     });
     const planCheck = validatePlanAgainstTemplate(localPlan, userOnlyOpts);
     assert.equal(planCheck.valid, true);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("initLocalTemplate scaffolds atomically with collision guards and checkTemplate catches forbidden CSS, contrast, and asset issues", () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-init-check-"));
+  try {
+    const fakeHome = path.join(tmpRoot, "home");
+    const fakeCwd = path.join(tmpRoot, "proj");
+    const userDir = getDefaultUserTemplatesDir(fakeHome);
+    const workspaceDir = getDefaultWorkspaceTemplatesDir(fakeCwd);
+    const resolveOpts = { cwd: fakeCwd, userTemplatesDir: userDir, env: {} };
+
+    // 1. Blank starter in user scope
+    const created = initLocalTemplate({
+      id: "my-brand",
+      name: "My Brand Deck",
+      scope: "user",
+      resolveOptions: resolveOpts,
+    });
+    assert.equal(created.status, "ok");
+    assert.equal(created.source, "user");
+    assert.equal(created.dir, path.join(userDir, "my-brand"));
+    assert.ok(fs.existsSync(path.join(created.dir, "template.json")));
+    assert.ok(fs.existsSync(path.join(created.dir, "style.css")));
+    assert.ok(fs.existsSync(path.join(created.dir, "GUIDE.md")));
+    assert.ok(fs.existsSync(path.join(created.dir, "assets")));
+
+    const starterCheck = checkTemplate({ templateId: "my-brand", strict: true, resolveOptions: resolveOpts });
+    assert.equal(starterCheck.valid, true, JSON.stringify(starterCheck));
+    assert.deepEqual(starterCheck.errors, []);
+    assert.deepEqual(starterCheck.warnings, []);
+
+    // 2. Collision guards (existing local and built-in shadowing require force)
+    assert.throws(
+      () => initLocalTemplate({ id: "my-brand", scope: "user", resolveOptions: resolveOpts }),
+      /already exists/
+    );
+    assert.throws(
+      () => initLocalTemplate({ id: "clean-minimal", scope: "user", resolveOptions: resolveOpts }),
+      /shadows a built-in template/
+    );
+    assert.throws(
+      () => initLocalTemplate({ id: "Bad Name!", scope: "user", resolveOptions: resolveOpts }),
+      /Invalid template id/
+    );
+
+    // 3. Force overwrite local and clone --from clean-minimal into workspace scope
+    const cloned = initLocalTemplate({
+      id: "client-deck",
+      from: "clean-minimal",
+      scope: "workspace",
+      resolveOptions: resolveOpts,
+    });
+    assert.equal(cloned.source, "workspace");
+    assert.equal(cloned.dir, path.join(workspaceDir, "client-deck"));
+    assert.equal(cloned.cloned_from, "clean-minimal");
+    const clonedLoaded = loadTemplate("client-deck", resolveOpts);
+    assert.equal(clonedLoaded.manifest.id, "client-deck");
+    assert.equal(clonedLoaded.manifest.meta?.source_origin, "Cloned from clean-minimal");
+    assert.equal(checkTemplate({ templateId: "client-deck", resolveOptions: resolveOpts }).valid, true);
+
+    const overwritten = initLocalTemplate({
+      id: "my-brand",
+      name: "My Brand V2",
+      scope: "user",
+      force: true,
+      resolveOptions: resolveOpts,
+    });
+    assert.equal(overwritten.status, "ok");
+    assert.equal(loadTemplate("my-brand", resolveOpts).manifest.name, "My Brand V2");
+
+    // 4. checkTemplate catches forbidden PPTX CSS, hardcoded colors, low contrast, missing/unsafe assets, and custom font reminders
+    const badCssDir = path.join(userDir, "my-brand");
+    fs.writeFileSync(
+      path.join(badCssDir, "style.css"),
+      [
+        `.slide-container {`,
+        `  background-color: #FFFFFF;`,
+        `  backdrop-filter: blur(8px);`,
+        `  clip-path: polygon(0 0, 100% 0, 100% 100%);`,
+        `  position: fixed;`,
+        `  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);`,
+        `  background-image: url("./assets/does-not-exist.png");`,
+        `}`,
+        `@keyframes spin { from { opacity: 0; } to { opacity: 1; } }`,
+      ].join("\n")
+    );
+    fs.mkdirSync(path.join(badCssDir, "assets", "fonts"), { recursive: true });
+    fs.writeFileSync(path.join(badCssDir, "assets", "fonts", "Brand.ttf"), Buffer.from("ttf"));
+
+    // Also lower palette contrast to trigger LOW_CONTRAST warning
+    const manifestPath = path.join(badCssDir, "template.json");
+    const manifestObj = JSON.parse(fs.readFileSync(manifestPath, "utf-8"));
+    manifestObj.palettes[0].palette.ground = "#FFFFFF";
+    manifestObj.palettes[0].palette.text_primary = "#CCCCCC";
+    fs.writeFileSync(manifestPath, JSON.stringify(manifestObj, null, 2));
+
+    const badReport = checkTemplate({ templateDir: badCssDir });
+    assert.equal(badReport.valid, false);
+    const errorCodes = new Set(badReport.errors.map((e) => e.code));
+    const warnCodes = new Set(badReport.warnings.map((w) => w.code));
+    assert.ok(errorCodes.has("FORBIDDEN_CSS_BACKDROP_FILTER"));
+    assert.ok(errorCodes.has("FORBIDDEN_CSS_CLIP_PATH"));
+    assert.ok(errorCodes.has("FORBIDDEN_CSS_POSITION"));
+    assert.ok(errorCodes.has("FORBIDDEN_CSS_ANIMATION"));
+    assert.ok(errorCodes.has("FORBIDDEN_CSS_BLUR_SHADOW"));
+    assert.ok(errorCodes.has("MISSING_ASSET"));
+    assert.ok(warnCodes.has("HARDCODED_COLOR"));
+    assert.ok(warnCodes.has("LOW_CONTRAST"));
+    assert.ok(warnCodes.has("CUSTOM_FONT_ASSET"));
+
+    // Hardcoded color alone passes default check with warning, fails strict check
+    fs.writeFileSync(
+      path.join(badCssDir, "style.css"),
+      `.slide-container { background-color: #F7F9FC; color: var(--sg-text-primary); }\n`
+    );
+    manifestObj.palettes[0].palette.text_primary = "#0F172A";
+    fs.writeFileSync(manifestPath, JSON.stringify(manifestObj, null, 2));
+    const nonStrict = checkTemplate({ templateDir: badCssDir, strict: false });
+    assert.equal(nonStrict.valid, true);
+    assert.ok(nonStrict.warnings.some((w) => w.code === "HARDCODED_COLOR"));
+    const strictCheck = checkTemplate({ templateDir: badCssDir, strict: true });
+    assert.equal(strictCheck.valid, false);
+    assert.ok(strictCheck.errors.some((e) => e.code === "HARDCODED_COLOR"));
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("inspectPptxFile extracts slide dimensions, colors, fonts, structure, and sanitized media from real PPTX", async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-pptx-inspect-"));
+  try {
+    const logoPath = path.join(tmpRoot, "brand-mark.png");
+    fs.writeFileSync(logoPath, Buffer.from(TINY_PNG_DATA_URI.split(",")[1], "base64"));
+    const pptxPath = path.join(tmpRoot, "reference.pptx");
+    const ir: LayoutIR = LayoutIRSchema.parse({
+      canvas: { width_px: 1280, height_px: 720 },
+      slides: [
+        {
+          index: 1,
+          background_color: "#0B1F3A",
+          elements: [
+            {
+              id: "s1_box",
+              type: "shape",
+              z_index: 1,
+              x: 40,
+              y: 40,
+              w: 220,
+              h: 36,
+              fill_color: "#E5532D",
+              border_color: "#124E96",
+              border_width_px: 2,
+              border_radius_px: 8,
+            },
+            {
+              id: "s1_title",
+              type: "text",
+              z_index: 2,
+              x: 40,
+              y: 120,
+              w: 900,
+              h: 90,
+              text: "Quarterly Review",
+              font_family: "Inter",
+              font_size_px: 44,
+              font_weight: 700,
+              color: "#F8FAFC",
+              align: "LEFT",
+              line_height_px: 52,
+            },
+            {
+              id: "s1_logo",
+              type: "image",
+              z_index: 3,
+              x: 1080,
+              y: 40,
+              w: 140,
+              h: 48,
+              src: logoPath,
+              object_fit: "contain",
+            },
+          ],
+        },
+        {
+          index: 2,
+          background_color: "#F7F9FC",
+          elements: [
+            {
+              id: "s2_tbl",
+              type: "table",
+              z_index: 1,
+              x: 64,
+              y: 140,
+              w: 800,
+              h: 200,
+              rows: 2,
+              cols: 2,
+              cells: [
+                {
+                  row: 0,
+                  col: 0,
+                  text: "Metric",
+                  fill_color: "#124E96",
+                  text_color: "#FFFFFF",
+                  font_size_px: 18,
+                  bold: true,
+                },
+                {
+                  row: 1,
+                  col: 0,
+                  text: "ARR",
+                  fill_color: "#FFFFFF",
+                  text_color: "#0B1F3A",
+                  font_size_px: 18,
+                  bold: false,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    await compilePptxFromIR(ir, pptxPath);
+    const extractedAssetsDir = path.join(tmpRoot, "extracted-assets");
+    const report = inspectPptxFile(pptxPath, { outAssetsDir: extractedAssetsDir });
+
+    assert.equal(report.slide_count, 2);
+    assert.equal(report.aspect_ratio, "16:9");
+    assert.ok(report.slide_size_in && Math.abs(report.slide_size_in.width - 13.33) < 0.05);
+    assert.ok(report.top_colors.some((c) => c.hex === "#124E96"));
+    assert.ok(report.top_colors.some((c) => c.hex === "#E5532D"));
+    assert.ok(report.fonts.some((f) => f.name === "Inter"));
+    assert.equal(report.slides.length, 2);
+    assert.ok(report.slides[0].text_snippets.includes("Quarterly Review"));
+    assert.ok(report.slides[0].image_count >= 1);
+    assert.ok(report.slides[1].table_count >= 1);
+    assert.ok(report.media.length >= 1);
+    assert.ok(report.media[0].extracted_path && fs.existsSync(report.media[0].extracted_path));
+    // Verify extracted file is strictly inside extractedAssetsDir and starts with PNG signature
+    const pngHead = fs.readFileSync(report.media[0].extracted_path).subarray(0, 4);
+    assert.deepEqual(Array.from(pngHead), [0x89, 0x50, 0x4e, 0x47]);
+
+    // Corrupted / non-ZIP file throws a clear error
+    const bogusPath = path.join(tmpRoot, "not-a-zip.pptx");
+    fs.writeFileSync(bogusPath, "plain text, not a pptx");
+    assert.throws(() => inspectPptxFile(bogusPath), /not a valid ZIP/);
+
+    // ZIP-slip media path (ppt/media/../../evil.png) must never escape outAssetsDir
+    const makeStoredZip = (files: Array<{ name: string; data: Buffer }>): Buffer => {
+      const localParts: Buffer[] = [];
+      const cdParts: Buffer[] = [];
+      let offset = 0;
+      for (const f of files) {
+        const nameBuf = Buffer.from(f.name, "utf-8");
+        const local = Buffer.alloc(30 + nameBuf.length);
+        local.writeUInt32LE(0x04034b50, 0);
+        local.writeUInt16LE(20, 4);
+        local.writeUInt16LE(0, 8);
+        local.writeUInt32LE(f.data.length, 18);
+        local.writeUInt32LE(f.data.length, 22);
+        local.writeUInt16LE(nameBuf.length, 26);
+        nameBuf.copy(local, 30);
+        localParts.push(local, f.data);
+
+        const cd = Buffer.alloc(46 + nameBuf.length);
+        cd.writeUInt32LE(0x02014b50, 0);
+        cd.writeUInt16LE(20, 4);
+        cd.writeUInt16LE(20, 6);
+        cd.writeUInt16LE(0, 10);
+        cd.writeUInt32LE(f.data.length, 20);
+        cd.writeUInt32LE(f.data.length, 24);
+        cd.writeUInt16LE(nameBuf.length, 28);
+        cd.writeUInt32LE(offset, 42);
+        nameBuf.copy(cd, 46);
+        cdParts.push(cd);
+        offset += local.length + f.data.length;
+      }
+      const cdBuf = Buffer.concat(cdParts);
+      const eocd = Buffer.alloc(22);
+      eocd.writeUInt32LE(0x06054b50, 0);
+      eocd.writeUInt16LE(files.length, 8);
+      eocd.writeUInt16LE(files.length, 10);
+      eocd.writeUInt32LE(cdBuf.length, 12);
+      eocd.writeUInt32LE(offset, 16);
+      return Buffer.concat([...localParts, cdBuf, eocd]);
+    };
+
+    const slipPptxPath = path.join(tmpRoot, "zipslip.pptx");
+    fs.writeFileSync(
+      slipPptxPath,
+      makeStoredZip([
+        { name: "ppt/media/../../evil.png", data: Buffer.from("bad") },
+        { name: "ppt/media/safe.png", data: Buffer.from("good") },
+      ])
+    );
+    const slipOutDir = path.join(tmpRoot, "nested", "safe-assets");
+    const slipReport = inspectPptxFile(slipPptxPath, { outAssetsDir: slipOutDir });
+    assert.deepEqual(
+      slipReport.media.map((m) => m.file_name),
+      ["safe.png"]
+    );
+    assert.equal(fs.existsSync(path.join(tmpRoot, "evil.png")), false);
+    assert.equal(fs.existsSync(path.join(tmpRoot, "nested", "evil.png")), false);
+    assert.equal(fs.existsSync(path.join(slipOutDir, "safe.png")), true);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

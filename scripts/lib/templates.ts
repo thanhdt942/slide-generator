@@ -985,3 +985,667 @@ export function validatePlanAgainstTemplate(
     warnings,
   };
 }
+
+export type LocalTemplateScope = "user" | "workspace";
+
+export interface InitLocalTemplateOptions {
+  id: string;
+  from?: string;
+  scope?: LocalTemplateScope;
+  targetRootDir?: string;
+  name?: string;
+  description?: string;
+  force?: boolean;
+  resolveOptions?: TemplateResolveOptions;
+}
+
+export interface InitLocalTemplateResult {
+  status: "ok";
+  id: string;
+  source: TemplateSource;
+  dir: string;
+  files: string[];
+  cloned_from?: string;
+}
+
+export interface TemplateCheckIssue {
+  severity: "error" | "warning";
+  code: string;
+  message: string;
+}
+
+export interface TemplateCheckResult {
+  valid: boolean;
+  template_id: string;
+  source: TemplateSource;
+  dir: string;
+  errors: TemplateCheckIssue[];
+  warnings: TemplateCheckIssue[];
+}
+
+export interface CheckTemplateOptions {
+  templateId?: string;
+  templateDir?: string;
+  strict?: boolean;
+  resolveOptions?: TemplateResolveOptions;
+}
+
+function toDisplayName(kebabId: string): string {
+  return kebabId
+    .split("-")
+    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
+    .join(" ");
+}
+
+function buildStarterManifest(id: string, name?: string, description?: string): TemplateManifest {
+  const displayName = name?.trim() || toDisplayName(id);
+  const desc =
+    description?.trim() ||
+    "Custom local slide template with token-driven CSS and editable native layouts.";
+
+  return TemplateManifestSchema.parse({
+    id,
+    name: displayName,
+    description: desc,
+    default_palette_id: `${id}-default`,
+    palettes: [
+      {
+        id: `${id}-default`,
+        name: `${displayName} Default`,
+        palette: {
+          ground: "#F8FAFC",
+          surface: "#FFFFFF",
+          dark_ground: "#0F172A",
+          primary: "#1D4ED8",
+          accent: "#0EA5E9",
+          text_primary: "#0F172A",
+          text_muted: "#475569",
+        },
+      },
+    ],
+    default_fonts: {
+      heading: "Inter",
+      body: "Inter",
+      mono: "JetBrains Mono",
+    },
+    grammar: {
+      canvas_pattern: "solid",
+      card_style: "flat_hairline",
+      border_width_px: 1,
+      shadow_offset_px: { x: 0, y: 0 },
+      alternating_rhythm: "none",
+      radius: { card_px: 12, badge_px: 6, pill_px: 999 },
+    },
+    chrome: {
+      header_style: "inline_eyebrow",
+      title_style: "action_statement",
+      footer_style: "none",
+      brand_slot: "top_right",
+      dark_roles: ["cover", "closing"],
+      decorative_motif: "accent_rule",
+      sub_section_nav: "none",
+      takeaway_banner: "none",
+    },
+    density: {
+      title_max_words: 10,
+      content_max_words: 55,
+      min_whitespace_pct: 32,
+      allow_consecutive_layout_for_reveal: false,
+    },
+    components: [
+      { id: "kicker", name: "Section Kicker", role: "Uppercase section label", css_class: "lt-kicker" },
+      { id: "title", name: "Slide Title", role: "Primary slide heading", css_class: "lt-title" },
+      { id: "card", name: "Content Card", role: "Elevated surface container", css_class: "lt-card" },
+      { id: "accent_bar", name: "Accent Rule", role: "Horizontal accent divider", css_class: "lt-rule" },
+    ],
+    layouts: [
+      {
+        id: "hero_cover",
+        name: "Hero Cover",
+        roles: ["cover", "closing"],
+        category: "opener",
+        composition: "Dark full-bleed cover with kicker, display title, accent bar, and subtitle",
+        summary: "Opening or closing anchor slide on dark_ground.",
+        components: ["kicker", "title", "accent_bar"],
+        supports_dark: true,
+        progressive_reveal: false,
+      },
+      {
+        id: "content_cards",
+        name: "Three-Card Overview",
+        roles: ["content"],
+        category: "grid",
+        composition: "Header with kicker and title above three equal surface cards",
+        summary: "Structured 3-pillar content overview.",
+        components: ["kicker", "title", "card"],
+        supports_dark: false,
+        progressive_reveal: false,
+      },
+      {
+        id: "split_summary",
+        name: "Two-Column Split",
+        roles: ["content"],
+        category: "comparison",
+        composition: "Left narrative column paired with right framed highlight card",
+        summary: "Balanced comparison or narrative plus key metrics.",
+        components: ["kicker", "title", "card", "accent_bar"],
+        supports_dark: false,
+        progressive_reveal: false,
+      },
+    ],
+    meta: {
+      version: "1.0.0",
+    },
+  });
+}
+
+function buildStarterCss(): string {
+  return [
+    `/* Local custom template stylesheet — keep colors token-driven via --sg-* */`,
+    `.slide-container {`,
+    `  width: 1280px;`,
+    `  height: 720px;`,
+    `  position: relative;`,
+    `  overflow: hidden;`,
+    `  box-sizing: border-box;`,
+    `  display: flex;`,
+    `  flex-direction: column;`,
+    `  padding: 56px 72px;`,
+    `  background-color: var(--sg-ground);`,
+    `  background-image: var(--sg-pattern-image);`,
+    `  background-size: var(--sg-pattern-size);`,
+    `  color: var(--sg-text-primary);`,
+    `  font-family: var(--sg-font-body);`,
+    `}`,
+    ``,
+    `.lt-slide--dark {`,
+    `  background-color: var(--sg-dark-ground);`,
+    `  background-image: none;`,
+    `  color: var(--sg-dark-text);`,
+    `}`,
+    ``,
+    `.lt-kicker {`,
+    `  margin: 0 0 10px 0;`,
+    `  font-size: 14px;`,
+    `  font-weight: 700;`,
+    `  letter-spacing: 0.08em;`,
+    `  text-transform: uppercase;`,
+    `  color: var(--sg-primary);`,
+    `}`,
+    ``,
+    `.lt-slide--dark .lt-kicker {`,
+    `  color: var(--sg-accent-on-dark);`,
+    `}`,
+    ``,
+    `.lt-title {`,
+    `  margin: 0 0 24px 0;`,
+    `  font-family: var(--sg-font-heading);`,
+    `  font-size: 40px;`,
+    `  font-weight: 700;`,
+    `  line-height: 1.18;`,
+    `  color: var(--sg-text-primary);`,
+    `}`,
+    ``,
+    `.lt-slide--dark .lt-title {`,
+    `  font-size: 52px;`,
+    `  color: var(--sg-dark-text);`,
+    `}`,
+    ``,
+    `.lt-subtitle {`,
+    `  margin: 0;`,
+    `  font-size: 20px;`,
+    `  line-height: 1.45;`,
+    `  color: var(--sg-text-muted);`,
+    `}`,
+    ``,
+    `.lt-slide--dark .lt-subtitle {`,
+    `  color: var(--sg-dark-muted);`,
+    `}`,
+    ``,
+    `.lt-rule {`,
+    `  width: 72px;`,
+    `  height: 4px;`,
+    `  margin: 0 0 24px 0;`,
+    `  background-color: var(--sg-accent);`,
+    `  border-radius: 2px;`,
+    `}`,
+    ``,
+    `.lt-grid-3 {`,
+    `  display: flex;`,
+    `  gap: 24px;`,
+    `  flex: 1;`,
+    `  align-items: stretch;`,
+    `}`,
+    ``,
+    `.lt-card {`,
+    `  flex: 1;`,
+    `  display: flex;`,
+    `  flex-direction: column;`,
+    `  padding: 28px;`,
+    `  background-color: var(--sg-surface);`,
+    `  border: var(--sg-border-w) solid var(--sg-border-subtle);`,
+    `  border-radius: var(--sg-radius-card);`,
+    `  box-sizing: border-box;`,
+    `}`,
+    ``,
+    `.lt-card-title {`,
+    `  margin: 0 0 12px 0;`,
+    `  font-family: var(--sg-font-heading);`,
+    `  font-size: 22px;`,
+    `  font-weight: 700;`,
+    `  color: var(--sg-text-primary);`,
+    `}`,
+    ``,
+    `.lt-card-body {`,
+    `  margin: 0;`,
+    `  font-size: 18px;`,
+    `  line-height: 1.5;`,
+    `  color: var(--sg-text-muted);`,
+    `}`,
+    ``,
+  ].join("\n");
+}
+
+function buildStarterGuide(manifest: TemplateManifest): string {
+  return [
+    `# ${manifest.name} (\`${manifest.id}\`)`,
+    ``,
+    `> Local reusable template. Edit \`template.json\`, \`style.css\`, and this \`GUIDE.md\`, then validate with:`,
+    `> \`npx tsx scripts/templates.ts check --template ${manifest.id}\``,
+    ``,
+    `## Brand & Surface Rules`,
+    ``,
+    `- Keep all slide dimensions locked at \`1280x720px\` (\`.slide-container\`).`,
+    `- Prefer \`--sg-*\` tokens in \`style.css\` so palettes remain swappable (set \`meta.locked_palette: true\` in \`template.json\` if this brand palette should remain fixed by default).`,
+    `- Place reusable logos, illustrations, or custom fonts under \`assets/\`. Reference CSS assets as \`url("./assets/<file>")\` (auto-rewritten to \`file://\` URIs) and HTML \`<img>\` logos using the \`file_uri\` printed by \`npx tsx scripts/templates.ts inspect --template ${manifest.id}\`.`,
+    ``,
+    `## Layouts`,
+    ``,
+    `### 1. \`hero_cover\` (\`cover\`, \`closing\`)`,
+    `Use \`.slide-container.lt-slide--dark\` with \`.lt-kicker\`, \`.lt-title\`, \`.lt-rule\`, and \`.lt-subtitle\`.`,
+    ``,
+    `### 2. \`content_cards\` (\`content\`)`,
+    `Use \`.slide-container\` with \`.lt-kicker\`, \`.lt-title\`, and \`.lt-grid-3\` containing three \`.lt-card\` panels.`,
+    ``,
+    `### 3. \`split_summary\` (\`content\`)`,
+    `Pair a narrative column on the left with a highlighted \`.lt-card\` on the right.`,
+    ``,
+  ].join("\n");
+}
+
+function copyDirContentsRecursive(srcDir: string, destDir: string): void {
+  fs.mkdirSync(destDir, { recursive: true });
+  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    if (entry.name.startsWith(".")) continue;
+    const srcPath = path.join(srcDir, entry.name);
+    const destPath = path.join(destDir, entry.name);
+    if (entry.isDirectory()) {
+      copyDirContentsRecursive(srcPath, destPath);
+    } else if (entry.isFile()) {
+      fs.copyFileSync(srcPath, destPath);
+    }
+  }
+}
+
+export function initLocalTemplate(options: InitLocalTemplateOptions): InitLocalTemplateResult {
+  assertSafeTemplateId(options.id);
+
+  let destRoot: string;
+  let source: TemplateSource;
+  if (options.targetRootDir) {
+    destRoot = path.resolve(options.targetRootDir);
+    source = "cli";
+  } else if (options.scope === "workspace") {
+    destRoot = getDefaultWorkspaceTemplatesDir(options.resolveOptions?.cwd);
+    source = "workspace";
+  } else {
+    destRoot = options.resolveOptions?.userTemplatesDir
+      ? path.resolve(options.resolveOptions.userTemplatesDir)
+      : getDefaultUserTemplatesDir();
+    source = "user";
+  }
+
+  const destDir = path.join(destRoot, options.id);
+  if (!options.force) {
+    if (fs.existsSync(destDir)) {
+      throw new Error(
+        `Template "${options.id}" already exists at ${destDir}. Pass --force to overwrite.`
+      );
+    }
+    const builtinCandidate = path.join(DEFAULT_TEMPLATES_DIR, options.id, "template.json");
+    if (fs.existsSync(builtinCandidate)) {
+      throw new Error(
+        `Template id "${options.id}" shadows a built-in template. Pick a distinct id or pass --force to override it locally.`
+      );
+    }
+  }
+
+  fs.mkdirSync(destRoot, { recursive: true });
+  const nonce = `${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
+  const stagingDir = path.join(destRoot, `.tmp-${options.id}-${nonce}`);
+  fs.mkdirSync(path.join(stagingDir, "assets"), { recursive: true });
+
+  const writtenFiles = ["template.json", "style.css", "GUIDE.md"];
+
+  try {
+    if (options.from) {
+      const base = loadTemplate(options.from, options.resolveOptions);
+      const clonedManifest = TemplateManifestSchema.parse({
+        ...base.manifest,
+        id: options.id,
+        name: options.name?.trim() || `${base.manifest.name} (Local)`,
+        description: options.description?.trim() || base.manifest.description,
+        meta: {
+          ...(base.manifest.meta ?? {}),
+          source_origin: `Cloned from ${options.from}`,
+        },
+      });
+      fs.writeFileSync(
+        path.join(stagingDir, "template.json"),
+        `${JSON.stringify(clonedManifest, null, 2)}\n`,
+        "utf-8"
+      );
+      fs.writeFileSync(path.join(stagingDir, "style.css"), base.css, "utf-8");
+      const guideText = fs.readFileSync(base.guidePath, "utf-8").replace(/\r\n/g, "\n");
+      fs.writeFileSync(path.join(stagingDir, "GUIDE.md"), guideText, "utf-8");
+
+      const baseAssetsDir = path.join(base.dir, "assets");
+      if (fs.existsSync(baseAssetsDir) && fs.statSync(baseAssetsDir).isDirectory()) {
+        copyDirContentsRecursive(baseAssetsDir, path.join(stagingDir, "assets"));
+      }
+    } else {
+      const manifest = buildStarterManifest(options.id, options.name, options.description);
+      fs.writeFileSync(
+        path.join(stagingDir, "template.json"),
+        `${JSON.stringify(manifest, null, 2)}\n`,
+        "utf-8"
+      );
+      fs.writeFileSync(path.join(stagingDir, "style.css"), buildStarterCss(), "utf-8");
+      fs.writeFileSync(path.join(stagingDir, "GUIDE.md"), buildStarterGuide(manifest), "utf-8");
+    }
+
+    if (fs.existsSync(destDir)) {
+      const backupDir = path.join(destRoot, `.bak-${options.id}-${nonce}`);
+      fs.renameSync(destDir, backupDir);
+      try {
+        fs.renameSync(stagingDir, destDir);
+      } catch (swapErr) {
+        fs.renameSync(backupDir, destDir);
+        throw swapErr;
+      }
+      fs.rmSync(backupDir, { recursive: true, force: true });
+    } else {
+      fs.renameSync(stagingDir, destDir);
+    }
+  } catch (err) {
+    fs.rmSync(stagingDir, { recursive: true, force: true });
+    throw err;
+  }
+
+  return {
+    status: "ok",
+    id: options.id,
+    source,
+    dir: destDir,
+    files: writtenFiles,
+    ...(options.from ? { cloned_from: options.from } : {}),
+  };
+}
+
+function stripCssComments(css: string): string {
+  return css.replace(/\/\*[\s\S]*?\*\//g, "");
+}
+
+function parseLengthPxValue(token: string): number | null {
+  const trimmed = token.trim();
+  if (trimmed === "0") return 0;
+  const m = trimmed.match(/^(-?\d+(?:\.\d+)?)(px|pt|rem|em)$/i);
+  if (!m) return null;
+  return Number.parseFloat(m[1]);
+}
+
+function splitTopLevelCommas(value: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (const ch of value) {
+    if (ch === "(") depth++;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    if (ch === "," && depth === 0) {
+      parts.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
+function inspectBoxShadows(cssNoComments: string, errors: TemplateCheckIssue[]): void {
+  const shadowRe = /\bbox-shadow\s*:\s*([^;{}]+)/gi;
+  let m: RegExpExecArray | null;
+  while ((m = shadowRe.exec(cssNoComments)) !== null) {
+    const rawVal = m[1].trim();
+    if (/^(?:none|inherit|initial|unset)$/i.test(rawVal)) continue;
+
+    for (const layer of splitTopLevelCommas(rawVal)) {
+      if (/\binset\b/i.test(layer)) {
+        errors.push({
+          severity: "error",
+          code: "FORBIDDEN_CSS_INSET_SHADOW",
+          message: `Inset box-shadow is not supported by PPTX/Google Slides export: "${layer}"`,
+        });
+        continue;
+      }
+      // Replace functional notations like var(...) or rgb(...) with a placeholder so length positions stay accurate
+      const cleaned = layer.replace(/[a-zA-Z-]+\([^)]*\)/g, "FUNC");
+      const tokens = cleaned.split(/\s+/).filter(Boolean);
+      const lengths: Array<number | "var"> = [];
+      for (const tok of tokens) {
+        if (tok === "FUNC") {
+          lengths.push("var");
+        } else {
+          const parsed = parseLengthPxValue(tok);
+          if (parsed !== null) {
+            lengths.push(parsed);
+          }
+        }
+      }
+      // 3rd length in box-shadow (index 2) is blur-radius
+      const blur = lengths[2];
+      if (typeof blur === "number" && blur > 0) {
+        errors.push({
+          severity: "error",
+          code: "FORBIDDEN_CSS_BLUR_SHADOW",
+          message: `Blurred box-shadow (blur ${blur}px > 0) is skipped during export; use a zero-blur offset shadow or border instead: "${layer}"`,
+        });
+      }
+    }
+  }
+}
+
+export function checkTemplate(options: CheckTemplateOptions): TemplateCheckResult {
+  const errors: TemplateCheckIssue[] = [];
+  const warnings: TemplateCheckIssue[] = [];
+
+  let loaded: LoadedTemplate;
+  if (options.templateDir) {
+    const absDir = path.resolve(options.templateDir);
+    const id = path.basename(absDir);
+    try {
+      loaded = loadTemplateFromDir(id, { source: "cli", dir: path.dirname(absDir) });
+    } catch (err) {
+      return {
+        valid: false,
+        template_id: id,
+        source: "cli",
+        dir: absDir,
+        errors: [
+          {
+            severity: "error",
+            code: "INVALID_TEMPLATE_PACKAGE",
+            message: err instanceof Error ? err.message : String(err),
+          },
+        ],
+        warnings: [],
+      };
+    }
+  } else if (options.templateId) {
+    try {
+      loaded = loadTemplate(options.templateId, options.resolveOptions);
+    } catch (err) {
+      return {
+        valid: false,
+        template_id: options.templateId,
+        source: options.resolveOptions?.source && options.resolveOptions.source !== "all"
+          ? options.resolveOptions.source
+          : "user",
+        dir: "",
+        errors: [
+          {
+            severity: "error",
+            code: "INVALID_TEMPLATE_PACKAGE",
+            message: err instanceof Error ? err.message : String(err),
+          },
+        ],
+        warnings: [],
+      };
+    }
+  } else {
+    throw new Error("checkTemplate requires either templateId or templateDir.");
+  }
+
+  const cssNoComments = stripCssComments(loaded.css);
+
+  // 1. Forbidden PPTX/Google Slides CSS checks
+  if (/\bbackdrop-filter\s*:/i.test(cssNoComments)) {
+    errors.push({
+      severity: "error",
+      code: "FORBIDDEN_CSS_BACKDROP_FILTER",
+      message: "backdrop-filter is not supported in PowerPoint/Google Slides export; use solid or tinted fills.",
+    });
+  }
+  if (/\bclip-path\s*:/i.test(cssNoComments)) {
+    errors.push({
+      severity: "error",
+      code: "FORBIDDEN_CSS_CLIP_PATH",
+      message: "clip-path is not supported natively; use border-radius or <svg data-rasterize=\"true\">.",
+    });
+  }
+  if (/\bposition\s*:\s*(?:fixed|sticky)\b/i.test(cssNoComments)) {
+    errors.push({
+      severity: "error",
+      code: "FORBIDDEN_CSS_POSITION",
+      message: "position: fixed/sticky breaks slide-relative extraction; use Flexbox, Grid, or position: absolute inside .slide-container.",
+    });
+  }
+  if (/@keyframes\b|\banimation(?:-name)?\s*:/i.test(cssNoComments)) {
+    errors.push({
+      severity: "error",
+      code: "FORBIDDEN_CSS_ANIMATION",
+      message: "CSS animations/@keyframes produce non-deterministic snapshots; keep slide CSS static.",
+    });
+  }
+  inspectBoxShadows(cssNoComments, errors);
+
+  // 2. Hardcoded hex/rgb colors outside :root (warning by default; error with --strict)
+  const cssWithoutRoot = cssNoComments.replace(/:root\s*\{[^}]*\}/g, "");
+  const hardcodedMatch = cssWithoutRoot.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(/);
+  if (hardcodedMatch) {
+    const issue: TemplateCheckIssue = {
+      severity: options.strict ? "error" : "warning",
+      code: "HARDCODED_COLOR",
+      message: `Found hardcoded color "${hardcodedMatch[0]}" in style.css; prefer --sg-* tokens so palettes stay swappable.`,
+    };
+    if (options.strict) errors.push(issue);
+    else warnings.push(issue);
+  }
+
+  // 3. Asset URL safety & existence check
+  const assetUrlRe = /url\(\s*(["']?)((?:\.\/)?assets\/[^)"'\r\n]+)\1\s*\)/g;
+  let assetMatch: RegExpExecArray | null;
+  while ((assetMatch = assetUrlRe.exec(cssNoComments)) !== null) {
+    const rawTarget = assetMatch[2].trim();
+    const suffixIdx = rawTarget.search(/[?#]/);
+    const rawPathPart = suffixIdx === -1 ? rawTarget : rawTarget.slice(0, suffixIdx);
+    try {
+      rewriteTemplateAssetUrls(assetMatch[0], loaded.dir);
+      const absAsset = path.resolve(loaded.dir, decodeURIComponent(rawPathPart));
+      if (!fs.existsSync(absAsset)) {
+        errors.push({
+          severity: "error",
+          code: "MISSING_ASSET",
+          message: `CSS references missing local asset "${rawTarget}" (expected at ${absAsset}).`,
+        });
+      }
+    } catch (err) {
+      errors.push({
+        severity: "error",
+        code: "UNSAFE_ASSET_URL",
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  // 4. Custom font reminder
+  const fontAssets = loaded.assets.filter((a) => /\.(?:ttf|otf)$/i.test(a.rel_path));
+  if (fontAssets.length > 0) {
+    warnings.push({
+      severity: "warning",
+      code: "CUSTOM_FONT_ASSET",
+      message: `Template bundles ${fontAssets.length} custom font file(s) (${fontAssets.map((f) => f.rel_path).join(", ")}). Chromium renders @font-face accurately, but PowerPoint recipients need the font installed locally or a Google Font fallback.`,
+    });
+  }
+
+  // 5. Palette WCAG 2.1 contrast audit & dry-run CSS render
+  for (const preset of loaded.manifest.palettes) {
+    const resolved = resolvePalette(preset.palette);
+    const bodyContrast = contrastRatio(resolved.text_primary, resolved.ground);
+    if (bodyContrast < 4.5) {
+      warnings.push({
+        severity: "warning",
+        code: "LOW_CONTRAST",
+        message: `Palette "${preset.id}" text_primary (${resolved.text_primary}) on ground (${resolved.ground}) has contrast ${bodyContrast.toFixed(2)}:1 (< 4.5:1 AA).`,
+      });
+    }
+    const accentContrast = contrastRatio(resolved.on_accent, resolved.accent);
+    if (accentContrast < 4.5) {
+      warnings.push({
+        severity: "warning",
+        code: "LOW_CONTRAST",
+        message: `Palette "${preset.id}" on_accent (${resolved.on_accent}) on accent (${resolved.accent}) has contrast ${accentContrast.toFixed(2)}:1 (< 4.5:1 AA).`,
+      });
+    }
+    const darkAccentContrast = contrastRatio(resolved.accent_on_dark, resolved.dark_ground);
+    if (darkAccentContrast < 4.5) {
+      warnings.push({
+        severity: "warning",
+        code: "LOW_CONTRAST",
+        message: `Palette "${preset.id}" accent_on_dark (${resolved.accent_on_dark}) on dark_ground (${resolved.dark_ground}) has contrast ${darkAccentContrast.toFixed(2)}:1 (< 4.5:1 AA).`,
+      });
+    }
+  }
+
+  try {
+    renderTemplateCss({
+      templateId: loaded.manifest.id,
+      templatesDir: path.dirname(loaded.dir),
+    });
+  } catch (err) {
+    errors.push({
+      severity: "error",
+      code: "CSS_RENDER_ERROR",
+      message: err instanceof Error ? err.message : String(err),
+    });
+  }
+
+  return {
+    valid: errors.length === 0,
+    template_id: loaded.manifest.id,
+    source: loaded.source,
+    dir: loaded.dir,
+    errors,
+    warnings,
+  };
+}

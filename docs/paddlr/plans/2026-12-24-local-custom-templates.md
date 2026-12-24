@@ -4,10 +4,10 @@ title: "Local reusable custom templates with layered registry, CLI lifecycle too
 classification: 3
 status: "in_progress"
 playbook: "feature"
-active_phase: "phase_4_task_4"
+active_phase: "phase_4_task_5"
 done_predicate: "npm run typecheck, npm test (including all existing tests isolated to builtin scope plus new tests for schema extensibility, layered resolution, asset URI rewriting, init/check/paths, pure-Node extract-pptx, end-to-end local template -> PPTX compilation, and installSkill non-interference), CLI smoke runs, skill mirror sync, sync-docs, and independent code-review all pass with zero Critical/Important findings"
 created_at: "2026-12-24T09:56:00+07:00"
-updated_at: "2026-12-24T10:05:00+07:00"
+updated_at: "2026-12-24T10:08:00+07:00"
 ---
 
 # Implementation Plan: Local Reusable Custom Templates
@@ -87,13 +87,13 @@ updated_at: "2026-12-24T10:05:00+07:00"
 - **Files:** `scripts/lib/templates.ts`, `scripts/lib/pptx-inspect.ts`, `scripts/__tests__/pipeline.test.ts`
 - **Consumes:** Task 3
 - **Produces:** `initLocalTemplate`, `checkTemplate`, `inspectPptxFile` (`scripts/lib/pptx-inspect.ts`)
-- [ ] Step 4.1 (RED): Write failing tests covering:
+- [x] Step 4.1 (RED): Write failing tests covering:
   - `initLocalTemplate` creating blank starter and `--from` clone in isolated user/workspace roots, collision guard against existing local and built-in IDs, and `--force` atomic replacement.
   - `checkTemplate` passing on valid starter and built-ins, failing on forbidden CSS (`backdrop-filter`, `clip-path`, `position: fixed`, `@keyframes`, blurred `box-shadow`), warning on hardcoded hex inside `.slide-container` (failing under `strict: true`), warning on low contrast, and failing on missing/escaping `./assets/` refs.
   - `inspectPptxFile` extracting slide dimensions, theme/slide colors, font names, slide summaries, and sanitized media assets from a real compiled `.pptx` (plus rejecting ZIP-slip traversal and non-ZIP files).
   Run targeted tests and verify RED.
-- [ ] Step 4.2 (GREEN): Implement `initLocalTemplate`, `checkTemplate` in `scripts/lib/templates.ts` and `inspectPptxFile` in `scripts/lib/pptx-inspect.ts`.
-- [ ] Step 4.3: Run `npm run typecheck` and targeted tests to verify GREEN, then commit Slice 4.
+- [x] Step 4.2 (GREEN): Implement `initLocalTemplate`, `checkTemplate` in `scripts/lib/templates.ts` and `inspectPptxFile` in `scripts/lib/pptx-inspect.ts`.
+- [x] Step 4.3: Run `npm run typecheck` and targeted tests to verify GREEN, then commit Slice 4.
 
 ### Task 5: CLI Wiring (`scripts/templates.ts`) & End-to-End Local Template Pipeline Test (TDD)
 - **Files:** `scripts/templates.ts`, `scripts/__tests__/pipeline.test.ts`, `.gitignore`
