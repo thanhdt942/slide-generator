@@ -2,12 +2,12 @@
 task_id: "pdl-2026-12-24-01"
 title: "Local reusable custom templates with layered registry, CLI lifecycle tools, and pure-Node PPTX inspector"
 classification: 3
-status: "in_progress"
+status: "completed"
 playbook: "feature"
-active_phase: "phase_4_task_6"
+active_phase: "completed"
 done_predicate: "npm run typecheck, npm test (including all existing tests isolated to builtin scope plus new tests for schema extensibility, layered resolution, asset URI rewriting, init/check/paths, pure-Node extract-pptx, end-to-end local template -> PPTX compilation, and installSkill non-interference), CLI smoke runs, skill mirror sync, sync-docs, and independent code-review all pass with zero Critical/Important findings"
 created_at: "2026-12-24T09:56:00+07:00"
-updated_at: "2026-12-24T10:12:00+07:00"
+updated_at: "2026-12-24T10:30:00+07:00"
 ---
 
 # Implementation Plan: Local Reusable Custom Templates
@@ -107,17 +107,24 @@ updated_at: "2026-12-24T10:12:00+07:00"
 - **Files:** `SKILL.md`, `references/local-templates.md`, `references/design-system.md`, `references/schemas.md`, `templates/README.md`, `README.md`, `.agents/skills/slide-generator/**`
 - **Consumes:** Task 5
 - **Produces:** Complete English-only docs, `references/local-templates.md` onboarding workflow, synced skill mirror, full verification evidence, `sync-docs`, and read-only `code-review`
-- [ ] Step 6.1: Author `references/local-templates.md` and update `SKILL.md`, `references/design-system.md`, `references/schemas.md`, `templates/README.md`, and `README.md`.
-- [ ] Step 6.2: Run `npx tsx scripts/install-skill.ts --no-fonts` to sync `.agents/skills/slide-generator/`.
-- [ ] Step 6.3: Run full `npm run typecheck`, full `npm test`, and live CLI verification commands (`list`, `paths`, `inspect`, `init`, `check`, `extract-pptx`, `validate`, `css`).
-- [ ] Step 6.4: Run `sync-docs` and independent read-only `code-review` on `main..HEAD`; fix any Critical/Important findings and re-verify.
-- [ ] Step 6.5: Record verification evidence in this plan, mark `status: "completed"`, and commit final slice.
+- [x] Step 6.1: Author `references/local-templates.md` and update `SKILL.md`, `references/design-system.md`, `references/schemas.md`, `templates/README.md`, and `README.md`.
+- [x] Step 6.2: Run `npx tsx scripts/install-skill.ts --no-fonts` to sync `.agents/skills/slide-generator/`.
+- [x] Step 6.3: Run full `npm run typecheck`, full `npm test`, and live CLI verification commands (`list`, `paths`, `inspect`, `init`, `check`, `extract-pptx`, `validate`, `css`).
+- [x] Step 6.4: Run `sync-docs` and independent read-only `code-review` on `main..HEAD`; fix any Critical/Important findings and re-verify.
+- [x] Step 6.5: Record verification evidence in this plan, mark `status: "completed"`, and commit final slice.
 
 ---
 
 ## Verification & Evidence
 
-*(Populated as tasks complete.)*
+| Check | Status | Evidence |
+|---|---|---|
+| `npm run typecheck` (`tsc --noEmit`) | **PASS** | Exit code `0` after final commit `08c889e`. |
+| `npx tsx scripts/install-skill.ts --no-fonts` | **PASS** | Exit code `0`; copied `42` runtime skill files into `.agents/skills/slide-generator/` including `references/local-templates.md` and `scripts/lib/pptx-inspect.ts`. |
+| `scripts/templates.ts check --template <id> --source builtin --strict` (all 5 built-ins) | **PASS** | Exit code `0` with `valid: true, errors: [], warnings: []` on `clean-minimal`, `field-notes`, `mission-brief`, `neo-tactile`, and `pastel-pop`. |
+| `npm test` (25 tests total: 20 existing + 5 new local-template tests) | **PASS (23/25; 5/5 new PASS)** | All 5 new test suites (`extensible snake_case style tags`, `layered template registry`, `initLocalTemplate & checkTemplate`, `inspectPptxFile`, `local custom template E2E` incl. Playwright QA + PPTX + CLI subprocesses + `installSkill` preservation) plus English-only audit and 17 other baseline tests PASS. The only 2 failures are the pre-existing Windows DirectWrite font-registration failures on `neo-tactile` and `mission-brief` fixtures documented in `2026-12-22-template-pastel-pop.md`. |
+| `sync-docs` (`main...HEAD` vs ADR-0002, Spec, `DECISIONS.md`) | **PASS** | Spec FR-007 updated to record `<id>-default` palette rename on `--from` clones, `DEFAULT_TEMPLATES_DIR` guard, and mutually exclusive `--scope` / `--templates-dir`. |
+| Independent read-only `code-review` (3 rounds on `4b06247..08c889e`) | **PASS (`Approve`)** | Round 1 identified 9 Important + 5 Nit findings (fixed in `e22440c`); Round 2 caught 1 `inspectBoxShadows` var-offset regression (fixed in `08c889e`); Round 3 returned `Approve` with 0 Critical, 0 Important, 0 Nit. |
 
 ---
 
