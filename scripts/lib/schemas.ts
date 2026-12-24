@@ -109,21 +109,80 @@ export const PalettePresetSchema = z.object({
   palette: PaletteSchema,
 });
 
+export const SnakeCaseIdSchema = z
+  .string()
+  .regex(/^[a-z][a-z0-9_]*$/, "Expected lowercase snake_case identifier");
+
+export const KNOWN_CARD_STYLES = [
+  "flat_hairline",
+  "hard_offset",
+  "borderless_rule",
+  "tonal_block",
+  "pastel_panel",
+] as const;
+
+export const KNOWN_ALTERNATING_RHYTHMS = [
+  "none",
+  "shadow_only",
+  "fill_and_shadow",
+] as const;
+
+export const KNOWN_HEADER_STYLES = [
+  "inline_eyebrow",
+  "pill_eyebrow_brand",
+  "editorial_bar",
+  "bare_title",
+  "underlined_kicker",
+] as const;
+
+export const KNOWN_TITLE_STYLES = [
+  "action_statement",
+  "question_led",
+  "editorial_headline",
+] as const;
+
+export const KNOWN_FOOTER_STYLES = [
+  "none",
+  "segmented_progress_pills",
+  "minimal_counter",
+] as const;
+
+export const KNOWN_BRAND_SLOTS = ["none", "top_right", "bottom_left"] as const;
+
+export const KNOWN_DECORATIVE_MOTIFS = [
+  "accent_rule",
+  "geometric_circles_and_dots",
+  "highlighter_tape",
+  "radial_gauge",
+  "pastel_pills",
+  "none",
+] as const;
+
+export const KNOWN_SUB_SECTION_NAVS = ["none", "top_pill_tabs"] as const;
+export const KNOWN_TAKEAWAY_BANNERS = ["none", "bottom_full_width"] as const;
+
+export const KNOWN_LAYOUT_CATEGORIES = [
+  "opener",
+  "navigation",
+  "comparison",
+  "grid",
+  "diagram",
+  "data",
+  "process",
+  "statement",
+  "media",
+  "reference",
+] as const;
+
 export const SurfaceGrammarSchema = z.object({
   canvas_pattern: CanvasPatternSchema,
-  card_style: z.enum([
-    "flat_hairline",
-    "hard_offset",
-    "borderless_rule",
-    "tonal_block",
-    "pastel_panel",
-  ]),
+  card_style: SnakeCaseIdSchema,
   border_width_px: z.number().nonnegative(),
   shadow_offset_px: z.object({
     x: z.number(),
     y: z.number(),
   }),
-  alternating_rhythm: z.enum(["none", "shadow_only", "fill_and_shadow"]),
+  alternating_rhythm: SnakeCaseIdSchema,
   radius: z.object({
     card_px: z.number().nonnegative(),
     badge_px: z.number().nonnegative(),
@@ -132,27 +191,14 @@ export const SurfaceGrammarSchema = z.object({
 });
 
 export const ChromeConfigSchema = z.object({
-  header_style: z.enum([
-    "inline_eyebrow",
-    "pill_eyebrow_brand",
-    "editorial_bar",
-    "bare_title",
-    "underlined_kicker",
-  ]),
-  title_style: z.enum(["action_statement", "question_led", "editorial_headline"]),
-  footer_style: z.enum(["none", "segmented_progress_pills", "minimal_counter"]),
-  brand_slot: z.enum(["none", "top_right", "bottom_left"]),
-  dark_roles: z.array(SlideRoleSchema).min(1),
-  decorative_motif: z.enum([
-    "accent_rule",
-    "geometric_circles_and_dots",
-    "highlighter_tape",
-    "radial_gauge",
-    "pastel_pills",
-    "none",
-  ]),
-  sub_section_nav: z.enum(["none", "top_pill_tabs"]),
-  takeaway_banner: z.enum(["none", "bottom_full_width"]),
+  header_style: SnakeCaseIdSchema,
+  title_style: SnakeCaseIdSchema,
+  footer_style: SnakeCaseIdSchema,
+  brand_slot: SnakeCaseIdSchema,
+  dark_roles: z.array(SlideRoleSchema),
+  decorative_motif: SnakeCaseIdSchema,
+  sub_section_nav: SnakeCaseIdSchema,
+  takeaway_banner: SnakeCaseIdSchema,
 });
 
 export const TemplateComponentSchema = z.object({
@@ -166,23 +212,19 @@ export const TemplateLayoutSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   roles: z.array(SlideRoleSchema).min(1),
-  category: z.enum([
-    "opener",
-    "navigation",
-    "comparison",
-    "grid",
-    "diagram",
-    "data",
-    "process",
-    "statement",
-    "media",
-    "reference",
-  ]),
+  category: SnakeCaseIdSchema,
   composition: z.string().min(1),
   summary: z.string().min(1),
   components: z.array(z.string().min(1)).min(1),
   supports_dark: z.boolean().default(false),
   progressive_reveal: z.boolean().default(false),
+});
+
+export const TemplateMetaSchema = z.object({
+  author: z.string().min(1).optional(),
+  version: z.string().min(1).optional(),
+  source_origin: z.string().min(1).optional(),
+  locked_palette: z.boolean().optional(),
 });
 
 export const TemplateManifestSchema = z.object({
@@ -206,6 +248,7 @@ export const TemplateManifestSchema = z.object({
   }),
   components: z.array(TemplateComponentSchema).min(1),
   layouts: z.array(TemplateLayoutSchema).min(1),
+  meta: TemplateMetaSchema.optional(),
 });
 
 export const AssetOkSchema = z.object({
@@ -385,6 +428,7 @@ export type DeckPlan = z.infer<typeof DeckPlanSchema>;
 export type PalettePreset = z.infer<typeof PalettePresetSchema>;
 export type TemplateComponent = z.infer<typeof TemplateComponentSchema>;
 export type TemplateLayout = z.infer<typeof TemplateLayoutSchema>;
+export type TemplateMeta = z.infer<typeof TemplateMetaSchema>;
 export type TemplateManifest = z.infer<typeof TemplateManifestSchema>;
 export type AssetEntry = z.infer<typeof AssetEntrySchema>;
 export type AssetsManifest = z.infer<typeof AssetsManifestSchema>;

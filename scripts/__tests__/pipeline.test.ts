@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import zlib from "node:zlib";
 import {
   cleanHex,
   contrastRatio,
@@ -26,14 +26,35 @@ import {
 import { fetchAssets, fetchAssetsForPlan } from "../fetch-assets.js";
 import { installSkill } from "../install-skill.js";
 import {
+  DEFAULT_TEMPLATES_DIR,
+  checkTemplate,
+  discoverTemplates,
+  getDefaultUserTemplatesDir,
+  getDefaultWorkspaceTemplatesDir,
+  initLocalTemplate,
+  listTemplateAssets,
   listTemplates,
   loadTemplate,
   renderCssForPlan,
   renderTemplateCss,
   resolvePalette,
+  resolveTemplateRoots,
+  rewriteTemplateAssetUrls,
   validatePlanAgainstTemplate,
 } from "../lib/templates.js";
-import { buildTemplateCssFile, getTemplatesList, inspectTemplate, validatePlanFile } from "../templates.js";
+import { inspectPptxFile, readZipEntries } from "../lib/pptx-inspect.js";
+import {
+  buildTemplateCssFile,
+  discoverTemplatesList,
+  extractPptxTemplateInfo,
+  getTemplatePaths,
+  getTemplatesList,
+  inspectTemplate,
+  inspectTemplateDetails,
+  runTemplateCheck,
+  scaffoldLocalTemplate,
+  validatePlanFile,
+} from "../templates.js";
 import { runQaScreenshot } from "../qa-screenshot.js";
 import { withSlidesPage } from "../lib/browser.js";
 import { extractDom } from "../extract-dom.js";
@@ -49,42 +70,7 @@ import {
   type SlidesApiSubset,
 } from "../compile-gslides.js";
 
-/** Minimal pure-Node ZIP entry reader (central directory + deflate) to verify real OOXML .pptx entries. */
-function readZipEntries(zipBuffer: Buffer): Map<string, Buffer> {
-  const entries = new Map<string, Buffer>();
-  let eocdOffset = -1;
-  for (let i = zipBuffer.length - 22; i >= Math.max(0, zipBuffer.length - 65557); i--) {
-    if (zipBuffer.readUInt32LE(i) === 0x06054b50) {
-      eocdOffset = i;
-      break;
-    }
-  }
-  assert.notEqual(eocdOffset, -1, "PPTX is not a valid ZIP archive (EOCD signature missing)");
-
-  const totalEntries = zipBuffer.readUInt16LE(eocdOffset + 10);
-  let cdOffset = zipBuffer.readUInt32LE(eocdOffset + 16);
-
-  for (let i = 0; i < totalEntries; i++) {
-    assert.equal(zipBuffer.readUInt32LE(cdOffset), 0x02014b50, "Invalid central directory signature");
-    const method = zipBuffer.readUInt16LE(cdOffset + 10);
-    const compressedSize = zipBuffer.readUInt32LE(cdOffset + 20);
-    const nameLen = zipBuffer.readUInt16LE(cdOffset + 28);
-    const extraLen = zipBuffer.readUInt16LE(cdOffset + 30);
-    const commentLen = zipBuffer.readUInt16LE(cdOffset + 32);
-    const localHeaderOffset = zipBuffer.readUInt32LE(cdOffset + 42);
-    const name = zipBuffer.subarray(cdOffset + 46, cdOffset + 46 + nameLen).toString("utf-8");
-
-    const localNameLen = zipBuffer.readUInt16LE(localHeaderOffset + 26);
-    const localExtraLen = zipBuffer.readUInt16LE(localHeaderOffset + 28);
-    const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
-    const rawData = zipBuffer.subarray(dataStart, dataStart + compressedSize);
-    const content = method === 8 ? zlib.inflateRawSync(rawData) : rawData;
-    entries.set(name, content);
-
-    cdOffset += 46 + nameLen + extraLen + commentLen;
-  }
-  return entries;
-}
+const BUILTIN_ONLY = { source: "builtin" } as const;
 
 const TINY_PNG_DATA_URI =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
@@ -960,15 +946,15 @@ test("tactile primitives: cached background, hard box-shadow, dashed border, SVG
 });
 
 test("templates registry decouples layout style from palette, derives extended roles, and enforces reveal_group", () => {
-  const summaries = listTemplates();
+  const summaries = listTemplates({ source: "builtin" });
   const ids = summaries.map((t) => t.id);
   assert.deepEqual(ids, ["clean-minimal", "field-notes", "mission-brief", "neo-tactile", "pastel-pop"]);
 
-  const clean = loadTemplate("clean-minimal");
-  const fieldNotes = loadTemplate("field-notes");
-  const missionBrief = loadTemplate("mission-brief");
-  const tactile = loadTemplate("neo-tactile");
-  const pastelPop = loadTemplate("pastel-pop");
+  const clean = loadTemplate("clean-minimal", { source: "builtin" });
+  const fieldNotes = loadTemplate("field-notes", { source: "builtin" });
+  const missionBrief = loadTemplate("mission-brief", { source: "builtin" });
+  const tactile = loadTemplate("neo-tactile", { source: "builtin" });
+  const pastelPop = loadTemplate("pastel-pop", { source: "builtin" });
   assert.equal(clean.manifest.layouts.length, 10);
   assert.deepEqual(
     clean.manifest.palettes.map((p) => p.id),
@@ -1111,6 +1097,7 @@ test("templates registry decouples layout style from palette, derives extended r
   const crossCss = renderTemplateCss({
     templateId: "neo-tactile",
     palettePresetId: "strategic-indigo",
+    resolveOptions: BUILTIN_ONLY,
   });
   assert.ok(crossCss.includes("--sg-primary: #4F46E5;"));
   assert.ok(crossCss.includes("--sg-accent: #10B981;"));
@@ -1119,6 +1106,7 @@ test("templates registry decouples layout style from palette, derives extended r
   const mbCrossCss = renderTemplateCss({
     templateId: "mission-brief",
     palettePresetId: "broadside",
+    resolveOptions: BUILTIN_ONLY,
   });
   assert.ok(mbCrossCss.includes("--sg-dark-ground: #111111;"));
   assert.ok(mbCrossCss.includes("--sg-accent-on-dark: #E85D26;"));
@@ -1127,6 +1115,7 @@ test("templates registry decouples layout style from palette, derives extended r
   const ppIndigoCss = renderTemplateCss({
     templateId: "pastel-pop",
     palettePresetId: "strategic-indigo",
+    resolveOptions: BUILTIN_ONLY,
   });
   assert.ok(ppIndigoCss.includes("--sg-primary: #4F46E5;"));
   assert.ok(ppIndigoCss.includes("--sg-accent: #10B981;"));
@@ -1135,6 +1124,7 @@ test("templates registry decouples layout style from palette, derives extended r
   const ppBroadsideCss = renderTemplateCss({
     templateId: "pastel-pop",
     palettePresetId: "broadside",
+    resolveOptions: BUILTIN_ONLY,
   });
   assert.ok(ppBroadsideCss.includes("--sg-accent: #1A1A18;"));
   assert.ok(ppBroadsideCss.includes("--sg-on-accent: #F8FAFC;"));
@@ -1145,14 +1135,17 @@ test("templates registry decouples layout style from palette, derives extended r
     JSON.parse(fs.readFileSync(path.resolve("fixtures/sample_plan.json"), "utf-8"))
   );
   assert.equal(samplePlan.design_system.template, "clean-minimal");
-  assert.equal(validatePlanAgainstTemplate(samplePlan).valid, true);
+  assert.equal(validatePlanAgainstTemplate(samplePlan, BUILTIN_ONLY).valid, true);
 
   // Unknown template, consecutive duplicates, and reveal_group exception
   assert.equal(
-    validatePlanAgainstTemplate({
-      ...samplePlan,
-      design_system: { ...samplePlan.design_system, template: "does-not-exist" },
-    }).errors[0]?.code,
+    validatePlanAgainstTemplate(
+      {
+        ...samplePlan,
+        design_system: { ...samplePlan.design_system, template: "does-not-exist" },
+      },
+      BUILTIN_ONLY
+    ).errors[0]?.code,
     "UNKNOWN_TEMPLATE"
   );
 
@@ -1165,14 +1158,14 @@ test("templates registry decouples layout style from palette, derives extended r
       { ...samplePlan.slides[2], layout_type: "annotated_diagram_split", reveal_group: "rg1" },
     ],
   };
-  assert.equal(validatePlanAgainstTemplate(dupPlan).valid, true);
+  assert.equal(validatePlanAgainstTemplate(dupPlan, BUILTIN_ONLY).valid, true);
 
   const ungroupedDup = {
     ...dupPlan,
     slides: dupPlan.slides.map((s) => ({ ...s, reveal_group: undefined })),
   };
   assert.ok(
-    validatePlanAgainstTemplate(ungroupedDup).errors.some(
+    validatePlanAgainstTemplate(ungroupedDup, BUILTIN_ONLY).errors.some(
       (e) => e.code === "CONSECUTIVE_DUPLICATE_LAYOUT"
     )
   );
@@ -1187,7 +1180,7 @@ test("templates registry decouples layout style from palette, derives extended r
     ],
   };
   assert.ok(
-    validatePlanAgainstTemplate(nonRevealDup).errors.some(
+    validatePlanAgainstTemplate(nonRevealDup, BUILTIN_ONLY).errors.some(
       (e) => e.code === "LAYOUT_NOT_PROGRESSIVE_REVEAL"
     )
   );
@@ -1197,30 +1190,39 @@ test("templates registry decouples layout style from palette, derives extended r
     JSON.parse(fs.readFileSync(path.resolve("fixtures/neo_tactile_plan.json"), "utf-8"))
   );
   assert.equal(ntPlan.design_system.palette, undefined);
-  const indigoPlanCss = renderCssForPlan({
-    ...ntPlan,
-    design_system: { ...ntPlan.design_system, palette_preset: "indigo-orange" },
-  });
+  const indigoPlanCss = renderCssForPlan(
+    {
+      ...ntPlan,
+      design_system: { ...ntPlan.design_system, palette_preset: "indigo-orange" },
+    },
+    BUILTIN_ONLY
+  );
   assert.ok(indigoPlanCss.includes("--sg-dark-ground: #1B144B;"));
   assert.ok(indigoPlanCss.includes("--sg-dark-surface: #383070;"));
   assert.ok(indigoPlanCss.includes("--sg-accent: #EE7621;"));
   assert.ok(indigoPlanCss.includes("--sg-tint-accent: #FDE9D7;"));
-  const broadsidePlanCss = renderCssForPlan({
-    ...ntPlan,
-    design_system: { ...ntPlan.design_system, palette_preset: "broadside" },
-  });
+  const broadsidePlanCss = renderCssForPlan(
+    {
+      ...ntPlan,
+      design_system: { ...ntPlan.design_system, palette_preset: "broadside" },
+    },
+    BUILTIN_ONLY
+  );
   assert.ok(broadsidePlanCss.includes("--sg-dark-ground: #111111;"));
   assert.ok(broadsidePlanCss.includes("--sg-primary: #E85D26;"));
 
   // Partial core override over a preset clears and re-derives dependent extended tints
-  const partialOverrideCss = renderCssForPlan({
-    ...ntPlan,
-    design_system: {
-      ...ntPlan.design_system,
-      palette_preset: "indigo-orange",
-      palette: { accent: "#2563EB" },
+  const partialOverrideCss = renderCssForPlan(
+    {
+      ...ntPlan,
+      design_system: {
+        ...ntPlan.design_system,
+        palette_preset: "indigo-orange",
+        palette: { accent: "#2563EB" },
+      },
     },
-  });
+    BUILTIN_ONLY
+  );
   assert.ok(partialOverrideCss.includes("--sg-accent: #2563EB;"));
   assert.ok(
     !partialOverrideCss.includes("--sg-tint-accent: #FDE9D7;"),
@@ -1237,36 +1239,42 @@ test("templates registry decouples layout style from palette, derives extended r
   );
 
   // Invalid color string is caught by validatePlanAgainstTemplate
-  const badColorRes = validatePlanAgainstTemplate({
-    ...ntPlan,
-    design_system: { ...ntPlan.design_system, palette: { accent: "not-a-color" } },
-  });
+  const badColorRes = validatePlanAgainstTemplate(
+    {
+      ...ntPlan,
+      design_system: { ...ntPlan.design_system, palette: { accent: "not-a-color" } },
+    },
+    BUILTIN_ONLY
+  );
   assert.equal(badColorRes.valid, false);
   assert.ok(badColorRes.errors.some((e) => e.code === "INVALID_COLOR"));
 
   // Full 7-role override alongside a differing palette_preset emits a warning
-  const allCoreWarnRes = validatePlanAgainstTemplate({
-    ...samplePlan,
-    design_system: {
-      ...samplePlan.design_system,
-      palette_preset: "strategic-indigo",
+  const allCoreWarnRes = validatePlanAgainstTemplate(
+    {
+      ...samplePlan,
+      design_system: {
+        ...samplePlan.design_system,
+        palette_preset: "strategic-indigo",
+      },
     },
-  });
+    BUILTIN_ONLY
+  );
   assert.ok(allCoreWarnRes.warnings.some((w) => w.code === "PALETTE_OVERRIDES_ALL_CORE_ROLES"));
 
   // CLI helper rejects mutually exclusive --plan with --palette or --template
   assert.throws(
-    () => buildTemplateCssFile({ planPath: "fixtures/neo_tactile_plan.json", palettePresetId: "strategic-indigo" }),
+    () => buildTemplateCssFile({ planPath: "fixtures/neo_tactile_plan.json", palettePresetId: "strategic-indigo", resolveOptions: BUILTIN_ONLY }),
     CliUsageError
   );
   assert.throws(
-    () => buildTemplateCssFile({ planPath: "fixtures/neo_tactile_plan.json", templateId: "clean-minimal" }),
+    () => buildTemplateCssFile({ planPath: "fixtures/neo_tactile_plan.json", templateId: "clean-minimal", resolveOptions: BUILTIN_ONLY }),
     CliUsageError
   );
 
   // loadTemplate error paths & path traversal protection
-  assert.throws(() => loadTemplate("../etc"), /Invalid template id/);
-  assert.throws(() => loadTemplate("missing-template"), /not found/);
+  assert.throws(() => loadTemplate("../etc", BUILTIN_ONLY), /Invalid template id/);
+  assert.throws(() => loadTemplate("missing-template", BUILTIN_ONLY), /not found/);
   const tmpTpl = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-tpl-err-"));
   try {
     const validBase = JSON.parse(
@@ -1334,10 +1342,10 @@ test("templates registry decouples layout style from palette, derives extended r
 test("neo-tactile 14-slide showcase passes validation, QA, cached-bg extraction, and multi-run newline PPTX compilation", async () => {
   const planPath = path.resolve("fixtures/neo_tactile_plan.json");
   const htmlPath = path.resolve("fixtures/neo_tactile_showcase.html");
-  const validation = validatePlanFile(planPath);
+  const validation = validatePlanFile(planPath, BUILTIN_ONLY);
   assert.equal(validation.valid, true, JSON.stringify(validation.errors));
   assert.equal(validation.template_id, "neo-tactile");
-  const expectedCss = buildTemplateCssFile({ planPath }).css.trim();
+  const expectedCss = buildTemplateCssFile({ planPath, resolveOptions: BUILTIN_ONLY }).css.trim();
   const showcaseHtml = fs.readFileSync(htmlPath, "utf-8");
   const embeddedMatch = showcaseHtml.match(
     /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
@@ -1507,7 +1515,7 @@ test("WCAG contrast tokens and geometry helpers preserve readability and rotated
   assert.equal(limeResolved.accent_on_light, "#2D332B");
   assert.equal(broadsideResolved.accent_on_light, "#E85D26");
 
-  const css = renderTemplateCss({ templateId: "clean-minimal", palettePresetId: "broadside" });
+  const css = renderTemplateCss({ templateId: "clean-minimal", palettePresetId: "broadside", resolveOptions: BUILTIN_ONLY });
   assert.ok(css.includes("--sg-on-accent: #F8FAFC;"));
   assert.ok(css.includes("--sg-accent-on-dark: #E85D26;"));
   assert.ok(css.includes("--sg-accent-on-light: #E85D26;"));
@@ -1568,7 +1576,7 @@ test("editorial primitives: inline mark highlight, rotated shape/text, and filte
         .rot-3d-child { width: 100px; height: 32px; color: #fff; transform: rotate(-3deg); }
         .nested-outer { position: absolute; left: 760px; top: 560px; width: 140px; height: 32px; transform: rotate(-1deg); }
         .nested-inner { width: 140px; height: 32px; background: #D8FF3E; color: #141714; transform: rotate(-2deg); }
-        ${renderTemplateCss({ templateId: "field-notes", palettePresetId: "acid-lime" })}
+        ${renderTemplateCss({ templateId: "field-notes", palettePresetId: "acid-lime", resolveOptions: BUILTIN_ONLY })}
       </style></head><body>
         <section class="slide-container" data-slide-index="1">
           <div class="photo-wrap">
@@ -1768,11 +1776,11 @@ test("editorial primitives: inline mark highlight, rotated shape/text, and filte
 test("field-notes 11-slide showcase passes validation, CSS parity, QA, monochrome raster, and PPTX compilation", async () => {
   const planPath = path.resolve("fixtures/field_notes_plan.json");
   const htmlPath = path.resolve("fixtures/field_notes_showcase.html");
-  const validation = validatePlanFile(planPath);
+  const validation = validatePlanFile(planPath, BUILTIN_ONLY);
   assert.equal(validation.valid, true, JSON.stringify(validation.errors));
   assert.equal(validation.template_id, "field-notes");
 
-  const expectedCss = buildTemplateCssFile({ planPath }).css.trim();
+  const expectedCss = buildTemplateCssFile({ planPath, resolveOptions: BUILTIN_ONLY }).css.trim();
   const showcaseHtml = fs.readFileSync(htmlPath, "utf-8");
   const embeddedMatch = showcaseHtml.match(
     /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
@@ -2142,12 +2150,12 @@ test("table fidelity: borderless & bordered tables preserve col widths, row heig
 test("mission-brief 12-slide showcase passes validation, CSS parity, QA, borderless tables, SVG rasters, and PPTX compilation", async () => {
   const planPath = path.resolve("fixtures/mission_brief_plan.json");
   const htmlPath = path.resolve("fixtures/mission_brief_showcase.html");
-  const validation = validatePlanFile(planPath);
+  const validation = validatePlanFile(planPath, BUILTIN_ONLY);
   assert.equal(validation.valid, true, JSON.stringify(validation.errors));
   assert.deepEqual(validation.warnings, []);
   assert.equal(validation.template_id, "mission-brief");
 
-  const expectedCss = buildTemplateCssFile({ planPath }).css.trim();
+  const expectedCss = buildTemplateCssFile({ planPath, resolveOptions: BUILTIN_ONLY }).css.trim();
   const showcaseHtml = fs.readFileSync(htmlPath, "utf-8");
   const embeddedMatch = showcaseHtml.match(
     /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
@@ -2242,6 +2250,7 @@ test("mission-brief 12-slide showcase passes validation, CSS parity, QA, borderl
       templateId: "mission-brief",
       palettePresetId: "midnight-signal",
       paletteOverride: { accent: "#1D4ED8" },
+      resolveOptions: BUILTIN_ONLY,
     }).trim();
     const swappedHtmlPath = path.join(tmpRoot, "dark-accent.html");
     const swappedHtml = showcaseHtml.replace(
@@ -2307,12 +2316,12 @@ test("template manifest supports pastel-pop grammar enums and CRLF-safe CSS rend
 test("pastel-pop 13-slide showcase passes validation, CSS parity, QA, pastel washes, bordered table, SVG rasters, and PPTX compilation", async () => {
   const planPath = path.resolve("fixtures/pastel_pop_plan.json");
   const htmlPath = path.resolve("fixtures/pastel_pop_showcase.html");
-  const validation = validatePlanFile(planPath);
+  const validation = validatePlanFile(planPath, BUILTIN_ONLY);
   assert.equal(validation.valid, true, JSON.stringify(validation.errors));
   assert.deepEqual(validation.warnings, []);
   assert.equal(validation.template_id, "pastel-pop");
 
-  const expectedCss = buildTemplateCssFile({ planPath }).css.trim();
+  const expectedCss = buildTemplateCssFile({ planPath, resolveOptions: BUILTIN_ONLY }).css.trim();
   const showcaseHtml = fs.readFileSync(htmlPath, "utf-8");
   const embeddedMatch = showcaseHtml.match(
     /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
@@ -2457,6 +2466,7 @@ test("pastel-pop 13-slide showcase passes validation, CSS parity, QA, pastel was
     const broadsideCss = renderTemplateCss({
       templateId: "pastel-pop",
       palettePresetId: "broadside",
+      resolveOptions: BUILTIN_ONLY,
     }).trim();
     const swappedHtmlPath = path.join(tmpRoot, "broadside.html");
     const dividerProbeSlides = `
@@ -2511,6 +2521,885 @@ test("pastel-pop 13-slide showcase passes validation, CSS parity, QA, pastel was
     );
     assert.equal(s15Lead?.color, "#F8FAFC");
     assert.equal(s15Rule?.fill_color, "#F8FAFC");
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("template manifest supports extensible snake_case style tags, all-light dark_roles, and optional meta", () => {
+  const base = JSON.parse(
+    fs.readFileSync(path.resolve("templates/clean-minimal/template.json"), "utf-8")
+  );
+  const customManifest = {
+    ...base,
+    id: "acme-brand",
+    name: "Acme Brand Deck",
+    grammar: {
+      ...base.grammar,
+      card_style: "left_accent_stripe",
+      alternating_rhythm: "striped_border",
+    },
+    chrome: {
+      ...base.chrome,
+      header_style: "corp_logo_bar",
+      title_style: "metric_lead",
+      footer_style: "company_disclaimer",
+      brand_slot: "top_left",
+      dark_roles: [],
+      decorative_motif: "diagonal_ribbon",
+      sub_section_nav: "left_rail",
+      takeaway_banner: "top_ribbon",
+    },
+    layouts: [{ ...base.layouts[0], category: "case_study" }],
+    meta: {
+      author: "Acme Brand Team",
+      version: "1.0.0",
+      source_origin: "Converted from Q3_Brand_Deck.pptx",
+      locked_palette: true,
+    },
+  };
+
+  const parsed = TemplateManifestSchema.parse(customManifest);
+  assert.equal(parsed.grammar.card_style, "left_accent_stripe");
+  assert.equal(parsed.chrome.header_style, "corp_logo_bar");
+  assert.deepEqual(parsed.chrome.dark_roles, []);
+  assert.equal(parsed.layouts[0].category, "case_study");
+  assert.deepEqual(parsed.meta, customManifest.meta);
+
+  // Strict machine-consumed enums still reject unknown values
+  assert.equal(
+    TemplateManifestSchema.safeParse({
+      ...customManifest,
+      grammar: { ...customManifest.grammar, canvas_pattern: "checkerboard" },
+    }).success,
+    false
+  );
+  // Descriptive tags still enforce snake_case format
+  assert.equal(
+    TemplateManifestSchema.safeParse({
+      ...customManifest,
+      grammar: { ...customManifest.grammar, card_style: "Bad Style!" },
+    }).success,
+    false
+  );
+  assert.equal(
+    TemplateManifestSchema.safeParse({
+      ...customManifest,
+      chrome: { ...customManifest.chrome, header_style: "UpperCase" },
+    }).success,
+    false
+  );
+
+  // JSON Schema mirrors open snake_case tags, empty dark_roles, and optional meta
+  const templateJsonSchema = JSON.parse(
+    fs.readFileSync(path.resolve("schemas/template.schema.json"), "utf-8")
+  ) as {
+    properties?: {
+      meta?: { properties?: { locked_palette?: { type?: string } } };
+      grammar?: { properties?: { card_style?: { anyOf?: unknown[] } } };
+      chrome?: { properties?: { dark_roles?: { minItems?: number } } };
+    };
+  };
+  assert.ok(Array.isArray(templateJsonSchema.properties?.grammar?.properties?.card_style?.anyOf));
+  assert.equal(templateJsonSchema.properties?.chrome?.properties?.dark_roles?.minItems, undefined);
+  assert.equal(templateJsonSchema.properties?.meta?.properties?.locked_palette?.type, "boolean");
+});
+
+test("layered template registry resolves precedence, isolates broken local drafts, cross-resolves palettes, and rewrites safe asset URIs", () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-layered-"));
+  try {
+    const cliDir = path.join(tmpRoot, "cli-templates");
+    const envDirA = path.join(tmpRoot, "env-a");
+    const envDirB = path.join(tmpRoot, "env-b");
+    const fakeHome = path.join(tmpRoot, "home");
+    const fakeCwd = path.join(tmpRoot, "workspace-proj");
+    const userDir = getDefaultUserTemplatesDir(fakeHome);
+    const workspaceDir = getDefaultWorkspaceTemplatesDir(fakeCwd);
+
+    // Deduplication when cwd === home, AND `--source user` still finds user root when cwd === home
+    const dedupedRoots = resolveTemplateRoots({
+      cwd: fakeHome,
+      userTemplatesDir: userDir,
+      env: {},
+    });
+    assert.deepEqual(
+      dedupedRoots.map((r) => r.source),
+      ["workspace", "builtin"]
+    );
+    const homeUserOnlyRoots = resolveTemplateRoots({
+      cwd: fakeHome,
+      userTemplatesDir: userDir,
+      source: "user",
+      env: {},
+    });
+    assert.deepEqual(homeUserOnlyRoots, [{ source: "user", dir: userDir }]);
+
+    // Non-directory SLIDE_GENERATOR_TEMPLATES_DIR pointing to a regular file must not crash discovery or paths
+    const bogusEnvFile = path.join(tmpRoot, "not-a-dir.txt");
+    fs.writeFileSync(bogusEnvFile, "hello");
+    const envFileDiscovery = discoverTemplates({
+      cwd: fakeCwd,
+      userTemplatesDir: userDir,
+      env: { SLIDE_GENERATOR_TEMPLATES_DIR: bogusEnvFile },
+    });
+    assert.ok(envFileDiscovery.search_paths.some((p) => p.source === "env" && p.exists === false));
+    assert.ok(getTemplatePaths({ cwd: fakeCwd, userTemplatesDir: userDir, env: { SLIDE_GENERATOR_TEMPLATES_DIR: bogusEnvFile } }).some((p) => p.source === "env" && p.exists === false && p.template_count === 0));
+
+    // Full precedence ordering: cli > env (multi) > workspace > user > builtin
+    const fullRoots = resolveTemplateRoots({
+      cliTemplatesDirs: [cliDir],
+      cwd: fakeCwd,
+      userTemplatesDir: userDir,
+      env: { SLIDE_GENERATOR_TEMPLATES_DIR: `${envDirA}${path.delimiter}${envDirB}` },
+    });
+    assert.deepEqual(
+      fullRoots.map((r) => r.source),
+      ["cli", "env", "env", "workspace", "user", "builtin"]
+    );
+
+    const baseManifest = JSON.parse(
+      fs.readFileSync(path.resolve("templates/clean-minimal/template.json"), "utf-8")
+    );
+    const writeLocalTpl = (
+      rootDir: string,
+      id: string,
+      overrides: Record<string, unknown> = {},
+      css = `.slide-container { background-color: var(--sg-ground); color: var(--sg-text-primary); }`
+    ) => {
+      const dir = path.join(rootDir, id);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, "template.json"),
+        JSON.stringify({ ...baseManifest, id, name: `Custom ${id}`, ...overrides }, null, 2)
+      );
+      fs.writeFileSync(path.join(dir, "style.css"), css);
+      fs.writeFileSync(path.join(dir, "GUIDE.md"), `# ${id}\n`);
+      return dir;
+    };
+
+    // Create user template with unique brand palette + local asset containing a space in its filename
+    const acmeDir = writeLocalTpl(
+      userDir,
+      "acme-brand",
+      {
+        default_palette_id: "acme-navy",
+        palettes: [
+          {
+            id: "acme-navy",
+            name: "Acme Navy",
+            palette: {
+              ground: "#F7F9FC",
+              surface: "#FFFFFF",
+              dark_ground: "#0B1F3A",
+              primary: "#124E96",
+              accent: "#E5532D",
+              text_primary: "#0B1F3A",
+              text_muted: "#4A5E7A",
+            },
+          },
+        ],
+        meta: { author: "Acme", locked_palette: true },
+      },
+      `@font-face { font-family: "Acme"; src: url("./assets/fonts/Acme.ttf"); }\n.slide-container { background-color: var(--sg-ground); background-image: url('./assets/Acme Logo.png'); }\n.ext { background-image: url("https://example.com/bg.png"); }`
+    );
+    fs.mkdirSync(path.join(acmeDir, "assets", "fonts"), { recursive: true });
+    fs.writeFileSync(path.join(acmeDir, "assets", "Acme Logo.png"), Buffer.from(TINY_PNG_DATA_URI.split(",")[1], "base64"));
+    fs.writeFileSync(path.join(acmeDir, "assets", "fonts", "Acme.ttf"), Buffer.from("fake-ttf"));
+
+    // User template intentionally shadowing built-in clean-minimal
+    writeLocalTpl(userDir, "clean-minimal", { name: "User Clean Minimal Override" });
+
+    // Workspace template shadowing user acme-brand
+    writeLocalTpl(workspaceDir, "acme-brand", { name: "Workspace Acme Override" });
+
+    // Malformed user draft must NOT crash discovery
+    const brokenDir = path.join(userDir, "broken-draft");
+    fs.mkdirSync(brokenDir, { recursive: true });
+    fs.writeFileSync(path.join(brokenDir, "template.json"), "{ not-valid-json");
+
+    // Malformed higher-precedence draft shadowing built-in field-notes
+    const brokenShadowDir = path.join(workspaceDir, "field-notes");
+    fs.mkdirSync(brokenShadowDir, { recursive: true });
+    fs.writeFileSync(path.join(brokenShadowDir, "template.json"), JSON.stringify({ ...baseManifest, id: "wrong" }));
+    fs.writeFileSync(path.join(brokenShadowDir, "style.css"), "/* ok */");
+    fs.writeFileSync(path.join(brokenShadowDir, "GUIDE.md"), "# ok");
+
+    const opts = { cwd: fakeCwd, userTemplatesDir: userDir, env: {} };
+    const discovery = discoverTemplates(opts);
+    assert.ok(discovery.warnings.length >= 2, "Expected warnings for broken-draft and broken field-notes shadow");
+    assert.ok(discovery.warnings.some((w) => w.id === "broken-draft" && w.source === "user"));
+    assert.ok(discovery.warnings.some((w) => w.id === "field-notes" && w.source === "workspace"));
+
+    const acmeSummary = discovery.templates.find((t) => t.id === "acme-brand");
+    assert.ok(acmeSummary);
+    assert.equal(acmeSummary.source, "workspace");
+    assert.equal(acmeSummary.name, "Workspace Acme Override");
+    assert.deepEqual(acmeSummary.overrides, ["user"]);
+    assert.equal(acmeSummary.guide_path, path.join(workspaceDir, "acme-brand", "GUIDE.md"));
+
+    const cleanSummary = discovery.templates.find((t) => t.id === "clean-minimal");
+    assert.ok(cleanSummary);
+    assert.equal(cleanSummary.source, "user");
+    assert.deepEqual(cleanSummary.overrides, ["builtin"]);
+
+    // Broken higher-precedence shadow falls back in list() with warning, but throws loudly on explicit loadTemplate()
+    const fieldSummary = discovery.templates.find((t) => t.id === "field-notes");
+    assert.equal(fieldSummary?.source, "builtin");
+    assert.throws(() => loadTemplate("field-notes", opts), /does not match manifest id/);
+    assert.throws(() => loadTemplate("missing-custom", opts), /Searched:/);
+
+    // Cross-layer palette lookup: built-in neo-tactile using user palette "acme-navy", and user acme-brand using built-in "strategic-indigo"
+    const userOnlyOpts = { cwd: path.join(tmpRoot, "empty-cwd"), userTemplatesDir: userDir, env: {} };
+    const neoWithAcmeCss = renderTemplateCss({
+      templateId: "neo-tactile",
+      palettePresetId: "acme-navy",
+      resolveOptions: userOnlyOpts,
+    });
+    assert.match(neoWithAcmeCss, /--sg-primary: #124E96;/);
+
+    const acmeWithIndigoCss = renderTemplateCss({
+      templateId: "acme-brand",
+      palettePresetId: "strategic-indigo",
+      resolveOptions: userOnlyOpts,
+    });
+    assert.match(acmeWithIndigoCss, /--sg-primary: #4F46E5;/);
+    // Relative ./assets/... URLs rewritten to file:// URIs while https:// stays intact
+    assert.match(acmeWithIndigoCss, /url\("file:\/\/\/.*assets\/Acme%20Logo\.png"\)/);
+    assert.match(acmeWithIndigoCss, /url\("file:\/\/\/.*assets\/fonts\/Acme\.ttf"\)/);
+    assert.match(acmeWithIndigoCss, /url\("https:\/\/example\.com\/bg\.png"\)/);
+
+    // Assets listing, quoted parens, uppercase URL(), comment preservation, and path-traversal protection
+    const assets = listTemplateAssets(acmeDir);
+    assert.deepEqual(
+      assets.map((a) => a.rel_path),
+      ["assets/Acme Logo.png", "assets/fonts/Acme.ttf"]
+    );
+    assert.ok(assets[0].file_uri.startsWith("file:///"));
+    const parenAndCommentCss = rewriteTemplateAssetUrls(
+      `/* url("./assets/../../commented.png") */\n.a { background: URL("./assets/Company Logo (1).png"); }`,
+      acmeDir
+    );
+    assert.match(parenAndCommentCss, /\/\* url\("\.\/assets\/\.\.\/\.\.\/commented\.png"\) \*\//);
+    assert.match(parenAndCommentCss, /url\("file:\/\/\/.*assets\/Company%20Logo%20\(1\)\.png"\)/);
+    assert.throws(
+      () => rewriteTemplateAssetUrls(`.x { background: url("./assets/../../secret.txt"); }`, acmeDir),
+      /escapes template assets directory/
+    );
+
+    // Plan validation against local template
+    const localPlan = DeckPlanSchema.parse({
+      meta: { title: "Acme Pitch", total_slides: 2 },
+      design_system: {
+        template: "acme-brand",
+        palette_preset: "acme-navy",
+        fonts: { heading: "Inter", body: "Inter" },
+      },
+      slides: [
+        { index: 1, role: "cover", layout_type: "hero_cover", title: "Acme", key_points: [], speaker_notes: "" },
+        { index: 2, role: "content", layout_type: "three_card_grid", title: "Highlights", key_points: ["Fast"], speaker_notes: "" },
+      ],
+    });
+    const planCheck = validatePlanAgainstTemplate(localPlan, userOnlyOpts);
+    assert.equal(planCheck.valid, true);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("initLocalTemplate scaffolds atomically with collision guards and checkTemplate catches forbidden CSS, contrast, and asset issues", () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-init-check-"));
+  try {
+    const fakeHome = path.join(tmpRoot, "home");
+    const fakeCwd = path.join(tmpRoot, "proj");
+    const userDir = getDefaultUserTemplatesDir(fakeHome);
+    const workspaceDir = getDefaultWorkspaceTemplatesDir(fakeCwd);
+    const resolveOpts = { cwd: fakeCwd, userTemplatesDir: userDir, env: {} };
+
+    // 1. Blank starter in user scope
+    const created = initLocalTemplate({
+      id: "my-brand",
+      name: "My Brand Deck",
+      scope: "user",
+      resolveOptions: resolveOpts,
+    });
+    assert.equal(created.status, "ok");
+    assert.equal(created.source, "user");
+    assert.equal(created.dir, path.join(userDir, "my-brand"));
+    assert.ok(fs.existsSync(path.join(created.dir, "template.json")));
+    assert.ok(fs.existsSync(path.join(created.dir, "style.css")));
+    assert.ok(fs.existsSync(path.join(created.dir, "GUIDE.md")));
+    assert.ok(fs.existsSync(path.join(created.dir, "assets")));
+
+    const starterCheck = checkTemplate({ templateId: "my-brand", strict: true, resolveOptions: resolveOpts });
+    assert.equal(starterCheck.valid, true, JSON.stringify(starterCheck));
+    assert.deepEqual(starterCheck.errors, []);
+    assert.deepEqual(starterCheck.warnings, []);
+
+    // 2. Collision guards (existing local, built-in shadowing, and built-in root target)
+    assert.throws(
+      () => initLocalTemplate({ id: "my-brand", scope: "user", resolveOptions: resolveOpts }),
+      /already exists/
+    );
+    assert.throws(
+      () => initLocalTemplate({ id: "clean-minimal", scope: "user", resolveOptions: resolveOpts }),
+      /shadows a built-in template/
+    );
+    assert.throws(
+      () => initLocalTemplate({ id: "Bad Name!", scope: "user", resolveOptions: resolveOpts }),
+      /Invalid template id/
+    );
+    assert.throws(
+      () => initLocalTemplate({ id: "no-overwrite-builtin", targetRootDir: DEFAULT_TEMPLATES_DIR, force: true }),
+      /built-in templates directory/
+    );
+
+    // All 5 shipped built-in templates must pass --strict with zero errors and zero warnings
+    for (const builtinId of ["clean-minimal", "field-notes", "mission-brief", "neo-tactile", "pastel-pop"]) {
+      const builtinCheck = checkTemplate({
+        templateId: builtinId,
+        strict: true,
+        resolveOptions: BUILTIN_ONLY,
+      });
+      assert.equal(builtinCheck.valid, true, `${builtinId}: ${JSON.stringify(builtinCheck)}`);
+      assert.deepEqual(builtinCheck.errors, []);
+      assert.deepEqual(builtinCheck.warnings, []);
+    }
+
+    // 3. Force overwrite local and clone --from clean-minimal into workspace scope (renames default palette so built-in presets are never shadowed)
+    const cloned = initLocalTemplate({
+      id: "client-deck",
+      from: "clean-minimal",
+      scope: "workspace",
+      resolveOptions: resolveOpts,
+    });
+    assert.equal(cloned.source, "workspace");
+    assert.equal(cloned.dir, path.join(workspaceDir, "client-deck"));
+    assert.equal(cloned.cloned_from, "clean-minimal");
+    const clonedLoaded = loadTemplate("client-deck", resolveOpts);
+    assert.equal(clonedLoaded.manifest.id, "client-deck");
+    assert.equal(clonedLoaded.manifest.default_palette_id, "client-deck-default");
+    assert.equal(clonedLoaded.manifest.palettes.length, 1);
+    assert.equal(clonedLoaded.manifest.meta?.source_origin, "Cloned from clean-minimal");
+    const clonedCheck = checkTemplate({ templateId: "client-deck", strict: true, resolveOptions: resolveOpts });
+    assert.equal(clonedCheck.valid, true, JSON.stringify(clonedCheck));
+    assert.deepEqual(clonedCheck.warnings, []);
+
+    const overwritten = initLocalTemplate({
+      id: "my-brand",
+      name: "My Brand V2",
+      scope: "user",
+      force: true,
+      resolveOptions: resolveOpts,
+    });
+    assert.equal(overwritten.status, "ok");
+    assert.equal(loadTemplate("my-brand", resolveOpts).manifest.name, "My Brand V2");
+
+    // 4. checkTemplate catches forbidden PPTX CSS, hardcoded colors, low contrast, missing/unsafe assets, and custom font reminders
+    const badCssDir = path.join(userDir, "my-brand");
+    fs.writeFileSync(
+      path.join(badCssDir, "style.css"),
+      [
+        `.slide-container {`,
+        `  background-color: #FFFFFF;`,
+        `  backdrop-filter: blur(8px);`,
+        `  clip-path: polygon(0 0, 100% 0, 100% 100%);`,
+        `  position: fixed;`,
+        `  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);`,
+        `  background-image: url("./assets/does-not-exist.png");`,
+        `}`,
+        `@keyframes spin { from { opacity: 0; } to { opacity: 1; } }`,
+      ].join("\n")
+    );
+    fs.mkdirSync(path.join(badCssDir, "assets", "fonts"), { recursive: true });
+    fs.writeFileSync(path.join(badCssDir, "assets", "fonts", "Brand.ttf"), Buffer.from("ttf"));
+
+    // Also lower palette contrast to trigger LOW_CONTRAST warning
+    const manifestPath = path.join(badCssDir, "template.json");
+    const manifestObj = JSON.parse(fs.readFileSync(manifestPath, "utf-8"));
+    manifestObj.palettes[0].palette.ground = "#FFFFFF";
+    manifestObj.palettes[0].palette.text_primary = "#CCCCCC";
+    fs.writeFileSync(manifestPath, JSON.stringify(manifestObj, null, 2));
+
+    const badReport = checkTemplate({ templateDir: badCssDir });
+    assert.equal(badReport.valid, false);
+    const errorCodes = new Set(badReport.errors.map((e) => e.code));
+    const warnCodes = new Set(badReport.warnings.map((w) => w.code));
+    assert.ok(errorCodes.has("FORBIDDEN_CSS_BACKDROP_FILTER"));
+    assert.ok(errorCodes.has("FORBIDDEN_CSS_CLIP_PATH"));
+    assert.ok(errorCodes.has("FORBIDDEN_CSS_POSITION"));
+    assert.ok(errorCodes.has("FORBIDDEN_CSS_ANIMATION"));
+    assert.ok(errorCodes.has("FORBIDDEN_CSS_BLUR_SHADOW"));
+    assert.ok(errorCodes.has("MISSING_ASSET"));
+    assert.ok(warnCodes.has("HARDCODED_COLOR"));
+    assert.ok(warnCodes.has("LOW_CONTRAST"));
+    assert.ok(warnCodes.has("CUSTOM_FONT_ASSET"));
+
+    // Hardcoded color alone passes default check with warning, fails strict check
+    fs.writeFileSync(
+      path.join(badCssDir, "style.css"),
+      `.slide-container { background-color: #F7F9FC; color: var(--sg-text-primary); }\n`
+    );
+    manifestObj.palettes[0].palette.text_primary = "#0F172A";
+    fs.writeFileSync(manifestPath, JSON.stringify(manifestObj, null, 2));
+    const nonStrict = checkTemplate({ templateDir: badCssDir, strict: false });
+    assert.equal(nonStrict.valid, true);
+    assert.ok(nonStrict.warnings.some((w) => w.code === "HARDCODED_COLOR"));
+    const strictCheck = checkTemplate({ templateDir: badCssDir, strict: true });
+    assert.equal(strictCheck.valid, false);
+    assert.ok(strictCheck.errors.some((e) => e.code === "HARDCODED_COLOR"));
+
+    // Color-first box-shadow handling, custom property guards, preview body backdrop, and selector/URL #fragments
+    fs.writeFileSync(path.join(badCssDir, "assets", "icons.svg"), "<svg/>");
+    fs.writeFileSync(
+      path.join(badCssDir, "style.css"),
+      [
+        `body { background: #1e293b; }`,
+        `.slide-container {`,
+        `  --card-box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);`,
+        `  background-color: var(--sg-ground);`,
+        `  color: var(--sg-text-primary);`,
+        `  box-shadow: var(--sg-ink) 6px 6px 0 0;`,
+        `}`,
+        `.custom-var-color { box-shadow: var(--brand-shade) 6px 6px 0 0; }`,
+        `#cafe { background-image: url("./assets/icons.svg#fade"); }`,
+      ].join("\n")
+    );
+    const validColorFirst = checkTemplate({ templateDir: badCssDir, strict: true });
+    assert.equal(validColorFirst.valid, true, JSON.stringify(validColorFirst));
+
+    fs.writeFileSync(
+      path.join(badCssDir, "style.css"),
+      `.slide-container { background-color: var(--sg-ground); box-shadow: rgba(0, 0, 0, 0.25) 0 0 12px; }\n`
+    );
+    const colorFirstBlur = checkTemplate({ templateDir: badCssDir });
+    assert.equal(colorFirstBlur.valid, false);
+    assert.ok(colorFirstBlur.errors.some((e) => e.code === "FORBIDDEN_CSS_BLUR_SHADOW"));
+
+    // Token-offset shadow with non-zero numeric blur must also be caught
+    fs.writeFileSync(
+      path.join(badCssDir, "style.css"),
+      `.slide-container { background-color: var(--sg-ground); box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 12px 0 var(--sg-ink); }\n`
+    );
+    const varOffsetBlur = checkTemplate({ templateDir: badCssDir });
+    assert.equal(varOffsetBlur.valid, false);
+    assert.ok(varOffsetBlur.errors.some((e) => e.code === "FORBIDDEN_CSS_BLUR_SHADOW"));
+
+    // Broken workspace template reports true source & dir on checkTemplate failure
+    const brokenWsDir = path.join(workspaceDir, "broken-ws");
+    fs.mkdirSync(brokenWsDir, { recursive: true });
+    fs.writeFileSync(path.join(brokenWsDir, "template.json"), "{bad");
+    const brokenWsCheck = checkTemplate({ templateId: "broken-ws", resolveOptions: resolveOpts });
+    assert.equal(brokenWsCheck.valid, false);
+    assert.equal(brokenWsCheck.source, "workspace");
+    assert.equal(brokenWsCheck.dir, brokenWsDir);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("inspectPptxFile extracts slide dimensions, colors, fonts, structure, and sanitized media from real PPTX", async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-pptx-inspect-"));
+  try {
+    const logoPath = path.join(tmpRoot, "brand-mark.png");
+    fs.writeFileSync(logoPath, Buffer.from(TINY_PNG_DATA_URI.split(",")[1], "base64"));
+    const pptxPath = path.join(tmpRoot, "reference.pptx");
+    const ir: LayoutIR = LayoutIRSchema.parse({
+      canvas: { width_px: 1280, height_px: 720 },
+      slides: [
+        {
+          index: 1,
+          background_color: "#0B1F3A",
+          elements: [
+            {
+              id: "s1_box",
+              type: "shape",
+              z_index: 1,
+              x: 40,
+              y: 40,
+              w: 220,
+              h: 36,
+              fill_color: "#E5532D",
+              border_color: "#124E96",
+              border_width_px: 2,
+              border_radius_px: 8,
+            },
+            {
+              id: "s1_title",
+              type: "text",
+              z_index: 2,
+              x: 40,
+              y: 120,
+              w: 900,
+              h: 90,
+              text: "Quarterly Review",
+              font_family: "Inter",
+              font_size_px: 44,
+              font_weight: 700,
+              color: "#F8FAFC",
+              align: "LEFT",
+              line_height_px: 52,
+            },
+            {
+              id: "s1_logo",
+              type: "image",
+              z_index: 3,
+              x: 1080,
+              y: 40,
+              w: 140,
+              h: 48,
+              src: logoPath,
+              object_fit: "contain",
+            },
+          ],
+        },
+        {
+          index: 2,
+          background_color: "#F7F9FC",
+          elements: [
+            {
+              id: "s2_tbl",
+              type: "table",
+              z_index: 1,
+              x: 64,
+              y: 140,
+              w: 800,
+              h: 200,
+              rows: 2,
+              cols: 2,
+              cells: [
+                {
+                  row: 0,
+                  col: 0,
+                  text: "Metric",
+                  fill_color: "#124E96",
+                  text_color: "#FFFFFF",
+                  font_size_px: 18,
+                  bold: true,
+                },
+                {
+                  row: 1,
+                  col: 0,
+                  text: "ARR",
+                  fill_color: "#FFFFFF",
+                  text_color: "#0B1F3A",
+                  font_size_px: 18,
+                  bold: false,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    await compilePptxFromIR(ir, pptxPath);
+    const extractedAssetsDir = path.join(tmpRoot, "extracted-assets");
+    const report = inspectPptxFile(pptxPath, { outAssetsDir: extractedAssetsDir });
+
+    assert.equal(report.slide_count, 2);
+    assert.equal(report.aspect_ratio, "16:9");
+    assert.ok(report.slide_size_in && Math.abs(report.slide_size_in.width - 13.33) < 0.05);
+    assert.ok(report.top_colors.some((c) => c.hex === "#124E96"));
+    assert.ok(report.top_colors.some((c) => c.hex === "#E5532D"));
+    assert.ok(report.fonts.some((f) => f.name === "Inter"));
+    assert.equal(report.slides.length, 2);
+    assert.ok(report.slides[0].text_snippets.includes("Quarterly Review"));
+    assert.ok(report.slides[0].image_count >= 1);
+    assert.ok(report.slides[1].table_count >= 1);
+    assert.ok(report.media.length >= 1);
+    assert.ok(report.media[0].extracted_path && fs.existsSync(report.media[0].extracted_path));
+    // Verify extracted file is strictly inside extractedAssetsDir and starts with PNG signature
+    const pngHead = fs.readFileSync(report.media[0].extracted_path).subarray(0, 4);
+    assert.deepEqual(Array.from(pngHead), [0x89, 0x50, 0x4e, 0x47]);
+
+    // Corrupted / non-ZIP file throws a clear error
+    const bogusPath = path.join(tmpRoot, "not-a-zip.pptx");
+    fs.writeFileSync(bogusPath, "plain text, not a pptx");
+    assert.throws(() => inspectPptxFile(bogusPath), /not a valid ZIP/);
+
+    // ZIP-slip media path (ppt/media/../../evil.png) must never escape outAssetsDir
+    const makeStoredZip = (files: Array<{ name: string; data: Buffer }>): Buffer => {
+      const localParts: Buffer[] = [];
+      const cdParts: Buffer[] = [];
+      let offset = 0;
+      for (const f of files) {
+        const nameBuf = Buffer.from(f.name, "utf-8");
+        const local = Buffer.alloc(30 + nameBuf.length);
+        local.writeUInt32LE(0x04034b50, 0);
+        local.writeUInt16LE(20, 4);
+        local.writeUInt16LE(0, 8);
+        local.writeUInt32LE(f.data.length, 18);
+        local.writeUInt32LE(f.data.length, 22);
+        local.writeUInt16LE(nameBuf.length, 26);
+        nameBuf.copy(local, 30);
+        localParts.push(local, f.data);
+
+        const cd = Buffer.alloc(46 + nameBuf.length);
+        cd.writeUInt32LE(0x02014b50, 0);
+        cd.writeUInt16LE(20, 4);
+        cd.writeUInt16LE(20, 6);
+        cd.writeUInt16LE(0, 10);
+        cd.writeUInt32LE(f.data.length, 20);
+        cd.writeUInt32LE(f.data.length, 24);
+        cd.writeUInt16LE(nameBuf.length, 28);
+        cd.writeUInt32LE(offset, 42);
+        nameBuf.copy(cd, 46);
+        cdParts.push(cd);
+        offset += local.length + f.data.length;
+      }
+      const cdBuf = Buffer.concat(cdParts);
+      const eocd = Buffer.alloc(22);
+      eocd.writeUInt32LE(0x06054b50, 0);
+      eocd.writeUInt16LE(files.length, 8);
+      eocd.writeUInt16LE(files.length, 10);
+      eocd.writeUInt32LE(cdBuf.length, 12);
+      eocd.writeUInt32LE(offset, 16);
+      return Buffer.concat([...localParts, cdBuf, eocd]);
+    };
+
+    const slipPptxPath = path.join(tmpRoot, "zipslip.pptx");
+    fs.writeFileSync(
+      slipPptxPath,
+      makeStoredZip([
+        { name: "ppt/media/../../evil.png", data: Buffer.from("bad") },
+        { name: "ppt/media/safe.png", data: Buffer.from("good") },
+      ])
+    );
+    const slipOutDir = path.join(tmpRoot, "nested", "safe-assets");
+    const slipReport = inspectPptxFile(slipPptxPath, { outAssetsDir: slipOutDir });
+    assert.deepEqual(
+      slipReport.media.map((m) => m.file_name),
+      ["safe.png"]
+    );
+    assert.equal(fs.existsSync(path.join(tmpRoot, "evil.png")), false);
+    assert.equal(fs.existsSync(path.join(tmpRoot, "nested", "evil.png")), false);
+    assert.equal(fs.existsSync(path.join(slipOutDir, "safe.png")), true);
+
+    // OOXML edge cases: reordered <p:sldIdLst>, empty majorFont without bleeding into minorFont, and single-pass XML entity decoding (&amp;lt;div&amp;gt; -> &lt;div&gt;)
+    const ooxmlEdgePptx = path.join(tmpRoot, "edge-order.pptx");
+    fs.writeFileSync(
+      ooxmlEdgePptx,
+      makeStoredZip([
+        {
+          name: "ppt/presentation.xml",
+          data: Buffer.from(
+            `<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldIdLst><p:sldId id="257" r:id="rId2"/><p:sldId id="256" r:id="rId1"/></p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/></p:presentation>`
+          ),
+        },
+        {
+          name: "ppt/_rels/presentation.xml.rels",
+          data: Buffer.from(
+            `<Relationships><Relationship Id="rId1" Target="slides/slide1.xml"/><Relationship Id="rId2" Target="slides/slide2.xml"/></Relationships>`
+          ),
+        },
+        {
+          name: "ppt/theme/theme1.xml",
+          data: Buffer.from(
+            `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:themeElements><a:clrScheme name="T"><a:dk1><a:srgbClr val="112233"/></a:dk1></a:clrScheme><a:fontScheme name="F"><a:majorFont><a:latin typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Roboto"/></a:minorFont></a:fontScheme></a:themeElements></a:theme>`
+          ),
+        },
+        {
+          name: "ppt/slides/slide1.xml",
+          data: Buffer.from(
+            `<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Second In Deck</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`
+          ),
+        },
+        {
+          name: "ppt/slides/slide2.xml",
+          data: Buffer.from(
+            `<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>&amp;lt;div&amp;gt; First In Deck</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`
+          ),
+        },
+      ])
+    );
+    const edgeReport = inspectPptxFile(ooxmlEdgePptx);
+    assert.equal(edgeReport.theme_fonts.major, undefined, "Empty majorFont must not bleed into minorFont");
+    assert.equal(edgeReport.theme_fonts.minor, "Roboto");
+    assert.equal(edgeReport.slides.length, 2);
+    assert.equal(edgeReport.slides[0].path, "ppt/slides/slide2.xml");
+    assert.equal(edgeReport.slides[0].title_guess, "&lt;div&gt; First In Deck");
+    assert.equal(edgeReport.slides[1].path, "ppt/slides/slide1.xml");
+    assert.equal(edgeReport.slides[1].title_guess, "Second In Deck");
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("local custom template E2E: CLI wrappers, local logo asset -> QA -> IR -> PPTX, extract-pptx roundtrip, and installSkill non-interference", async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-local-e2e-"));
+  try {
+    const fakeUserDir = path.join(tmpRoot, "user-home", ".slide-generator", "templates");
+    const fakeCwd = path.join(tmpRoot, "client-work");
+    fs.mkdirSync(fakeCwd, { recursive: true });
+    const resolveOpts = { cwd: fakeCwd, userTemplatesDir: fakeUserDir, env: {} };
+
+    // 1. paths + scaffold + inspect + check via scripts/templates.ts pure wrappers
+    const pathsBefore = getTemplatePaths(resolveOpts);
+    assert.ok(pathsBefore.some((p) => p.source === "user" && p.dir === fakeUserDir));
+    assert.ok(pathsBefore.some((p) => p.source === "builtin" && p.exists === true));
+
+    const initRes = scaffoldLocalTemplate({
+      id: "aurora-local",
+      name: "Aurora Local",
+      scope: "user",
+      resolveOptions: resolveOpts,
+    });
+    assert.equal(initRes.status, "ok");
+    assert.equal(initRes.source, "user");
+
+    // Add a local logo PNG under assets/
+    const logoFile = path.join(initRes.dir, "assets", "aurora-logo.png");
+    fs.writeFileSync(logoFile, Buffer.from(TINY_PNG_DATA_URI.split(",")[1], "base64"));
+
+    const details = inspectTemplateDetails("aurora-local", resolveOpts);
+    assert.equal(details.id, "aurora-local");
+    assert.equal(details.source, "user");
+    assert.equal(details.guide_path, path.join(initRes.dir, "GUIDE.md"));
+    assert.equal(details.assets.length, 1);
+    assert.equal(details.assets[0].rel_path, "assets/aurora-logo.png");
+    assert.ok(details.assets[0].file_uri.startsWith("file:///"));
+
+    const discovery = discoverTemplatesList(resolveOpts);
+    assert.ok(discovery.templates.some((t) => t.id === "aurora-local" && t.source === "user"));
+    assert.equal(discovery.warnings.length, 0);
+
+    const checkRes = runTemplateCheck({ templateId: "aurora-local", strict: true, resolveOptions: resolveOpts });
+    assert.equal(checkRes.valid, true, JSON.stringify(checkRes));
+
+    // 2. Plan validation + CSS emit + 3-slide HTML deck using local template & local logo asset
+    const planPath = path.join(tmpRoot, "plan.json");
+    const plan = {
+      meta: { title: "Aurora Local Deck", language: "en", total_slides: 3 },
+      design_system: {
+        template: "aurora-local",
+        palette_preset: "aurora-local-default",
+        fonts: { heading: "Inter", body: "Inter", mono: "JetBrains Mono" },
+      },
+      slides: [
+        { index: 1, role: "cover", layout_type: "hero_cover", title: "Aurora Local Deck", subtitle: "Private Brand Template", key_points: [], speaker_notes: "" },
+        { index: 2, role: "content", layout_type: "content_cards", title: "Three Reusable Pillars", key_points: ["Fast", "Editable", "Private"], speaker_notes: "" },
+        { index: 3, role: "closing", layout_type: "hero_cover", title: "Thank You", subtitle: "Built locally", key_points: [], speaker_notes: "" },
+      ],
+    };
+    fs.writeFileSync(planPath, JSON.stringify(plan, null, 2));
+
+    const planVal = validatePlanFile(planPath, resolveOpts);
+    assert.equal(planVal.valid, true, JSON.stringify(planVal));
+
+    const cssOutPath = path.join(tmpRoot, "template.css");
+    const cssBuilt = buildTemplateCssFile({ planPath, outPath: cssOutPath, resolveOptions: resolveOpts });
+    assert.ok(fs.existsSync(cssOutPath));
+
+    const deckPath = path.join(tmpRoot, "deck.html");
+    const deckHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+${cssBuilt.css}
+  </style>
+</head>
+<body style="margin:0;background:#111;">
+  <section class="slide-container lt-slide--dark" data-slide-index="1">
+    <img src="${details.assets[0].file_uri}" alt="Aurora Logo" style="width:96px;height:32px;object-fit:contain;margin-bottom:24px;" />
+    <p class="lt-kicker">PRIVATE BRAND TEMPLATE</p>
+    <h1 class="lt-title">Aurora Local Deck</h1>
+    <div class="lt-rule"></div>
+    <p class="lt-subtitle">Reusable locally without touching built-in templates</p>
+  </section>
+  <section class="slide-container" data-slide-index="2">
+    <p class="lt-kicker">PILLARS</p>
+    <h2 class="lt-title">Three Reusable Pillars</h2>
+    <div class="lt-grid-3">
+      <div class="lt-card"><h3 class="lt-card-title">Fast</h3><p class="lt-card-body">Scaffold and check locally in seconds.</p></div>
+      <div class="lt-card"><h3 class="lt-card-title">Editable</h3><p class="lt-card-body">Native PowerPoint shapes and text.</p></div>
+      <div class="lt-card"><h3 class="lt-card-title">Private</h3><p class="lt-card-body">Stored outside git and skill installs.</p></div>
+    </div>
+  </section>
+  <section class="slide-container lt-slide--dark" data-slide-index="3">
+    <p class="lt-kicker">CLOSING</p>
+    <h2 class="lt-title">Thank You</h2>
+    <div class="lt-rule"></div>
+    <p class="lt-subtitle">Built with local template aurora-local</p>
+  </section>
+</body>
+</html>`;
+    fs.writeFileSync(deckPath, deckHtml, "utf-8");
+
+    // 3. Real pipeline: Playwright QA -> DOM extract -> PPTX compile -> extract-pptx roundtrip
+    const qaReport = await runQaScreenshot({ htmlPath: deckPath, outDir: path.join(tmpRoot, "qa") });
+    assert.equal(qaReport.total_slides, 3);
+    assert.deepEqual(qaReport.overflow_slides, []);
+
+    const irPath = path.join(tmpRoot, "layout_ir.json");
+    const ir = await extractDom({ htmlPath: deckPath, outPath: irPath, rasterDir: path.join(tmpRoot, "raster") });
+    assert.equal(ir.slides.length, 3);
+    assert.ok(ir.slides[0].elements.some((el) => el.type === "image"));
+
+    const pptxPath = path.join(tmpRoot, "aurora.pptx");
+    await compilePptx({ irPath, outPath: pptxPath });
+    assert.ok(fs.existsSync(pptxPath));
+
+    const roundtripReportPath = path.join(tmpRoot, "pptx-report.json");
+    const roundtripAssetsDir = path.join(tmpRoot, "roundtrip-assets");
+    const pptxReport = extractPptxTemplateInfo({
+      pptxPath,
+      outAssetsDir: roundtripAssetsDir,
+      outPath: roundtripReportPath,
+    });
+    assert.equal(pptxReport.slide_count, 3);
+    assert.equal(pptxReport.aspect_ratio, "16:9");
+    assert.ok(pptxReport.media.length >= 1);
+    assert.ok(fs.existsSync(roundtripReportPath));
+
+    // 4. installSkill runs twice without touching local templates and bundles pptx-inspect.ts
+    const skillTarget = path.join(tmpRoot, "installed-skill");
+    installSkill({ targetDir: skillTarget, installFonts: false });
+    installSkill({ targetDir: skillTarget, installFonts: false });
+    assert.ok(fs.existsSync(path.join(initRes.dir, "template.json")));
+    assert.ok(fs.existsSync(logoFile));
+    assert.ok(fs.existsSync(path.join(skillTarget, "scripts", "lib", "pptx-inspect.ts")));
+
+    // 5. .gitignore ignores workspace-local .slide-generator/ directory
+    const gitignore = fs.readFileSync(path.resolve(".gitignore"), "utf-8");
+    assert.match(gitignore, /^\.slide-generator\/$/m);
+
+    // 6. Real CLI subprocess smoke checks with isolated HOME/USERPROFILE and --templates-dir
+    const cliRoot = path.join(tmpRoot, "cli-templates");
+    const cliHome = path.join(tmpRoot, "cli-home");
+    fs.mkdirSync(cliHome, { recursive: true });
+    const tsxImportUrl = import.meta.resolve("tsx");
+    const runTemplatesCli = (args: string[]) =>
+      spawnSync(process.execPath, ["--import", tsxImportUrl, path.resolve("scripts/templates.ts"), ...args], {
+        cwd: fakeCwd,
+        env: { ...process.env, HOME: cliHome, USERPROFILE: cliHome, SLIDE_GENERATOR_TEMPLATES_DIR: "" },
+        encoding: "utf-8",
+      });
+
+    const pathsRun = runTemplatesCli(["paths"]);
+    assert.equal(pathsRun.status, 0, pathsRun.stderr);
+    const pathsJson = JSON.parse(pathsRun.stdout) as { env_var: string; search_paths: Array<{ source: string }> };
+    assert.equal(pathsJson.env_var, "SLIDE_GENERATOR_TEMPLATES_DIR");
+
+    const initRun = runTemplatesCli(["init", "--id", "sub-cli", "--templates-dir", cliRoot]);
+    assert.equal(initRun.status, 0, initRun.stderr);
+
+    const checkPassRun = runTemplatesCli(["check", "--template", "sub-cli", "--templates-dir", cliRoot, "--strict"]);
+    assert.equal(checkPassRun.status, 0, checkPassRun.stderr);
+    assert.equal((JSON.parse(checkPassRun.stdout) as { valid: boolean }).valid, true);
+
+    const extractRun = runTemplatesCli(["extract-pptx", "--pptx", pptxPath]);
+    assert.equal(extractRun.status, 0, extractRun.stderr);
+    assert.equal((JSON.parse(extractRun.stdout) as { slide_count: number }).slide_count, 3);
+
+    // CLI exits 1 on invalid flags, mutually exclusive --scope + --templates-dir, and failing check
+    const badSourceRun = runTemplatesCli(["list", "--source", "bogus"]);
+    assert.equal(badSourceRun.status, 1);
+    const conflictInitRun = runTemplatesCli(["init", "--id", "x", "--scope", "workspace", "--templates-dir", cliRoot]);
+    assert.equal(conflictInitRun.status, 1);
+    fs.writeFileSync(path.join(cliRoot, "sub-cli", "style.css"), ".slide-container { backdrop-filter: blur(4px); }\n");
+    const checkFailRun = runTemplatesCli(["check", "--dir", path.join(cliRoot, "sub-cli")]);
+    assert.equal(checkFailRun.status, 1);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

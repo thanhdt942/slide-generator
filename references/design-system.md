@@ -6,7 +6,7 @@ Read this document in **Stage 1** before writing `plan.json`.
 
 `slide-generator` separates **structural template** from **color palette** so you can change a deck's entire visual and layout grammar independently of its colors:
 
-- **Template (`design_system.template`):** Lives in `templates/<id>/` (`template.json`, `style.css`, `GUIDE.md`). Controls canvas pattern (`solid`, `dot_grid`, `ruled_grid`), card style (`flat_hairline`, `hard_offset`, `borderless_rule`, `tonal_block`, `pastel_panel`), border/radius/shadow geometry, header/footer chrome, which slide roles use `dark_ground`, density caps, and the available `layout_type` catalog.
+- **Template (`design_system.template`):** Lives in built-in `templates/<id>/` or a local template store (`~/.slide-generator/templates/<id>/`, `<cwd>/.slide-generator/templates/<id>/`, or `SLIDE_GENERATOR_TEMPLATES_DIR`) with `template.json`, `style.css`, `GUIDE.md`, and optional `assets/`. Controls canvas pattern (`solid`, `dot_grid`, `ruled_grid`), card style, border/radius/shadow geometry, header/footer chrome, which slide roles use `dark_ground`, density caps, and the available `layout_type` catalog.
 - **Palette (`design_system.palette_preset` + `design_system.palette`):** Controls semantic colors only. Any 7-role palette can drive any template; omitted extended roles are derived automatically via sRGB mixing when `scripts/templates.ts css` runs.
 
 ### Shipped Templates
@@ -19,11 +19,13 @@ Read this document in **Stage 1** before writing `plan.json`.
 | `neo-tactile` | Technical seminars, workshops, architecture & research decks | `24px` dot-grid canvas, `2.5px` ink borders, `6px` hard offset shadows, alternating fill/shadow rhythm, pill eyebrows, segmented progress strip, takeaway banners, question-led titles | `cover`, `divider`, `interstitial`, `closing` (+ `dark_takeaways_grid`) | 27 | `templates/neo-tactile/GUIDE.md` |
 | `pastel-pop` | Sales growth strategies, retail & brand playbooks, team kickoffs | Warm cream canvas + rotating full-bleed pastel washes, sharp `1.5px`-framed cream boxes, borderless rounded pastel cards, thick `4px` pastel-ringed capsule pills, underlined uppercase kickers, pill progress meters | `interstitial` (+ optional dark divider) | 13 | `templates/pastel-pop/GUIDE.md` |
 
-Inspect all installed templates (including custom ones added under `templates/`) with:
+Inspect all available templates — both built-in and local custom templates under `~/.slide-generator/templates/`, `<cwd>/.slide-generator/templates/`, or `SLIDE_GENERATOR_TEMPLATES_DIR` — with:
 
 ```bash
 npx tsx scripts/templates.ts list
 ```
+
+Read the `guide_path` returned by `npx tsx scripts/templates.ts inspect --template <id>` rather than assuming `templates/<id>/GUIDE.md`. If a local template sets `meta.locked_palette: true`, preserve its default palette unless the user explicitly asks to recolor. See `references/local-templates.md` to create or validate a local custom template.
 
 ## 2. Role-Based Color Palette
 
@@ -111,7 +113,7 @@ Select from the verified Google Fonts below (maximum **2 primary font families**
 
 ## 4. Layouts & Content Density
 
-Layouts are owned by each template rather than shared globally. Read `templates/<id>/GUIDE.md` (or run `npx tsx scripts/templates.ts inspect --template <id>`) after choosing your template:
+Layouts are owned by each template rather than shared globally. Run `npx tsx scripts/templates.ts inspect --template <id>` and read its resolved `guide_path` after choosing your template:
 
 - `clean-minimal` keeps content slides to 40–50 words, 10-word action titles, 30%+ whitespace, and strictly forbids consecutive identical `layout_type`.
 - `field-notes` keeps content slides to 20–42 words, 2–7-word bare editorial headlines, 40%+ whitespace, zero bullet dots, and strictly forbids consecutive identical `layout_type`.

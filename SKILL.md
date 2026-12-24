@@ -11,11 +11,11 @@ Execute the 6 stages below in order. Create a dedicated workspace directory for 
 
 ## Stage 1: Outline, Template & Design System (`plan.json`)
 
-1. Read `references/design-system.md` (and `templates/README.md` or run `npx tsx scripts/templates.ts list`) to select:
-   - a **template** (`design_system.template`, e.g. `clean-minimal`, `field-notes`, `mission-brief`, `neo-tactile`, or `pastel-pop` — controls surface grammar, chrome, dark-slide cadence, and layout catalog),
-   - a **palette** (`palette_preset` and/or `palette` — swappable independently of the template), and
+1. Read `references/design-system.md` and run `npx tsx scripts/templates.ts list` (covering both shipped built-in templates and any local custom templates in `~/.slide-generator/templates/` or `<cwd>/.slide-generator/templates/`) to select:
+   - a **template** (`design_system.template`, e.g. built-in `clean-minimal`, `field-notes`, `mission-brief`, `neo-tactile`, `pastel-pop`, or any local custom template — controls surface grammar, chrome, dark-slide cadence, and layout catalog),
+   - a **palette** (`palette_preset` and/or `palette` — swappable independently of the template; preserve the template's default palette when `meta.locked_palette` is `true` unless the user asks to recolor), and
    - a curated **Google Fonts** pairing matched to the presentation's language.
-2. Read the selected template's `templates/<id>/GUIDE.md` for its valid `layout_type` values, chrome rules, and storytelling cadence.
+2. Run `npx tsx scripts/templates.ts inspect --template <id>` and read the resolved `guide_path` (do not assume `templates/<id>/GUIDE.md`, since local templates live outside the skill folder) for its valid `layout_type` values, chrome rules, local `assets[]` URIs, and storytelling cadence.
 3. If the topic requires current data or facts, research them before drafting slide copy.
 4. Read `references/schemas.md` (and `schemas/plan.schema.json`), then write `./workspace/<slug>/plan.json`.
    - **Required rule:** Never repeat the same `layout_type` on two consecutive slides (except consecutive progressive-reveal slides sharing a `reveal_group` when the template enables `allow_consecutive_layout_for_reveal`).
@@ -41,7 +41,7 @@ If an image slot returns `"status": "failed"`, switch that slide to a non-image 
    ```bash
    npx tsx scripts/templates.ts css --plan ./workspace/<slug>/plan.json --out ./workspace/<slug>/template.css
    ```
-2. Write a **single file** `./workspace/<slug>/deck.html` embedding the generated `template.css` inside `<style>` (plus any slide-specific layout rules), combining `plan.json` copy, `templates/<id>/GUIDE.md` markup patterns, and verified image URLs from `assets.json`.
+2. Write a **single file** `./workspace/<slug>/deck.html` embedding the generated `template.css` inside `<style>` (plus any slide-specific layout rules), combining `plan.json` copy, markup patterns from the resolved `guide_path` (and any local `assets[]` `file_uri`s returned by Stage 1's `inspect`), and verified image URLs from `assets.json`.
 3. Enforce the fixed `1280x720px` frame (`overflow: hidden`), set `data-slide-index="<1..N>"` on every `.slide-container`, and never place `<text>` inside `<svg>`.
 
 ## Stage 4: Visual QA Loop
@@ -76,9 +76,14 @@ npx tsx scripts/extract-dom.ts --html ./workspace/<slug>/deck.html --out ./works
 
 Return the generated `.pptx` path or Google Slides URL with a concise summary of the slide count and selected template.
 
+## Creating or Managing Local Custom Templates
+
+When the user wants to turn their own `.pptx`, PDF/screenshots, HTML deck, or brand guidelines into a private reusable template stored locally on their machine (outside the skill directory so upgrades never wipe it), read `references/local-templates.md` and use `scripts/templates.ts` (`paths`, `init`, `extract-pptx`, `check`).
+
 ## Reference Documents
 
 - `references/design-system.md` — Read in Stage 1 for template selection, palette roles, and curated Google Fonts.
-- `templates/README.md` — Overview and comparison matrix of installed templates (`templates/<id>/GUIDE.md` holds each template's layout catalog).
+- `references/local-templates.md` — Read when onboarding, customizing, or validating a user's own local template under `~/.slide-generator/templates/` or `<cwd>/.slide-generator/templates/`.
+- `templates/README.md` — Overview and comparison matrix of built-in and local templates.
 - `references/schemas.md` — Read in Stages 1, 2, 4, and 5 for JSON contracts and schemas (`schemas/*.schema.json`).
 - `references/html-css-rules.md` — Read in Stage 3 before authoring `deck.html`.
