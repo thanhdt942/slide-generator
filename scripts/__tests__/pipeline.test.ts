@@ -2960,6 +2960,7 @@ test("initLocalTemplate scaffolds atomically with collision guards and checkTemp
         `  color: var(--sg-text-primary);`,
         `  box-shadow: var(--sg-ink) 6px 6px 0 0;`,
         `}`,
+        `.custom-var-color { box-shadow: var(--brand-shade) 6px 6px 0 0; }`,
         `#cafe { background-image: url("./assets/icons.svg#fade"); }`,
       ].join("\n")
     );
@@ -2973,6 +2974,15 @@ test("initLocalTemplate scaffolds atomically with collision guards and checkTemp
     const colorFirstBlur = checkTemplate({ templateDir: badCssDir });
     assert.equal(colorFirstBlur.valid, false);
     assert.ok(colorFirstBlur.errors.some((e) => e.code === "FORBIDDEN_CSS_BLUR_SHADOW"));
+
+    // Token-offset shadow with non-zero numeric blur must also be caught
+    fs.writeFileSync(
+      path.join(badCssDir, "style.css"),
+      `.slide-container { background-color: var(--sg-ground); box-shadow: var(--sg-shadow-x) var(--sg-shadow-y) 12px 0 var(--sg-ink); }\n`
+    );
+    const varOffsetBlur = checkTemplate({ templateDir: badCssDir });
+    assert.equal(varOffsetBlur.valid, false);
+    assert.ok(varOffsetBlur.errors.some((e) => e.code === "FORBIDDEN_CSS_BLUR_SHADOW"));
 
     // Broken workspace template reports true source & dir on checkTemplate failure
     const brokenWsDir = path.join(workspaceDir, "broken-ws");

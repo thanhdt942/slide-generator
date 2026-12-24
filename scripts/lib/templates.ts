@@ -1573,25 +1573,29 @@ function inspectBoxShadows(cssNoComments: string, errors: TemplateCheckIssue[]):
         continue;
       }
 
-      const explicitNumericCount = rawTokens.filter((t) => parseLengthPxValue(t) !== null).length;
+      const isKnownColor = (tok: string): boolean =>
+        isCssColorToken(tok) || (/^var\(/i.test(tok) && CSS_COLOR_VAR_HINT_RE.test(tok));
+
+      const nonColorTokens = rawTokens.filter((tok) => !isKnownColor(tok));
+      const hasKnownColor = nonColorTokens.length < rawTokens.length;
+      // CSS box-shadow permits at most 4 lengths; if no known color token was found and >4
+      // tokens remain, a leading or trailing custom var(...) must be the color token.
+      const lengthCandidates = [...nonColorTokens];
+      if (!hasKnownColor && lengthCandidates.length > 4) {
+        if (/^var\(/i.test(lengthCandidates[0])) {
+          lengthCandidates.shift();
+        } else if (/^var\(/i.test(lengthCandidates[lengthCandidates.length - 1])) {
+          lengthCandidates.pop();
+        }
+      }
+
       const lengths: Array<number | "var"> = [];
-      for (const tok of rawTokens) {
-        if (isCssColorToken(tok)) continue;
+      for (const tok of lengthCandidates) {
         const parsed = parseLengthPxValue(tok);
         if (parsed !== null) {
           lengths.push(parsed);
-          continue;
-        }
-        if (/^calc\(/i.test(tok)) {
+        } else if (/^(?:var|calc)\(/i.test(tok)) {
           lengths.push("var");
-          continue;
-        }
-        if (/^var\(/i.test(tok)) {
-          const looksLikeColorVar =
-            CSS_COLOR_VAR_HINT_RE.test(tok) || explicitNumericCount >= 2;
-          if (!looksLikeColorVar) {
-            lengths.push("var");
-          }
         }
       }
       // 3rd length in box-shadow (index 2) is blur-radius
