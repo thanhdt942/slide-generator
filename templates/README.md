@@ -24,6 +24,7 @@ Each directory under `templates/<id>/` defines a complete, self-contained **stru
 
 ```bash
 npx tsx scripts/templates.ts list
+npx tsx scripts/templates.ts paths
 npx tsx scripts/templates.ts inspect --template neo-tactile
 npx tsx scripts/templates.ts css --plan ./workspace/<slug>/plan.json
 npx tsx scripts/templates.ts css --template neo-tactile --palette strategic-indigo
@@ -33,9 +34,28 @@ npx tsx scripts/templates.ts css --template pastel-pop --palette strategic-indig
 npx tsx scripts/templates.ts validate --plan ./workspace/<slug>/plan.json
 ```
 
-## Adding a New Template
+## Local Custom Templates (Private & Upgrade-Safe)
+
+Users who want to save their own brand or reference template locally without modifying the skill bundle should store it outside `templates/`. `scripts/templates.ts` resolves templates across layers in strict precedence order:
+
+1. `--templates-dir <dir>` / `SLIDE_GENERATOR_TEMPLATES_DIR` (`cli` / `env` — supports multiple paths separated by `:` or `;`)
+2. `<cwd>/.slide-generator/templates/` (`workspace` — optional project-scoped local templates)
+3. `~/.slide-generator/templates/` (`user` — default machine-wide local store; survives `npm run install:skill` upgrades untouched)
+4. `<skillDir>/templates/` (`builtin` — shipped read-only templates)
+
+Scaffold, extract from `.pptx`, and validate a local template with:
+
+```bash
+npx tsx scripts/templates.ts init --id my-brand [--from clean-minimal] [--scope user|workspace]
+npx tsx scripts/templates.ts extract-pptx --pptx ./reference.pptx --out-assets ./tmp/media
+npx tsx scripts/templates.ts check --template my-brand
+```
+
+See [references/local-templates.md](../references/local-templates.md) for the full 5-step onboarding workflow, optional `assets/` logo/font conventions, and `meta.locked_palette`.
+
+## Adding a Built-In Template
 
 1. Create `templates/<kebab-id>/{template.json,style.css,GUIDE.md}`.
 2. Reference only `--sg-*` CSS custom properties inside `.slide-container` so any palette works without edits.
-3. Run `npm test` to validate the manifest, component/layout references, and English-only skill rules.
-4. Run `npm run install:skill` to copy the new template into `.agents/skills/slide-generator/templates/`.
+3. Run `npx tsx scripts/templates.ts check --template <kebab-id> --strict` and `npm test` to validate the manifest, contrast, component/layout references, and English-only skill rules.
+4. Run `npm run install:skill` to copy the new built-in template into `.agents/skills/slide-generator/templates/`.
