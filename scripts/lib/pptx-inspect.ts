@@ -70,11 +70,19 @@ const EMU_PER_PT = 12700;
 const MAX_ZIP_ENTRY_BYTES = 64 * 1024 * 1024; // 64 MiB cap against decompression bombs
 const MAX_ELEMENTS_PER_SLIDE = 40;
 
-const SCHEME_COLOR_ALIASES: Readonly<Record<string, string>> = {
+const DEFAULT_COLOR_MAP: Readonly<Record<string, string>> = {
   bg1: "lt1",
   tx1: "dk1",
   bg2: "lt2",
   tx2: "dk2",
+  accent1: "accent1",
+  accent2: "accent2",
+  accent3: "accent3",
+  accent4: "accent4",
+  accent5: "accent5",
+  accent6: "accent6",
+  hlink: "hlink",
+  folHlink: "folHlink",
 };
 
 interface EmuBox {
@@ -96,10 +104,19 @@ interface GroupTransform {
   chExtY: number;
 }
 
-interface LayoutMetadata {
-  backgroundHex?: string;
+interface SlideContainerMetadata {
+  backgroundXml?: string;
+  colorMap?: Record<string, string>;
   placeholdersByType: Map<string, EmuBox>;
   placeholdersByIdx: Map<string, EmuBox>;
+  masterPath?: string;
+}
+
+interface ResolvedSlideContext {
+  colorMap: Record<string, string>;
+  backgroundHex?: string;
+  layoutMeta?: SlideContainerMetadata;
+  masterMeta?: SlideContainerMetadata;
 }
 
 /**
@@ -262,9 +279,24 @@ function resolveThemeFont(
   return cleaned;
 }
 
+function parseColorMapTag(xml: string): Record<string, string> | undefined {
+  const tag =
+    xml.match(/<p:clrMap\b[^>]*\/?>/)?.[0] ??
+    xml.match(/<a:overrideClrMapping\b[^>]*\/?>/)?.[0];
+  if (!tag) return undefined;
+  const map: Record<string, string> = {};
+  const attrRe = /\b(bg1|tx1|bg2|tx2|accent[1-6]|hlink|folHlink)="([a-zA-Z0-9]+)"/g;
+  let m: RegExpExecArray | null;
+  while ((m = attrRe.exec(tag)) !== null) {
+    map[m[1]] = m[2];
+  }
+  return Object.keys(map).length > 0 ? map : undefined;
+}
+
 function resolveColorFromXml(
   xmlFragment: string,
-  themeColors: PptxThemeColors
+  themeColors: PptxThemeColors,
+  colorMap: Readonly<Record<string, string>> = DEFAULT_COLOR_MAP
 ): string | undefined {
   const srgb = xmlFragment.match(/<a:srgbClr\b[^>]*val="([0-9A-Fa-f]{6})"/);
   if (srgb?.[1]) {
@@ -277,38 +309,44 @@ function resolveColorFromXml(
   const scheme = xmlFragment.match(/<a:schemeClr\b[^>]*val="([a-zA-Z0-9]+)"/);
   if (scheme?.[1]) {
     const key = scheme[1];
-    return themeColors[key] ?? themeColors[SCHEME_COLOR_ALIASES[key] ?? ""];
+    const mappedKey = colorMap[key] ?? DEFAULT_COLOR_MAP[key] ?? key;
+    return themeColors[mappedKey] ?? themeColors[key];
   }
   return undefined;
 }
 
 function extractSolidFillColor(
   xmlFragment: string,
-  themeColors: PptxThemeColors
+  themeColors: PptxThemeColors,
+  colorMap: Readonly<Record<string, string>> = DEFAULT_COLOR_MAP
 ): string | undefined {
-  const solidMatch = xmlFragment.match(/<a:solidFill\b[^>]*>([\s\S]*?)<\/a:solidFill>/);
+  const solidMatch = xmlFragment.match(/<a:solidFill\b[^>]*?(?<!\/)>([\s\S]*?)<\/a:solidFill>/);
   if (!solidMatch) return undefined;
-  return resolveColorFromXml(solidMatch[1], themeColors);
+  return resolveColorFromXml(solidMatch[1], themeColors, colorMap);
 }
 
-function extractBackgroundHex(
-  xml: string,
-  themeColors: PptxThemeColors
+function extractRawBackgroundXml(xml: string): string | undefined {
+  return xml.match(/<p:bg\b[^>]*?(?<!\/)>([\s\S]*?)<\/p:bg>/)?.[1];
+}
+
+function resolveBackgroundXmlHex(
+  bgXml: string | undefined,
+  themeColors: PptxThemeColors,
+  colorMap: Readonly<Record<string, string>>
 ): string | undefined {
-  const bgMatch = xml.match(/<p:bg\b[^>]*>([\s\S]*?)<\/p:bg>/);
-  if (!bgMatch) return undefined;
-  const solid = extractSolidFillColor(bgMatch[1], themeColors);
+  if (!bgXml) return undefined;
+  const solid = extractSolidFillColor(bgXml, themeColors, colorMap);
   if (solid) return solid;
-  const bgRef = bgMatch[1].match(/<p:bgRef\b[^>]*>([\s\S]*?)<\/p:bgRef>/);
-  if (bgRef) return resolveColorFromXml(bgRef[1], themeColors);
+  const bgRef = bgXml.match(/<p:bgRef\b[^>]*?(?<!\/)>([\s\S]*?)<\/p:bgRef>/);
+  if (bgRef) return resolveColorFromXml(bgRef[1], themeColors, colorMap);
   return undefined;
 }
 
 function parseXfrmBox(xmlFragment: string): EmuBox | undefined {
-  const xfrmMatch = xmlFragment.match(/<(?:a|p):xfrm\b([^>]*)>([\s\S]*?)<\/(?:a|p):xfrm>/);
+  const xfrmMatch = xmlFragment.match(/<(a|p):xfrm\b([^>]*?)(?<!\/)>([\s\S]*?)<\/\1:xfrm>/);
   if (!xfrmMatch) return undefined;
-  const attrs = xfrmMatch[1];
-  const body = xfrmMatch[2];
+  const attrs = xfrmMatch[2];
+  const body = xfrmMatch[3];
   const offTag = body.match(/<a:off\b[^>]*\/?>/)?.[0];
   const extTag = body.match(/<a:ext\b[^>]*\/?>/)?.[0];
   if (!offTag || !extTag) return undefined;
@@ -338,7 +376,7 @@ function parseXfrmBox(xmlFragment: string): EmuBox | undefined {
 }
 
 function parseGroupTransform(grpSpPrXml: string): GroupTransform | undefined {
-  const xfrmMatch = grpSpPrXml.match(/<a:xfrm\b[^>]*>([\s\S]*?)<\/a:xfrm>/);
+  const xfrmMatch = grpSpPrXml.match(/<a:xfrm\b[^>]*?(?<!\/)>([\s\S]*?)<\/a:xfrm>/);
   if (!xfrmMatch) return undefined;
   const body = xfrmMatch[1];
   const offTag = body.match(/<a:off\b[^>]*\/?>/)?.[0];
@@ -358,6 +396,8 @@ function parseGroupTransform(grpSpPrXml: string): GroupTransform | undefined {
 
   if (
     [offX, offY, extX, extY, chOffX, chOffY, chExtX, chExtY].some((n) => !Number.isFinite(n)) ||
+    extX <= 0 ||
+    extY <= 0 ||
     chExtX <= 0 ||
     chExtY <= 0
   ) {
@@ -399,31 +439,54 @@ function parseRelsMap(relsXml: string | undefined, baseDir: string): Map<string,
   return map;
 }
 
-function parseLayoutMetadata(
-  layoutXml: string,
-  themeColors: PptxThemeColors
-): LayoutMetadata {
+function parseContainerMetadata(xml: string, masterPath?: string): SlideContainerMetadata {
   const placeholdersByType = new Map<string, EmuBox>();
   const placeholdersByIdx = new Map<string, EmuBox>();
-  const backgroundHex = extractBackgroundHex(layoutXml, themeColors);
+  const backgroundXml = extractRawBackgroundXml(xml);
+  const colorMap = parseColorMapTag(xml);
 
-  const spRe = /<p:sp\b[^>]*>([\s\S]*?)<\/p:sp>/g;
+  const spRe = /<p:sp\b[^>]*?(?<!\/)>([\s\S]*?)<\/p:sp>/g;
   let m: RegExpExecArray | null;
-  while ((m = spRe.exec(layoutXml)) !== null) {
+  while ((m = spRe.exec(xml)) !== null) {
     const spXml = m[1];
     const phTag = spXml.match(/<p:ph\b[^>]*\/?>/)?.[0];
     if (!phTag) continue;
-    const spPr = spXml.match(/<p:spPr\b[^>]*>([\s\S]*?)<\/p:spPr>/)?.[1];
+    const spPr = spXml.match(/<p:spPr\b[^>]*?(?<!\/)>([\s\S]*?)<\/p:spPr>/)?.[1];
     if (!spPr) continue;
     const box = parseXfrmBox(spPr);
     if (!box) continue;
-    const phType = phTag.match(/\btype="([^"]+)"/)?.[1];
     const phIdx = phTag.match(/\bidx="([^"]+)"/)?.[1];
+    const phType = phTag.match(/\btype="([^"]+)"/)?.[1] ?? (phIdx ? undefined : "body");
     if (phIdx && !placeholdersByIdx.has(phIdx)) placeholdersByIdx.set(phIdx, box);
     if (phType && !placeholdersByType.has(phType)) placeholdersByType.set(phType, box);
   }
 
-  return { backgroundHex, placeholdersByType, placeholdersByIdx };
+  return {
+    backgroundXml,
+    colorMap,
+    placeholdersByType,
+    placeholdersByIdx,
+    ...(masterPath ? { masterPath } : {}),
+  };
+}
+
+function lookupPlaceholderBox(
+  elementXml: string,
+  layoutMeta?: SlideContainerMetadata,
+  masterMeta?: SlideContainerMetadata
+): EmuBox | undefined {
+  const phTag = elementXml.match(/<p:ph\b[^>]*\/?>/)?.[0];
+  if (!phTag) return undefined;
+  const phIdx = phTag.match(/\bidx="([^"]+)"/)?.[1];
+  const phType = phTag.match(/\btype="([^"]+)"/)?.[1] ?? (phIdx ? undefined : "body");
+  for (const container of [layoutMeta, masterMeta]) {
+    if (!container) continue;
+    const byIdx = phIdx ? container.placeholdersByIdx.get(phIdx) : undefined;
+    if (byIdx) return byIdx;
+    const byType = phType ? container.placeholdersByType.get(phType) : undefined;
+    if (byType) return byType;
+  }
+  return undefined;
 }
 
 function parseThemeXml(xml: string): {
@@ -431,7 +494,7 @@ function parseThemeXml(xml: string): {
   fonts: { major?: string; minor?: string };
 } {
   const colors: PptxThemeColors = {};
-  const schemeMatch = xml.match(/<a:clrScheme\b[^>]*>([\s\S]*?)<\/a:clrScheme>/);
+  const schemeMatch = xml.match(/<a:clrScheme\b[^>]*?(?<!\/)>([\s\S]*?)<\/a:clrScheme>/);
   if (schemeMatch) {
     const slotPattern = /<a:([a-zA-Z0-9]+)>([\s\S]*?)<\/a:\1>/g;
     let m: RegExpExecArray | null;
@@ -447,8 +510,8 @@ function parseThemeXml(xml: string): {
     }
   }
 
-  const majorBlock = xml.match(/<a:majorFont\b[^>]*>([\s\S]*?)<\/a:majorFont>/)?.[1];
-  const minorBlock = xml.match(/<a:minorFont\b[^>]*>([\s\S]*?)<\/a:minorFont>/)?.[1];
+  const majorBlock = xml.match(/<a:majorFont\b[^>]*?(?<!\/)>([\s\S]*?)<\/a:majorFont>/)?.[1];
+  const minorBlock = xml.match(/<a:minorFont\b[^>]*?(?<!\/)>([\s\S]*?)<\/a:minorFont>/)?.[1];
   const fonts: { major?: string; minor?: string } = {};
   const major = extractLatinTypeface(majorBlock);
   const minor = extractLatinTypeface(minorBlock);
@@ -481,11 +544,11 @@ function collectFontsFromXml(xml: string, counts: Map<string, number>): void {
 
 function extractParagraphSnippets(xml: string): string[] {
   const snippets: string[] = [];
-  const pRegex = /<a:p\b[^>]*>([\s\S]*?)<\/a:p>/g;
+  const pRegex = /<a:p\b[^>]*?(?<!\/)>([\s\S]*?)<\/a:p>/g;
   let pm: RegExpExecArray | null;
   while ((pm = pRegex.exec(xml)) !== null) {
     const runs: string[] = [];
-    const tRegex = /<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g;
+    const tRegex = /<a:t\b[^>]*?(?<!\/)>([\s\S]*?)<\/a:t>/g;
     let tm: RegExpExecArray | null;
     while ((tm = tRegex.exec(pm[1])) !== null) {
       runs.push(decodeXmlEntities(tm[1]));
@@ -499,55 +562,151 @@ function extractParagraphSnippets(xml: string): string[] {
   return snippets;
 }
 
+function extractShapeStyleFallback(
+  spXml: string,
+  themeColors: PptxThemeColors,
+  themeFonts: { major?: string; minor?: string },
+  colorMap: Readonly<Record<string, string>>
+): { fillHex?: string; borderHex?: string; textColorHex?: string; fontFamily?: string } {
+  const styleBlock = spXml.match(/<p:style\b[^>]*?(?<!\/)>([\s\S]*?)<\/p:style>/)?.[1];
+  if (!styleBlock) return {};
+
+  let fillHex: string | undefined;
+  const fillRef = styleBlock.match(
+    /<a:fillRef\b[^>]*\bidx="([1-9]\d*)"[^>]*?(?<!\/)>([\s\S]*?)<\/a:fillRef>/
+  );
+  if (fillRef) {
+    fillHex = resolveColorFromXml(fillRef[2], themeColors, colorMap);
+  }
+
+  let borderHex: string | undefined;
+  const lnRef = styleBlock.match(
+    /<a:lnRef\b[^>]*\bidx="([1-9]\d*)"[^>]*?(?<!\/)>([\s\S]*?)<\/a:lnRef>/
+  );
+  if (lnRef) {
+    borderHex = resolveColorFromXml(lnRef[2], themeColors, colorMap);
+  }
+
+  let textColorHex: string | undefined;
+  let fontFamily: string | undefined;
+  const fontRef = styleBlock.match(
+    /<a:fontRef\b((?:[^>"'/]|"[^"]*"|'[^']*'|\/(?!>))*)(?:\/>|>([\s\S]*?)<\/a:fontRef>)/
+  );
+  if (fontRef) {
+    const idx = fontRef[1].match(/\bidx="(major|minor)"/i)?.[1]?.toLowerCase();
+    if (idx === "major") fontFamily = themeFonts.major;
+    else if (idx === "minor") fontFamily = themeFonts.minor;
+    if (fontRef[2]) {
+      textColorHex = resolveColorFromXml(fontRef[2], themeColors, colorMap);
+    }
+  }
+
+  return { fillHex, borderHex, textColorHex, fontFamily };
+}
+
+function extractTypographyFromTxBody(
+  txBody: string,
+  themeColors: PptxThemeColors,
+  themeFonts: { major?: string; minor?: string },
+  colorMap: Readonly<Record<string, string>>
+): { fontFamily?: string; fontSizePt?: number; bold?: boolean; textColorHex?: string } {
+  let fontFamily: string | undefined;
+  let fontSizePt: number | undefined;
+  let bold: boolean | undefined;
+  let textColorHex: string | undefined;
+
+  const scanTag = (tagName: "rPr" | "defRPr"): void => {
+    const re = new RegExp(
+      `<a:${tagName}\\b((?:[^>"'/]|"[^"]*"|'[^']*'|\\/(?!>))*)(?:\\/>|>([\\s\\S]*?)<\\/a:${tagName}>)`,
+      "g"
+    );
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(txBody)) !== null) {
+      const attrs = m[1] ?? "";
+      const body = m[2] ?? "";
+      if (fontSizePt === undefined) {
+        const szStr = attrs.match(/\bsz="(\d+)"/)?.[1];
+        if (szStr) fontSizePt = round1(Number.parseInt(szStr, 10) / 100);
+      }
+      if (bold === undefined) {
+        const bStr = attrs.match(/\bb="([01])"/)?.[1];
+        if (bStr) bold = bStr === "1";
+      }
+      if (textColorHex === undefined && body) {
+        textColorHex = extractSolidFillColor(body, themeColors, colorMap);
+      }
+      if (fontFamily === undefined && body) {
+        const rawFont = body.match(/<a:latin\b[^>]*typeface="([^"]+)"/)?.[1];
+        fontFamily = resolveThemeFont(rawFont, themeFonts);
+      }
+      if (
+        fontSizePt !== undefined &&
+        bold !== undefined &&
+        textColorHex !== undefined &&
+        fontFamily !== undefined
+      ) {
+        break;
+      }
+    }
+  };
+
+  scanTag("rPr");
+  scanTag("defRPr");
+  return { fontFamily, fontSizePt, bold, textColorHex };
+}
+
 function extractShapeElement(
   spXml: string,
   slideSizeEmu: { cx: number; cy: number },
   groupStack: readonly GroupTransform[],
   themeColors: PptxThemeColors,
   themeFonts: { major?: string; minor?: string },
-  layoutMeta?: LayoutMetadata
+  slideCtx: ResolvedSlideContext
 ): PptxSlideElementSummary | null {
-  const spPr = spXml.match(/<p:spPr\b[^>]*>([\s\S]*?)<\/p:spPr>/)?.[1] ?? "";
+  const spPr = spXml.match(/<p:spPr\b[^>]*?(?<!\/)>([\s\S]*?)<\/p:spPr>/)?.[1] ?? "";
   let box = parseXfrmBox(spPr);
-
-  if (!box && layoutMeta) {
-    const phTag = spXml.match(/<p:ph\b[^>]*\/?>/)?.[0];
-    if (phTag) {
-      const phIdx = phTag.match(/\bidx="([^"]+)"/)?.[1];
-      const phType = phTag.match(/\btype="([^"]+)"/)?.[1];
-      box =
-        (phIdx ? layoutMeta.placeholdersByIdx.get(phIdx) : undefined) ??
-        (phType ? layoutMeta.placeholdersByType.get(phType) : undefined);
-    }
+  if (!box) {
+    box = lookupPlaceholderBox(spXml, slideCtx.layoutMeta, slideCtx.masterMeta);
   }
   if (!box) return null;
 
   const mapped = groupStack.length > 0 ? applyGroupStack(box, groupStack) : box;
   const preset = spPr.match(/<a:prstGeom\b[^>]*prst="([^"]+)"/)?.[1];
+  const styleFallback = extractShapeStyleFallback(spXml, themeColors, themeFonts, slideCtx.colorMap);
 
-  // Strip <a:ln> and <a:effectLst> before checking shape fill so border/shadow fills never leak
+  // Strip <a:ln> and <a:effectLst> (both self-closing and paired) before reading shape fill
   const spPrForFill = spPr
-    .replace(/<a:ln\b[^>]*>[\s\S]*?<\/a:ln>/g, "")
-    .replace(/<a:effectLst\b[^>]*>[\s\S]*?<\/a:effectLst>/g, "");
-  const fillHex = /<a:noFill\b/.test(spPrForFill)
+    .replace(/<a:ln\b[^>]*\/>/g, "")
+    .replace(/<a:ln\b[^>]*?(?<!\/)>[\s\S]*?<\/a:ln>/g, "")
+    .replace(/<a:effectLst\b[^>]*\/>/g, "")
+    .replace(/<a:effectLst\b[^>]*?(?<!\/)>[\s\S]*?<\/a:effectLst>/g, "");
+  const explicitNoFill = /<a:noFill\b/.test(spPrForFill);
+  const fillHex = explicitNoFill
     ? undefined
-    : extractSolidFillColor(spPrForFill, themeColors);
+    : (extractSolidFillColor(spPrForFill, themeColors, slideCtx.colorMap) ?? styleFallback.fillHex);
 
   let borderHex: string | undefined;
   let borderPt: number | undefined;
-  const lnMatch = spPr.match(/<a:ln\b([^>]*)>([\s\S]*?)<\/a:ln>/);
-  if (lnMatch && !/<a:noFill\b/.test(lnMatch[2])) {
-    borderHex = extractSolidFillColor(lnMatch[2], themeColors);
-    const wStr = lnMatch[1].match(/\bw="(\d+)"/)?.[1];
-    if (wStr) {
-      const pt = round2(Number.parseInt(wStr, 10) / EMU_PER_PT);
-      if (pt > 0) borderPt = pt;
-    } else if (borderHex) {
-      borderPt = 1;
+  const lnMatch = spPr.match(/<a:ln\b([^>]*?)(?<!\/)>([\s\S]*?)<\/a:ln>/);
+  if (lnMatch) {
+    if (!/<a:noFill\b/.test(lnMatch[2])) {
+      borderHex =
+        extractSolidFillColor(lnMatch[2], themeColors, slideCtx.colorMap) ??
+        styleFallback.borderHex;
+      const wStr = lnMatch[1].match(/\bw="(\d+)"/)?.[1];
+      if (wStr) {
+        const pt = round2(Number.parseInt(wStr, 10) / EMU_PER_PT);
+        if (pt > 0) borderPt = pt;
+      } else if (borderHex) {
+        borderPt = 1;
+      }
     }
+  } else if (styleFallback.borderHex) {
+    borderHex = styleFallback.borderHex;
+    borderPt = 1;
   }
 
-  const txBody = spXml.match(/<p:txBody\b[^>]*>([\s\S]*?)<\/p:txBody>/)?.[1] ?? "";
+  const txBody = spXml.match(/<p:txBody\b[^>]*?(?<!\/)>([\s\S]*?)<\/p:txBody>/)?.[1] ?? "";
   const snippets = txBody ? extractParagraphSnippets(txBody) : [];
   const joinedText = snippets.join(" / ");
   const text = joinedText
@@ -556,29 +715,19 @@ function extractShapeElement(
       : joinedText
     : undefined;
 
-  let fontFamily: string | undefined;
-  let fontSizePt: number | undefined;
-  let bold: boolean | undefined;
-  let textColorHex: string | undefined;
+  const typo = txBody
+    ? extractTypographyFromTxBody(txBody, themeColors, themeFonts, slideCtx.colorMap)
+    : {};
+  const fontFamily = typo.fontFamily ?? (text ? styleFallback.fontFamily : undefined);
+  const textColorHex = typo.textColorHex ?? (text ? styleFallback.textColorHex : undefined);
 
-  if (txBody) {
-    const rPrMatch =
-      txBody.match(/<a:rPr\b([^>]*)(?:\/>|>([\s\S]*?)<\/a:rPr>)/) ??
-      txBody.match(/<a:defRPr\b([^>]*)(?:\/>|>([\s\S]*?)<\/a:defRPr>)/);
-    if (rPrMatch) {
-      const rAttrs = rPrMatch[1] ?? "";
-      const rBody = rPrMatch[2] ?? "";
-      const szStr = rAttrs.match(/\bsz="(\d+)"/)?.[1];
-      if (szStr) fontSizePt = round1(Number.parseInt(szStr, 10) / 100);
-      const bStr = rAttrs.match(/\bb="([01])"/)?.[1];
-      if (bStr) bold = bStr === "1";
-      textColorHex = extractSolidFillColor(rBody, themeColors);
-      const rawFont = rBody.match(/<a:latin\b[^>]*typeface="([^"]+)"/)?.[1];
-      fontFamily = resolveThemeFont(rawFont, themeFonts);
-    }
+  const hasVisibleBox = Boolean(
+    fillHex || borderHex || /<a:(?:gradFill|blipFill|pattFill)\b/.test(spPrForFill)
+  );
+  // Skip empty invisible placeholder frames (e.g. blank footer/date/slide-number slots)
+  if (!hasVisibleBox && !text) {
+    return null;
   }
-
-  const hasVisibleBox = Boolean(fillHex || borderHex);
   const type: "shape" | "text" = !hasVisibleBox && text ? "text" : "shape";
 
   return {
@@ -594,8 +743,8 @@ function extractShapeElement(
     ...(mapped.rotDeg !== undefined ? { rotation_deg: mapped.rotDeg } : {}),
     ...(text ? { text } : {}),
     ...(fontFamily ? { font_family: fontFamily } : {}),
-    ...(fontSizePt !== undefined ? { font_size_pt: fontSizePt } : {}),
-    ...(bold !== undefined ? { bold } : {}),
+    ...(typo.fontSizePt !== undefined ? { font_size_pt: typo.fontSizePt } : {}),
+    ...(typo.bold !== undefined ? { bold: typo.bold } : {}),
     ...(textColorHex ? { text_color_hex: textColorHex } : {}),
   };
 }
@@ -605,17 +754,21 @@ function extractPicElement(
   slideSizeEmu: { cx: number; cy: number },
   groupStack: readonly GroupTransform[],
   slideRels: ReadonlyMap<string, string>,
-  mediaNameByZipPath: ReadonlyMap<string, string>
+  mediaNameByZipPath: ReadonlyMap<string, string>,
+  slideCtx: ResolvedSlideContext
 ): PptxSlideElementSummary | null {
-  const spPr = picXml.match(/<p:spPr\b[^>]*>([\s\S]*?)<\/p:spPr>/)?.[1] ?? "";
-  const box = parseXfrmBox(spPr);
+  const spPr = picXml.match(/<p:spPr\b[^>]*?(?<!\/)>([\s\S]*?)<\/p:spPr>/)?.[1] ?? "";
+  let box = parseXfrmBox(spPr);
+  if (!box) {
+    box = lookupPlaceholderBox(picXml, slideCtx.layoutMeta, slideCtx.masterMeta);
+  }
   if (!box) return null;
   const mapped = groupStack.length > 0 ? applyGroupStack(box, groupStack) : box;
 
   const embedId = picXml.match(/<a:blip\b[^>]*\br:embed="([^"]+)"/)?.[1];
   const resolvedZipPath = embedId ? slideRels.get(embedId) : undefined;
   const mediaRef = resolvedZipPath
-    ? (mediaNameByZipPath.get(resolvedZipPath) ?? path.posix.basename(resolvedZipPath))
+    ? (mediaNameByZipPath.get(resolvedZipPath.toLowerCase()) ?? path.posix.basename(resolvedZipPath))
     : undefined;
 
   return {
@@ -658,24 +811,33 @@ function extractSlideElements(
   themeFonts: { major?: string; minor?: string },
   slideRels: ReadonlyMap<string, string>,
   mediaNameByZipPath: ReadonlyMap<string, string>,
-  layoutMeta?: LayoutMetadata
+  slideCtx: ResolvedSlideContext
 ): PptxSlideElementSummary[] {
   if (!slideSizeEmu || slideSizeEmu.cx <= 0 || slideSizeEmu.cy <= 0) {
     return [];
   }
-  const spTree = slideXml.match(/<p:spTree\b[^>]*>([\s\S]*?)<\/p:spTree>/)?.[1];
-  if (!spTree) return [];
+  const rawSpTree = slideXml.match(/<p:spTree\b[^>]*?(?<!\/)>([\s\S]*?)<\/p:spTree>/)?.[1];
+  if (!rawSpTree) return [];
+
+  // Deduplicate modern PowerPoint <mc:AlternateContent> branches by dropping <mc:Fallback>
+  const spTree = rawSpTree
+    .replace(/<mc:Fallback\b[^>]*\/>/g, "")
+    .replace(/<mc:Fallback\b[^>]*?(?<!\/)>[\s\S]*?<\/mc:Fallback>/g, "");
 
   const elements: PptxSlideElementSummary[] = [];
   const groupStack: GroupTransform[] = [];
-  const tokenRe =
-    /<p:grpSp\b[^>]*>|<\/p:grpSp>|<p:grpSpPr\b[^>]*>[\s\S]*?<\/p:grpSpPr>|<p:sp\b[^>]*>[\s\S]*?<\/p:sp>|<p:pic\b[^>]*>[\s\S]*?<\/p:pic>|<p:graphicFrame\b[^>]*>[\s\S]*?<\/p:graphicFrame>/g;
-
-  let m: RegExpExecArray | null;
   const groupHasTransform: boolean[] = [];
 
+  // Guard every opening tag against self-closing `/>` so <p:grpSpPr/> or <p:grpSp/> never swallow subsequent elements
+  const tokenRe =
+    /<p:grpSp\b[^>]*\/>|<p:grpSp\b[^>]*?(?<!\/)>|<\/p:grpSp>|<p:grpSpPr\b[^>]*\/>|<p:grpSpPr\b[^>]*?(?<!\/)>[\s\S]*?<\/p:grpSpPr>|<p:sp\b[^>]*\/>|<p:sp\b[^>]*?(?<!\/)>[\s\S]*?<\/p:sp>|<p:pic\b[^>]*\/>|<p:pic\b[^>]*?(?<!\/)>[\s\S]*?<\/p:pic>|<p:graphicFrame\b[^>]*\/>|<p:graphicFrame\b[^>]*?(?<!\/)>[\s\S]*?<\/p:graphicFrame>/g;
+
+  let m: RegExpExecArray | null;
   while ((m = tokenRe.exec(spTree)) !== null) {
     const tok = m[0];
+    if (tok.endsWith("/>")) {
+      continue;
+    }
     if (tok.startsWith("<p:grpSp") && !tok.startsWith("<p:grpSpPr")) {
       groupHasTransform.push(false);
     } else if (tok.startsWith("<p:grpSpPr")) {
@@ -690,9 +852,16 @@ function extractSlideElements(
     } else if (elements.length < MAX_ELEMENTS_PER_SLIDE) {
       let el: PptxSlideElementSummary | null = null;
       if (tok.startsWith("<p:sp")) {
-        el = extractShapeElement(tok, slideSizeEmu, groupStack, themeColors, themeFonts, layoutMeta);
+        el = extractShapeElement(tok, slideSizeEmu, groupStack, themeColors, themeFonts, slideCtx);
       } else if (tok.startsWith("<p:pic")) {
-        el = extractPicElement(tok, slideSizeEmu, groupStack, slideRels, mediaNameByZipPath);
+        el = extractPicElement(
+          tok,
+          slideSizeEmu,
+          groupStack,
+          slideRels,
+          mediaNameByZipPath,
+          slideCtx
+        );
       } else if (tok.startsWith("<p:graphicFrame")) {
         el = extractGraphicFrameElement(tok, slideSizeEmu, groupStack);
       }
@@ -710,7 +879,7 @@ function resolveOrderedSlideEntries(
   const presRelsXml = entries.get("ppt/_rels/presentation.xml.rels")?.toString("utf-8");
   if (presXml && presRelsXml) {
     const relTargets = parseRelsMap(presRelsXml, "ppt");
-    const sldIdLst = presXml.match(/<p:sldIdLst\b[^>]*>([\s\S]*?)<\/p:sldIdLst>/)?.[1];
+    const sldIdLst = presXml.match(/<p:sldIdLst\b[^>]*?(?<!\/)>([\s\S]*?)<\/p:sldIdLst>/)?.[1];
     if (sldIdLst) {
       const ordered: Array<{ index: number; path: string; buf: Buffer }> = [];
       const seenPaths = new Set<string>();
@@ -765,12 +934,16 @@ export function inspectPptxFile(
   }
   const zipBuf = fs.readFileSync(absPptx);
   const entries = readZipEntries(zipBuf, pptxPath);
+  const entriesLower = new Map<string, Buffer>();
+  for (const [k, v] of entries.entries()) {
+    entriesLower.set(k.toLowerCase(), v);
+  }
 
   // 1. Slide dimensions from ppt/presentation.xml
   let slideSizeIn: { width: number; height: number } | null = null;
   let slideSizeEmu: { cx: number; cy: number } | null = null;
   let aspectRatio: string | null = null;
-  const presXml = entries.get("ppt/presentation.xml")?.toString("utf-8");
+  const presXml = entriesLower.get("ppt/presentation.xml")?.toString("utf-8");
   if (presXml) {
     const szMatch = presXml.match(/<p:sldSz\b[^>]*cx="(\d+)"[^>]*cy="(\d+)"/);
     const szMatchRev = !szMatch
@@ -807,18 +980,33 @@ export function inspectPptxFile(
     if (themeFonts.minor) fontCounts.set(themeFonts.minor, (fontCounts.get(themeFonts.minor) ?? 0) + 1);
   }
 
-  // Parse slide masters & layouts for colors/fonts plus per-layout backgrounds/placeholders
-  const layoutMetaByPath = new Map<string, LayoutMetadata>();
+  // Parse slideMasters and slideLayouts (backgrounds, <p:clrMap>, placeholders) with case-insensitive keys
+  const masterMetaByLowerPath = new Map<string, SlideContainerMetadata>();
+  const layoutMetaByLowerPath = new Map<string, SlideContainerMetadata>();
   for (const [entryPath, buf] of entries.entries()) {
-    if (/^ppt\/(?:slideMasters|slideLayouts)\/[^/]+\.xml$/i.test(entryPath)) {
+    const lower = entryPath.toLowerCase();
+    if (/^ppt\/slideMasters\/[^/]+\.xml$/i.test(entryPath)) {
       const xml = buf.toString("utf-8");
       collectColorsFromXml(xml, colorCounts);
       collectFontsFromXml(xml, fontCounts);
-      if (entryPath.startsWith("ppt/slideLayouts/")) {
-        layoutMetaByPath.set(entryPath, parseLayoutMetadata(xml, themeColors));
-      }
+      masterMetaByLowerPath.set(lower, parseContainerMetadata(xml));
+    } else if (/^ppt\/slideLayouts\/[^/]+\.xml$/i.test(entryPath)) {
+      const xml = buf.toString("utf-8");
+      collectColorsFromXml(xml, colorCounts);
+      collectFontsFromXml(xml, fontCounts);
+      const layoutFile = path.posix.basename(entryPath);
+      const layoutRelsXml = entriesLower
+        .get(`ppt/slidelayouts/_rels/${layoutFile.toLowerCase()}.rels`)
+        ?.toString("utf-8");
+      const layoutRels = parseRelsMap(layoutRelsXml, "ppt/slideLayouts");
+      const masterPath = Array.from(layoutRels.values()).find((t) =>
+        t.toLowerCase().startsWith("ppt/slidemasters/")
+      );
+      layoutMetaByLowerPath.set(lower, parseContainerMetadata(xml, masterPath));
     }
   }
+
+  const defaultMasterMeta = Array.from(masterMetaByLowerPath.values())[0];
 
   // 3. Embedded media extraction first so slide elements can correlate exact sanitized media_ref
   const absOutAssets = options.outAssetsDir ? path.resolve(options.outAssetsDir) : null;
@@ -826,7 +1014,7 @@ export function inspectPptxFile(
     fs.mkdirSync(absOutAssets, { recursive: true });
   }
   const usedNames = new Set<string>();
-  const mediaNameByZipPath = new Map<string, string>();
+  const mediaNameByLowerZipPath = new Map<string, string>();
   const media: PptxMediaEntry[] = [];
 
   const mediaEntries = Array.from(entries.entries())
@@ -845,7 +1033,7 @@ export function inspectPptxFile(
       fileName = `${stem}_${n}${ext}`;
     }
     usedNames.add(fileName.toLowerCase());
-    mediaNameByZipPath.set(zipPath, fileName);
+    mediaNameByLowerZipPath.set(zipPath.toLowerCase(), fileName);
 
     const entry: PptxMediaEntry = {
       zip_path: zipPath,
@@ -879,24 +1067,50 @@ export function inspectPptxFile(
     const imageCount = (xml.match(/<p:pic\b/g) ?? []).length;
 
     const slideFile = path.posix.basename(slidePath);
-    const relsPath = `ppt/slides/_rels/${slideFile}.rels`;
-    const relsXml = entries.get(relsPath)?.toString("utf-8");
+    const relsXml = entriesLower
+      .get(`ppt/slides/_rels/${slideFile.toLowerCase()}.rels`)
+      ?.toString("utf-8");
     const slideRels = parseRelsMap(relsXml, "ppt/slides");
     const layoutMatch = relsXml?.match(/Target="([^"]*slideLayouts\/[^"]+)"/i);
     const resolvedLayoutPath = Array.from(slideRels.values()).find((t) =>
-      t.startsWith("ppt/slideLayouts/")
+      t.toLowerCase().startsWith("ppt/slidelayouts/")
     );
-    const layoutMeta = resolvedLayoutPath ? layoutMetaByPath.get(resolvedLayoutPath) : undefined;
+    const layoutMeta = resolvedLayoutPath
+      ? layoutMetaByLowerPath.get(resolvedLayoutPath.toLowerCase())
+      : undefined;
+    const masterMeta =
+      (layoutMeta?.masterPath
+        ? masterMetaByLowerPath.get(layoutMeta.masterPath.toLowerCase())
+        : undefined) ?? defaultMasterMeta;
+
+    // Effective color map cascades: defaults -> master clrMap -> layout override -> slide override
+    const colorMap: Record<string, string> = {
+      ...DEFAULT_COLOR_MAP,
+      ...(masterMeta?.colorMap ?? {}),
+      ...(layoutMeta?.colorMap ?? {}),
+      ...(parseColorMapTag(xml) ?? {}),
+    };
+
     const backgroundHex =
-      extractBackgroundHex(xml, themeColors) ?? layoutMeta?.backgroundHex;
+      resolveBackgroundXmlHex(extractRawBackgroundXml(xml), themeColors, colorMap) ??
+      resolveBackgroundXmlHex(layoutMeta?.backgroundXml, themeColors, colorMap) ??
+      resolveBackgroundXmlHex(masterMeta?.backgroundXml, themeColors, colorMap);
+
+    const slideCtx: ResolvedSlideContext = {
+      colorMap,
+      backgroundHex,
+      layoutMeta,
+      masterMeta,
+    };
+
     const elements = extractSlideElements(
       xml,
       slideSizeEmu,
       themeColors,
       themeFonts,
       slideRels,
-      mediaNameByZipPath,
-      layoutMeta
+      mediaNameByLowerZipPath,
+      slideCtx
     );
 
     return {

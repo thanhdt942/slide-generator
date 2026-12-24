@@ -3271,6 +3271,82 @@ test("inspectPptxFile extracts slide dimensions, colors, fonts, structure, and s
     assert.equal(edgeReport.slides[1].elements[0]?.fill_hex, "#EE7621");
     assert.equal(edgeReport.slides[1].elements[0]?.font_family, "Roboto");
     assert.equal(edgeReport.slides[1].elements[0]?.rotation_deg, 90);
+
+    // Real-world OOXML resilience: self-closing <p:grpSpPr/> before <p:grpSp>, self-closing <a:rPr lang="en-US"/> before styled run, dark slideMaster <p:clrMap> + bare <p:ph/> body inheritance, <p:style> fillRef/lnRef/fontRef, invisible placeholder omission, and <mc:AlternateContent> deduplication
+    const ooxmlResiliencePptx = path.join(tmpRoot, "real-world-ooxml.pptx");
+    fs.writeFileSync(
+      ooxmlResiliencePptx,
+      makeStoredZip([
+        {
+          name: "ppt/presentation.xml",
+          data: Buffer.from(
+            `<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/></p:presentation>`
+          ),
+        },
+        {
+          name: "ppt/_rels/presentation.xml.rels",
+          data: Buffer.from(
+            `<Relationships><Relationship Id="rId1" Target="slides/slide1.xml"/></Relationships>`
+          ),
+        },
+        {
+          name: "ppt/theme/theme1.xml",
+          data: Buffer.from(
+            `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:themeElements><a:clrScheme name="Dark"><a:dk1><a:srgbClr val="0D1321"/></a:dk1><a:lt1><a:srgbClr val="F8FAFC"/></a:lt1><a:accent1><a:srgbClr val="38BDF8"/></a:accent1></a:clrScheme><a:fontScheme name="F"><a:majorFont><a:latin typeface="Manrope"/></a:majorFont><a:minorFont><a:latin typeface="Inter"/></a:minorFont></a:fontScheme></a:themeElements></a:theme>`
+          ),
+        },
+        {
+          name: "ppt/slideMasters/slideMaster1.xml",
+          data: Buffer.from(
+            `<p:sldMaster xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:bg><p:bgPr><a:solidFill><a:schemeClr val="bg1"/></a:solidFill></p:bgPr></p:bg><p:spTree><p:sp><p:nvSpPr><p:cNvPr id="2" name="Body"/><p:cNvSpPr/><p:nvPr><p:ph type="body"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="609600" y="1371600"/><a:ext cx="10972800" cy="4114800"/></a:xfrm></p:spPr></p:sp></p:spTree></p:cSld><p:clrMap bg1="dk1" tx1="lt1" bg2="dk2" tx2="lt2" accent1="accent1"/></p:sldMaster>`
+          ),
+        },
+        {
+          name: "ppt/slideLayouts/slideLayout1.xml",
+          data: Buffer.from(
+            `<p:sldLayout xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree/></p:cSld></p:sldLayout>`
+          ),
+        },
+        {
+          name: "ppt/slideLayouts/_rels/slideLayout1.xml.rels",
+          data: Buffer.from(
+            `<Relationships><Relationship Id="rId1" Target="../slideMasters/slideMaster1.xml"/></Relationships>`
+          ),
+        },
+        {
+          name: "ppt/slides/_rels/slide1.xml.rels",
+          data: Buffer.from(
+            `<Relationships><Relationship Id="rId1" Target="../slideLayouts/slideLayout1.xml"/></Relationships>`
+          ),
+        },
+        {
+          name: "ppt/slides/slide1.xml",
+          data: Buffer.from(
+            `<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><p:cSld><p:spTree><p:grpSpPr/><p:sp><p:nvSpPr><p:cNvPr id="3" name="BodySlot"/><p:cNvSpPr/><p:nvPr><p:ph/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:p><a:r><a:rPr lang="en-US"/><a:t> </a:t></a:r><a:r><a:rPr sz="2800" b="1"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill></a:rPr><a:t>Dark Master Body</a:t></a:r></a:p></p:txBody></p:sp><p:sp><p:nvSpPr><p:cNvPr id="4" name="EmptyFooter"/><p:cNvSpPr/><p:nvPr><p:ph type="ftr"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="0" y="6172200"/><a:ext cx="1219200" cy="342900"/></a:xfrm></p:spPr></p:sp><p:grpSp/><mc:AlternateContent><mc:Choice><p:grpSp><p:grpSpPr><a:xfrm><a:off x="1219200" y="685800"/><a:ext cx="6096000" cy="3429000"/><a:chOff x="0" y="0"/><a:chExt cx="6096000" cy="3429000"/></a:xfrm></p:grpSpPr><p:sp><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="2438400" cy="685800"/></a:xfrm><a:prstGeom prst="roundRect"/><a:effectLst/></p:spPr><p:style><a:lnRef idx="2"><a:schemeClr val="lt1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:fontRef idx="minor"><a:schemeClr val="dk1"/></a:fontRef></p:style><p:txBody><a:p><a:r><a:t>Styled Card</a:t></a:r></a:p></p:txBody></p:sp></p:grpSp></mc:Choice><mc:Fallback><p:sp><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1000" cy="1000"/></a:xfrm><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></p:spPr><p:txBody><a:p><a:r><a:t>Fallback Duplicate</a:t></a:r></a:p></p:txBody></p:sp></mc:Fallback></mc:AlternateContent></p:spTree></p:cSld></p:sld>`
+          ),
+        },
+      ])
+    );
+    const resReport = inspectPptxFile(ooxmlResiliencePptx);
+    assert.equal(resReport.slides[0].background_hex, "#0D1321", "Dark slideMaster clrMap bg1 -> dk1");
+    assert.equal(resReport.slides[0].elements.length, 2, "Invisible empty placeholder and mc:Fallback must be omitted");
+
+    const bodyEl = resReport.slides[0].elements[0];
+    assert.equal(bodyEl.type, "text");
+    assert.equal(bodyEl.x_pct, 5, "Bare <p:ph/> inherits master body placeholder x");
+    assert.equal(bodyEl.y_pct, 20, "Bare <p:ph/> inherits master body placeholder y");
+    assert.equal(bodyEl.font_size_pt, 28, "Self-closing <a:rPr lang='en-US'/> must not corrupt next run sz");
+    assert.equal(bodyEl.bold, true);
+    assert.equal(bodyEl.text_color_hex, "#F8FAFC", "tx1 resolves via dark clrMap -> lt1");
+
+    const cardEl = resReport.slides[0].elements[1];
+    assert.equal(cardEl.type, "shape");
+    assert.equal(cardEl.x_pct, 10, "Self-closing <p:grpSp/> must not unbalance group transform stack");
+    assert.equal(cardEl.shape_preset, "roundRect");
+    assert.equal(cardEl.fill_hex, "#38BDF8", "p:style fillRef resolves accent1");
+    assert.equal(cardEl.border_hex, "#F8FAFC", "p:style lnRef resolves lt1");
+    assert.equal(cardEl.font_family, "Inter", "p:style fontRef minor resolves Inter");
+    assert.equal(cardEl.text_color_hex, "#0D1321");
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
