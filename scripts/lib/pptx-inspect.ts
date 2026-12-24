@@ -43,6 +43,7 @@ export interface InspectPptxOptions {
 }
 
 const EMU_PER_INCH = 914400;
+const MAX_ZIP_ENTRY_BYTES = 64 * 1024 * 1024; // 64 MiB cap against decompression bombs
 
 /**
  * Pure-Node ZIP archive reader using the central directory (handles data descriptors
@@ -56,7 +57,10 @@ export function readZipEntries(zipBuffer: Buffer, label = "archive"): Map<string
 
   let eocdOffset = -1;
   for (let i = zipBuffer.length - 22; i >= Math.max(0, zipBuffer.length - 65557); i--) {
-    if (zipBuffer.readUInt32LE(i) === 0x06054b50) {
+    if (
+      zipBuffer.readUInt32LE(i) === 0x06054b50 &&
+      zipBuffer.readUInt16LE(i + 20) === zipBuffer.length - (i + 22)
+    ) {
       eocdOffset = i;
       break;
     }
@@ -67,6 +71,9 @@ export function readZipEntries(zipBuffer: Buffer, label = "archive"): Map<string
 
   const totalEntries = zipBuffer.readUInt16LE(eocdOffset + 10);
   let cdOffset = zipBuffer.readUInt32LE(eocdOffset + 16);
+  if (totalEntries === 0xffff || cdOffset === 0xffffffff) {
+    throw new Error(`File "${label}" uses ZIP64 extensions, which are not supported`);
+  }
 
   for (let i = 0; i < totalEntries; i++) {
     if (cdOffset + 46 > zipBuffer.length || zipBuffer.readUInt32LE(cdOffset) !== 0x02014b50) {
@@ -74,11 +81,24 @@ export function readZipEntries(zipBuffer: Buffer, label = "archive"): Map<string
     }
     const method = zipBuffer.readUInt16LE(cdOffset + 10);
     const compressedSize = zipBuffer.readUInt32LE(cdOffset + 20);
+    const uncompressedSize = zipBuffer.readUInt32LE(cdOffset + 24);
     const nameLen = zipBuffer.readUInt16LE(cdOffset + 28);
     const extraLen = zipBuffer.readUInt16LE(cdOffset + 30);
     const commentLen = zipBuffer.readUInt16LE(cdOffset + 32);
     const localHeaderOffset = zipBuffer.readUInt32LE(cdOffset + 42);
-    const name = zipBuffer.subarray(cdOffset + 46, cdOffset + 46 + nameLen).toString("utf-8");
+
+    if (
+      compressedSize === 0xffffffff ||
+      uncompressedSize === 0xffffffff ||
+      localHeaderOffset === 0xffffffff
+    ) {
+      throw new Error(`File "${label}" uses ZIP64 entry headers, which are not supported`);
+    }
+    if (cdOffset + 46 + nameLen + extraLen + commentLen > zipBuffer.length) {
+      throw new Error(`File "${label}" has a truncated ZIP central directory entry`);
+    }
+    const rawName = zipBuffer.subarray(cdOffset + 46, cdOffset + 46 + nameLen).toString("utf-8");
+    const name = rawName.replace(/\\/g, "/");
 
     if (
       localHeaderOffset + 30 > zipBuffer.length ||
@@ -93,13 +113,19 @@ export function readZipEntries(zipBuffer: Buffer, label = "archive"): Map<string
     if (dataEnd > zipBuffer.length) {
       throw new Error(`File "${label}" entry "${name}" extends past end of archive`);
     }
+    if (uncompressedSize > MAX_ZIP_ENTRY_BYTES) {
+      throw new Error(`File "${label}" entry "${name}" exceeds the ${MAX_ZIP_ENTRY_BYTES}-byte safety limit`);
+    }
 
     const rawData = zipBuffer.subarray(dataStart, dataEnd);
     let content: Buffer;
     if (method === 0) {
+      if (rawData.length > MAX_ZIP_ENTRY_BYTES) {
+        throw new Error(`File "${label}" entry "${name}" exceeds the ${MAX_ZIP_ENTRY_BYTES}-byte safety limit`);
+      }
       content = rawData;
     } else if (method === 8) {
-      content = zlib.inflateRawSync(rawData);
+      content = zlib.inflateRawSync(rawData, { maxOutputLength: MAX_ZIP_ENTRY_BYTES });
     } else {
       throw new Error(`Unsupported ZIP compression method ${method} for entry "${name}"`);
     }
@@ -112,18 +138,31 @@ export function readZipEntries(zipBuffer: Buffer, label = "archive"): Map<string
 }
 
 function decodeXmlEntities(text: string): string {
-  return text
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex: string) =>
-      String.fromCodePoint(Number.parseInt(hex, 16))
-    )
-    .replace(/&#(\d+);/g, (_m, dec: string) =>
-      String.fromCodePoint(Number.parseInt(dec, 10))
-    );
+  return text.replace(
+    /&(?:amp|lt|gt|quot|apos|#x[0-9a-fA-F]+|#\d+);/g,
+    (entity) => {
+      switch (entity) {
+        case "&amp;":
+          return "&";
+        case "&lt;":
+          return "<";
+        case "&gt;":
+          return ">";
+        case "&quot;":
+          return '"';
+        case "&apos;":
+          return "'";
+        default: {
+          const cp = entity.startsWith("&#x")
+            ? Number.parseInt(entity.slice(3, -1), 16)
+            : Number.parseInt(entity.slice(2, -1), 10);
+          return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff
+            ? String.fromCodePoint(cp)
+            : entity;
+        }
+      }
+    }
+  );
 }
 
 function classifyAspectRatio(widthIn: number, heightIn: number): string {
@@ -133,6 +172,13 @@ function classifyAspectRatio(widthIn: number, heightIn: number): string {
   if (Math.abs(ratio - 16 / 10) < 0.05) return "16:10";
   if (Math.abs(ratio - 4 / 3) < 0.05) return "4:3";
   return `${widthIn.toFixed(2)}:${heightIn.toFixed(2)}`;
+}
+
+function extractLatinTypeface(fontBlockXml: string | undefined): string | undefined {
+  if (!fontBlockXml) return undefined;
+  const m = fontBlockXml.match(/<a:latin\b[^>]*typeface="([^"]*)"/);
+  const name = m?.[1] ? decodeXmlEntities(m[1]).trim() : "";
+  return name || undefined;
 }
 
 function parseThemeXml(xml: string): {
@@ -156,11 +202,13 @@ function parseThemeXml(xml: string): {
     }
   }
 
-  const majorMatch = xml.match(/<a:majorFont>[\s\S]*?<a:latin\b[^>]*typeface="([^"]+)"/);
-  const minorMatch = xml.match(/<a:minorFont>[\s\S]*?<a:latin\b[^>]*typeface="([^"]+)"/);
+  const majorBlock = xml.match(/<a:majorFont\b[^>]*>([\s\S]*?)<\/a:majorFont>/)?.[1];
+  const minorBlock = xml.match(/<a:minorFont\b[^>]*>([\s\S]*?)<\/a:minorFont>/)?.[1];
   const fonts: { major?: string; minor?: string } = {};
-  if (majorMatch?.[1]) fonts.major = decodeXmlEntities(majorMatch[1]);
-  if (minorMatch?.[1]) fonts.minor = decodeXmlEntities(minorMatch[1]);
+  const major = extractLatinTypeface(majorBlock);
+  const minor = extractLatinTypeface(minorBlock);
+  if (major) fonts.major = major;
+  if (minor) fonts.minor = minor;
   return { colors, fonts };
 }
 
@@ -204,6 +252,58 @@ function extractParagraphSnippets(xml: string): string[] {
     }
   }
   return snippets;
+}
+
+function resolveOrderedSlideEntries(
+  entries: ReadonlyMap<string, Buffer>,
+  presXml: string | undefined
+): Array<{ index: number; path: string; buf: Buffer }> {
+  const presRelsXml = entries.get("ppt/_rels/presentation.xml.rels")?.toString("utf-8");
+  if (presXml && presRelsXml) {
+    const relTargets = new Map<string, string>();
+    const relRe = /<Relationship\b[^>]*>/gi;
+    let rm: RegExpExecArray | null;
+    while ((rm = relRe.exec(presRelsXml)) !== null) {
+      const tag = rm[0];
+      const id = tag.match(/\bId="([^"]+)"/)?.[1];
+      const target = tag.match(/\bTarget="([^"]+)"/)?.[1];
+      if (id && target) {
+        const normalizedTarget = target.startsWith("/")
+          ? target.slice(1)
+          : path.posix.normalize(path.posix.join("ppt", target.replace(/\\/g, "/")));
+        relTargets.set(id, normalizedTarget);
+      }
+    }
+
+    const sldIdLst = presXml.match(/<p:sldIdLst\b[^>]*>([\s\S]*?)<\/p:sldIdLst>/)?.[1];
+    if (sldIdLst) {
+      const ordered: Array<{ index: number; path: string; buf: Buffer }> = [];
+      const seenPaths = new Set<string>();
+      const sldRe = /<p:sldId\b[^>]*\br:id="([^"]+)"/gi;
+      let sm: RegExpExecArray | null;
+      while ((sm = sldRe.exec(sldIdLst)) !== null) {
+        const slidePath = relTargets.get(sm[1]);
+        if (!slidePath || seenPaths.has(slidePath)) continue;
+        const buf = entries.get(slidePath);
+        if (!buf) continue;
+        seenPaths.add(slidePath);
+        ordered.push({ index: ordered.length + 1, path: slidePath, buf });
+      }
+      if (ordered.length > 0) {
+        return ordered;
+      }
+    }
+  }
+
+  // Fallback: numeric sort of ppt/slides/slideN.xml
+  return Array.from(entries.entries())
+    .map(([entryPath, buf]) => {
+      const m = entryPath.match(/^ppt\/slides\/slide(\d+)\.xml$/i);
+      return m ? { num: Number.parseInt(m[1], 10), path: entryPath, buf } : null;
+    })
+    .filter((x): x is { num: number; path: string; buf: Buffer } => x !== null)
+    .sort((a, b) => a.num - b.num)
+    .map((entry, idx) => ({ index: idx + 1, path: entry.path, buf: entry.buf }));
 }
 
 function isSafeMediaZipPath(zipPath: string): boolean {
@@ -277,14 +377,8 @@ export function inspectPptxFile(
     }
   }
 
-  // 3. Slides in numeric order
-  const slideEntries = Array.from(entries.entries())
-    .map(([entryPath, buf]) => {
-      const m = entryPath.match(/^ppt\/slides\/slide(\d+)\.xml$/i);
-      return m ? { index: Number.parseInt(m[1], 10), path: entryPath, buf } : null;
-    })
-    .filter((x): x is { index: number; path: string; buf: Buffer } => x !== null)
-    .sort((a, b) => a.index - b.index);
+  // 3. Slides in real presentation order (<p:sldIdLst> + presentation.xml.rels, numeric fallback)
+  const slideEntries = resolveOrderedSlideEntries(entries, presXml);
 
   const slides: PptxSlideSummary[] = slideEntries.map(({ index, path: slidePath, buf }) => {
     const xml = buf.toString("utf-8");
@@ -295,7 +389,8 @@ export function inspectPptxFile(
     const tableCount = (xml.match(/<a:tbl\b/g) ?? []).length;
     const imageCount = (xml.match(/<p:pic\b/g) ?? []).length;
 
-    const relsPath = `ppt/slides/_rels/slide${index}.xml.rels`;
+    const slideFile = path.posix.basename(slidePath);
+    const relsPath = `ppt/slides/_rels/${slideFile}.rels`;
     const relsXml = entries.get(relsPath)?.toString("utf-8");
     const layoutMatch = relsXml?.match(/Target="([^"]*slideLayouts\/[^"]+)"/i);
 

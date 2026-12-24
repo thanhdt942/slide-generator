@@ -71,13 +71,34 @@ export function getDefaultWorkspaceTemplatesDir(cwd: string = process.cwd()): st
   return path.join(path.resolve(cwd), LOCAL_TEMPLATES_REL_DIR);
 }
 
-function canonicalPathKey(dirPath: string): string {
-  let resolved: string;
-  try {
-    resolved = fs.realpathSync(dirPath);
-  } catch {
-    resolved = path.resolve(dirPath);
+function resolveExistingCanonical(targetPath: string): string {
+  const abs = path.resolve(targetPath);
+  const tail: string[] = [];
+  let cursor = abs;
+  while (true) {
+    if (fs.existsSync(cursor)) {
+      const real = fs.realpathSync(cursor);
+      return tail.length > 0 ? path.join(real, ...tail.reverse()) : real;
+    }
+    const parent = path.dirname(cursor);
+    if (parent === cursor) {
+      return abs;
+    }
+    tail.push(path.basename(cursor));
+    cursor = parent;
   }
+}
+
+export function isExistingDirectory(targetPath: string): boolean {
+  try {
+    return fs.statSync(targetPath).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+function canonicalPathKey(dirPath: string): string {
+  const resolved = resolveExistingCanonical(dirPath);
   return process.platform === "win32" ? resolved.toLowerCase() : resolved;
 }
 
@@ -130,17 +151,19 @@ export function resolveTemplateRoots(
     });
   }
 
+  // Filter by requested source BEFORE deduplicating so `--source user` still works when cwd === homedir()
+  const filteredRoots =
+    opts.source && opts.source !== "all"
+      ? rawRoots.filter((r) => r.source === opts.source)
+      : rawRoots;
+
   const seen = new Set<string>();
   const deduped: TemplateSearchRoot[] = [];
-  for (const root of rawRoots) {
+  for (const root of filteredRoots) {
     const key = canonicalPathKey(root.dir);
     if (seen.has(key)) continue;
     seen.add(key);
     deduped.push(root);
-  }
-
-  if (opts.source && opts.source !== "all") {
-    return deduped.filter((r) => r.source === opts.source);
   }
   return deduped;
 }
@@ -385,24 +408,6 @@ function assertSafeTemplateId(templateId: string): void {
   }
 }
 
-function resolveExistingCanonical(targetPath: string): string {
-  const abs = path.resolve(targetPath);
-  const tail: string[] = [];
-  let cursor = abs;
-  while (true) {
-    if (fs.existsSync(cursor)) {
-      const real = fs.realpathSync(cursor);
-      return tail.length > 0 ? path.join(real, ...tail.reverse()) : real;
-    }
-    const parent = path.dirname(cursor);
-    if (parent === cursor) {
-      return abs;
-    }
-    tail.push(path.basename(cursor));
-    cursor = parent;
-  }
-}
-
 function isStrictlyInsideDir(parentDir: string, candidatePath: string): boolean {
   const canonParent = resolveExistingCanonical(parentDir);
   const canonCandidate = resolveExistingCanonical(candidatePath);
@@ -413,32 +418,97 @@ function isStrictlyInsideDir(parentDir: string, candidatePath: string): boolean 
   return Boolean(rel) && !rel.startsWith("..") && !path.isAbsolute(rel);
 }
 
+const CSS_URL_PATTERN =
+  /url\(\s*(?:"((?:\\.|[^"\r\n])+)"|'((?:\\.|[^'\r\n])+)'|([^)"'\s\r\n]+))\s*\)/gi;
+
+function mapCssOutsideComments(css: string, transform: (segment: string) => string): string {
+  const commentPattern = /\/\*[\s\S]*?\*\//g;
+  let result = "";
+  let lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = commentPattern.exec(css)) !== null) {
+    result += transform(css.slice(lastIndex, m.index));
+    result += m[0];
+    lastIndex = m.index + m[0].length;
+  }
+  result += transform(css.slice(lastIndex));
+  return result;
+}
+
+function isLocalAssetTarget(rawTarget: string): boolean {
+  return rawTarget.startsWith("./assets/") || rawTarget.startsWith("assets/");
+}
+
+function resolveLocalAssetUrl(
+  rawTarget: string,
+  absTemplateDir: string,
+  absAssetsDir: string
+): { absPath: string; fileUri: string } {
+  if (!isStrictlyInsideDir(absTemplateDir, absAssetsDir)) {
+    throw new Error(`Template assets directory escapes template root (${absTemplateDir})`);
+  }
+  const trimmed = rawTarget.trim();
+  const suffixIdx = trimmed.search(/[?#]/);
+  const rawPathPart = suffixIdx === -1 ? trimmed : trimmed.slice(0, suffixIdx);
+  const suffix = suffixIdx === -1 ? "" : trimmed.slice(suffixIdx);
+  let decodedPathPart: string;
+  try {
+    decodedPathPart = decodeURIComponent(rawPathPart);
+  } catch {
+    throw new Error(`Invalid percent-encoding in asset URL "${rawTarget}"`);
+  }
+  const candidateAbs = path.resolve(absTemplateDir, decodedPathPart);
+  if (!isStrictlyInsideDir(absAssetsDir, candidateAbs)) {
+    throw new Error(
+      `Asset URL "${rawTarget}" escapes template assets directory (${absAssetsDir})`
+    );
+  }
+  return {
+    absPath: candidateAbs,
+    fileUri: `${pathToFileURL(candidateAbs).href}${suffix}`,
+  };
+}
+
 export function listTemplateAssets(templateDir: string): TemplateAssetRef[] {
-  const absAssetsDir = path.join(path.resolve(templateDir), "assets");
-  if (!fs.existsSync(absAssetsDir) || !fs.statSync(absAssetsDir).isDirectory()) {
+  const absTemplateDir = path.resolve(templateDir);
+  const absAssetsDir = path.join(absTemplateDir, "assets");
+  if (!isExistingDirectory(absAssetsDir) || !isStrictlyInsideDir(absTemplateDir, absAssetsDir)) {
     return [];
   }
   const results: TemplateAssetRef[] = [];
   const walk = (currentDir: string): void => {
-    for (const entry of fs.readdirSync(currentDir, { withFileTypes: true })) {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(currentDir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
       if (entry.name.startsWith(".")) continue;
       const fullPath = path.join(currentDir, entry.name);
-      if (!isStrictlyInsideDir(absAssetsDir, fullPath)) {
+      let stat: fs.Stats;
+      let realPath: string;
+      try {
+        stat = fs.statSync(fullPath);
+        realPath = fs.realpathSync(fullPath);
+      } catch {
+        // Ignore dangling symlinks or unreadable entries
         continue;
       }
-      const stat = fs.statSync(fullPath);
+      if (!isStrictlyInsideDir(absAssetsDir, realPath)) {
+        continue;
+      }
       if (stat.isDirectory()) {
         walk(fullPath);
       } else if (stat.isFile()) {
-        const realFile = fs.realpathSync(fullPath);
         const relPosix = path
-          .relative(path.resolve(templateDir), fullPath)
+          .relative(absTemplateDir, fullPath)
           .split(path.sep)
           .join("/");
         results.push({
           rel_path: relPosix,
-          abs_path: realFile,
-          file_uri: pathToFileURL(realFile).href,
+          abs_path: realPath,
+          file_uri: pathToFileURL(realPath).href,
         });
       }
     }
@@ -450,26 +520,19 @@ export function listTemplateAssets(templateDir: string): TemplateAssetRef[] {
 export function rewriteTemplateAssetUrls(css: string, templateDir: string): string {
   const absTemplateDir = path.resolve(templateDir);
   const absAssetsDir = path.join(absTemplateDir, "assets");
-  const pattern = /url\(\s*(["']?)((?:\.\/)?assets\/[^)"'\r\n]+)\1\s*\)/g;
-  return css.replace(pattern, (_match, _quote: string, rawTarget: string) => {
-    const trimmed = rawTarget.trim();
-    const suffixIdx = trimmed.search(/[?#]/);
-    const rawPathPart = suffixIdx === -1 ? trimmed : trimmed.slice(0, suffixIdx);
-    const suffix = suffixIdx === -1 ? "" : trimmed.slice(suffixIdx);
-    let decodedPathPart: string;
-    try {
-      decodedPathPart = decodeURIComponent(rawPathPart);
-    } catch {
-      throw new Error(`Invalid percent-encoding in asset URL "${rawTarget}"`);
-    }
-    const candidateAbs = path.resolve(absTemplateDir, decodedPathPart);
-    if (!isStrictlyInsideDir(absAssetsDir, candidateAbs)) {
-      throw new Error(
-        `Asset URL "${rawTarget}" escapes template assets directory (${absAssetsDir})`
-      );
-    }
-    return `url("${pathToFileURL(candidateAbs).href}${suffix}")`;
-  });
+  return mapCssOutsideComments(css, (segment) =>
+    segment.replace(
+      CSS_URL_PATTERN,
+      (fullMatch, dq?: string, sq?: string, uq?: string) => {
+        const rawTarget = (dq ?? sq ?? uq ?? "").trim();
+        if (!isLocalAssetTarget(rawTarget)) {
+          return fullMatch;
+        }
+        const resolved = resolveLocalAssetUrl(rawTarget, absTemplateDir, absAssetsDir);
+        return `url("${resolved.fileUri}")`;
+      }
+    )
+  );
 }
 
 function loadTemplateFromDir(templateId: string, root: TemplateSearchRoot): LoadedTemplate {
@@ -555,7 +618,7 @@ export function loadTemplate(
   let foundIndex = -1;
   for (let i = 0; i < roots.length; i++) {
     const candidateDir = path.join(roots[i].dir, templateId);
-    if (fs.existsSync(candidateDir) && fs.statSync(candidateDir).isDirectory()) {
+    if (isExistingDirectory(candidateDir)) {
       foundIndex = i;
       break;
     }
@@ -580,14 +643,24 @@ export function loadTemplate(
   return loaded;
 }
 
-function listTemplateIds(templatesDir: string): string[] {
+export function listTemplateIdsInRoot(templatesDir: string): string[] {
   const absRoot = path.resolve(templatesDir);
-  if (!fs.existsSync(absRoot)) {
+  if (!isExistingDirectory(absRoot)) {
     return [];
   }
-  return fs
-    .readdirSync(absRoot, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(absRoot, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  return entries
+    .filter(
+      (entry) =>
+        !entry.name.startsWith(".") &&
+        (entry.isDirectory() ||
+          (entry.isSymbolicLink() && isExistingDirectory(path.join(absRoot, entry.name))))
+    )
     .map((entry) => entry.name)
     .sort()
     .filter((name) => fs.existsSync(path.join(absRoot, name, "template.json")));
@@ -626,7 +699,7 @@ export function discoverTemplates(
   const warnings: TemplateLoadWarning[] = [];
 
   for (const root of roots) {
-    for (const id of listTemplateIds(root.dir)) {
+    for (const id of listTemplateIdsInRoot(root.dir)) {
       if (winnerById.has(id)) {
         const list = overridesById.get(id) ?? [];
         if (!list.includes(root.source)) {
@@ -663,7 +736,7 @@ export function discoverTemplates(
   return {
     templates,
     warnings,
-    search_paths: roots.map((r) => ({ ...r, exists: fs.existsSync(r.dir) })),
+    search_paths: roots.map((r) => ({ ...r, exists: isExistingDirectory(r.dir) })),
   };
 }
 
@@ -685,7 +758,7 @@ function findPalettePreset(
   const seenTemplateIds = new Set<string>([template.id]);
   for (const root of roots) {
     const absRoot = path.resolve(root.dir);
-    for (const name of listTemplateIds(absRoot)) {
+    for (const name of listTemplateIdsInRoot(absRoot)) {
       if (seenTemplateIds.has(name)) continue;
       let parsed: TemplateManifest;
       try {
@@ -1273,18 +1346,26 @@ function buildStarterGuide(manifest: TemplateManifest): string {
   ].join("\n");
 }
 
-function copyDirContentsRecursive(srcDir: string, destDir: string): void {
+function copyDirContentsRecursive(
+  srcDir: string,
+  destDir: string,
+  relPrefix = "assets"
+): string[] {
   fs.mkdirSync(destDir, { recursive: true });
+  const copied: string[] = [];
   for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
     if (entry.name.startsWith(".")) continue;
     const srcPath = path.join(srcDir, entry.name);
     const destPath = path.join(destDir, entry.name);
+    const relPath = `${relPrefix}/${entry.name}`;
     if (entry.isDirectory()) {
-      copyDirContentsRecursive(srcPath, destPath);
+      copied.push(...copyDirContentsRecursive(srcPath, destPath, relPath));
     } else if (entry.isFile()) {
       fs.copyFileSync(srcPath, destPath);
+      copied.push(relPath);
     }
   }
+  return copied;
 }
 
 export function initLocalTemplate(options: InitLocalTemplateOptions): InitLocalTemplateResult {
@@ -1303,6 +1384,12 @@ export function initLocalTemplate(options: InitLocalTemplateOptions): InitLocalT
       ? path.resolve(options.resolveOptions.userTemplatesDir)
       : getDefaultUserTemplatesDir();
     source = "user";
+  }
+
+  if (canonicalPathKey(destRoot) === canonicalPathKey(DEFAULT_TEMPLATES_DIR)) {
+    throw new Error(
+      `Refusing to scaffold local template into built-in templates directory (${DEFAULT_TEMPLATES_DIR}).`
+    );
   }
 
   const destDir = path.join(destRoot, options.id);
@@ -1330,11 +1417,24 @@ export function initLocalTemplate(options: InitLocalTemplateOptions): InitLocalT
   try {
     if (options.from) {
       const base = loadTemplate(options.from, options.resolveOptions);
+      const displayName = options.name?.trim() || `${base.manifest.name} (Local)`;
+      const baseDefaultPalette =
+        base.manifest.palettes.find((p) => p.id === base.manifest.default_palette_id) ??
+        base.manifest.palettes[0];
+      const clonedPaletteId = `${options.id}-default`;
       const clonedManifest = TemplateManifestSchema.parse({
         ...base.manifest,
         id: options.id,
-        name: options.name?.trim() || `${base.manifest.name} (Local)`,
+        name: displayName,
         description: options.description?.trim() || base.manifest.description,
+        default_palette_id: clonedPaletteId,
+        palettes: [
+          {
+            id: clonedPaletteId,
+            name: `${displayName} Default`,
+            palette: baseDefaultPalette.palette,
+          },
+        ],
         meta: {
           ...(base.manifest.meta ?? {}),
           source_origin: `Cloned from ${options.from}`,
@@ -1350,8 +1450,10 @@ export function initLocalTemplate(options: InitLocalTemplateOptions): InitLocalT
       fs.writeFileSync(path.join(stagingDir, "GUIDE.md"), guideText, "utf-8");
 
       const baseAssetsDir = path.join(base.dir, "assets");
-      if (fs.existsSync(baseAssetsDir) && fs.statSync(baseAssetsDir).isDirectory()) {
-        copyDirContentsRecursive(baseAssetsDir, path.join(stagingDir, "assets"));
+      if (isExistingDirectory(baseAssetsDir) && isStrictlyInsideDir(base.dir, baseAssetsDir)) {
+        writtenFiles.push(
+          ...copyDirContentsRecursive(baseAssetsDir, path.join(stagingDir, "assets"))
+        );
       }
     } else {
       const manifest = buildStarterManifest(options.id, options.name, options.description);
@@ -1422,15 +1524,47 @@ function splitTopLevelCommas(value: string): string[] {
   return parts;
 }
 
+function splitTopLevelWhitespace(value: string): string[] {
+  const tokens: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (const ch of value) {
+    if (ch === "(") depth++;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    if (/\s/.test(ch) && depth === 0) {
+      if (current) {
+        tokens.push(current);
+        current = "";
+      }
+    } else {
+      current += ch;
+    }
+  }
+  if (current) tokens.push(current);
+  return tokens;
+}
+
+const CSS_COLOR_FUNC_RE = /^(?:rgba?|hsla?|hwb|oklab|oklch|lab|lch|color(?:-mix)?)\(/i;
+const CSS_COLOR_VAR_HINT_RE =
+  /--[a-z0-9-]*(?:color|ink|accent|primary|ground|surface|text|border|bg|ok|warn|danger|muted|tint|fill|stroke)/i;
+
+function isCssColorToken(token: string): boolean {
+  if (token.startsWith("#")) return true;
+  if (CSS_COLOR_FUNC_RE.test(token)) return true;
+  if (/^[a-zA-Z]+$/.test(token)) return true; // named colors, currentColor, transparent
+  return false;
+}
+
 function inspectBoxShadows(cssNoComments: string, errors: TemplateCheckIssue[]): void {
-  const shadowRe = /\bbox-shadow\s*:\s*([^;{}]+)/gi;
+  const shadowRe = /(?<![-\w])box-shadow\s*:\s*([^;{}]+)/gi;
   let m: RegExpExecArray | null;
   while ((m = shadowRe.exec(cssNoComments)) !== null) {
     const rawVal = m[1].trim();
     if (/^(?:none|inherit|initial|unset)$/i.test(rawVal)) continue;
 
     for (const layer of splitTopLevelCommas(rawVal)) {
-      if (/\binset\b/i.test(layer)) {
+      const rawTokens = splitTopLevelWhitespace(layer);
+      if (rawTokens.some((tok) => tok.toLowerCase() === "inset")) {
         errors.push({
           severity: "error",
           code: "FORBIDDEN_CSS_INSET_SHADOW",
@@ -1438,17 +1572,25 @@ function inspectBoxShadows(cssNoComments: string, errors: TemplateCheckIssue[]):
         });
         continue;
       }
-      // Replace functional notations like var(...) or rgb(...) with a placeholder so length positions stay accurate
-      const cleaned = layer.replace(/[a-zA-Z-]+\([^)]*\)/g, "FUNC");
-      const tokens = cleaned.split(/\s+/).filter(Boolean);
+
+      const explicitNumericCount = rawTokens.filter((t) => parseLengthPxValue(t) !== null).length;
       const lengths: Array<number | "var"> = [];
-      for (const tok of tokens) {
-        if (tok === "FUNC") {
+      for (const tok of rawTokens) {
+        if (isCssColorToken(tok)) continue;
+        const parsed = parseLengthPxValue(tok);
+        if (parsed !== null) {
+          lengths.push(parsed);
+          continue;
+        }
+        if (/^calc\(/i.test(tok)) {
           lengths.push("var");
-        } else {
-          const parsed = parseLengthPxValue(tok);
-          if (parsed !== null) {
-            lengths.push(parsed);
+          continue;
+        }
+        if (/^var\(/i.test(tok)) {
+          const looksLikeColorVar =
+            CSS_COLOR_VAR_HINT_RE.test(tok) || explicitNumericCount >= 2;
+          if (!looksLikeColorVar) {
+            lengths.push("var");
           }
         }
       }
@@ -1463,6 +1605,39 @@ function inspectBoxShadows(cssNoComments: string, errors: TemplateCheckIssue[]):
       }
     }
   }
+}
+
+const PREVIEW_ONLY_SELECTORS = new Set([":root", "html", "body", "*", "::before", "::after"]);
+
+function isPreviewOnlySelectorList(selectorText: string): boolean {
+  const parts = selectorText
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return parts.length > 0 && parts.every((sel) => PREVIEW_ONLY_SELECTORS.has(sel));
+}
+
+function findHardcodedSlideColor(cssNoComments: string): string | null {
+  const ruleRe = /([^{}@][^{}]*)\{([^{}]*)\}/g;
+  let m: RegExpExecArray | null;
+  while ((m = ruleRe.exec(cssNoComments)) !== null) {
+    const selector = m[1].trim();
+    if (!selector || isPreviewOnlySelectorList(selector)) continue;
+    const body = m[2];
+    // Scan CSS declaration values only (after ':'), stripping url(...) so SVG #fragments are ignored
+    for (const decl of body.split(";")) {
+      const colonIdx = decl.indexOf(":");
+      if (colonIdx === -1) continue;
+      const prop = decl.slice(0, colonIdx).trim();
+      if (prop.startsWith("--")) continue;
+      const val = decl.slice(colonIdx + 1).replace(CSS_URL_PATTERN, "");
+      const colorMatch = val.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(/i);
+      if (colorMatch) {
+        return colorMatch[0];
+      }
+    }
+  }
+  return null;
 }
 
 export function checkTemplate(options: CheckTemplateOptions): TemplateCheckResult {
@@ -1492,16 +1667,20 @@ export function checkTemplate(options: CheckTemplateOptions): TemplateCheckResul
       };
     }
   } else if (options.templateId) {
+    const roots = resolveTemplateRoots(options.resolveOptions);
+    const matchedRoot = roots.find((r) => isExistingDirectory(path.join(r.dir, options.templateId!)));
     try {
       loaded = loadTemplate(options.templateId, options.resolveOptions);
     } catch (err) {
       return {
         valid: false,
         template_id: options.templateId,
-        source: options.resolveOptions?.source && options.resolveOptions.source !== "all"
-          ? options.resolveOptions.source
-          : "user",
-        dir: "",
+        source:
+          matchedRoot?.source ??
+          (options.resolveOptions?.source && options.resolveOptions.source !== "all"
+            ? options.resolveOptions.source
+            : "user"),
+        dir: matchedRoot ? path.join(matchedRoot.dir, options.templateId) : "",
         errors: [
           {
             severity: "error",
@@ -1518,29 +1697,29 @@ export function checkTemplate(options: CheckTemplateOptions): TemplateCheckResul
 
   const cssNoComments = stripCssComments(loaded.css);
 
-  // 1. Forbidden PPTX/Google Slides CSS checks
-  if (/\bbackdrop-filter\s*:/i.test(cssNoComments)) {
+  // 1. Forbidden PPTX/Google Slides CSS checks (guarded against custom property names like --card-box-shadow)
+  if (/(?<![-\w])backdrop-filter\s*:/i.test(cssNoComments)) {
     errors.push({
       severity: "error",
       code: "FORBIDDEN_CSS_BACKDROP_FILTER",
       message: "backdrop-filter is not supported in PowerPoint/Google Slides export; use solid or tinted fills.",
     });
   }
-  if (/\bclip-path\s*:/i.test(cssNoComments)) {
+  if (/(?<![-\w])clip-path\s*:/i.test(cssNoComments)) {
     errors.push({
       severity: "error",
       code: "FORBIDDEN_CSS_CLIP_PATH",
       message: "clip-path is not supported natively; use border-radius or <svg data-rasterize=\"true\">.",
     });
   }
-  if (/\bposition\s*:\s*(?:fixed|sticky)\b/i.test(cssNoComments)) {
+  if (/(?<![-\w])position\s*:\s*(?:fixed|sticky)\b/i.test(cssNoComments)) {
     errors.push({
       severity: "error",
       code: "FORBIDDEN_CSS_POSITION",
       message: "position: fixed/sticky breaks slide-relative extraction; use Flexbox, Grid, or position: absolute inside .slide-container.",
     });
   }
-  if (/@keyframes\b|\banimation(?:-name)?\s*:/i.test(cssNoComments)) {
+  if (/@keyframes\b|(?<![-\w])animation(?:-name)?\s*:/i.test(cssNoComments)) {
     errors.push({
       severity: "error",
       code: "FORBIDDEN_CSS_ANIMATION",
@@ -1549,34 +1728,33 @@ export function checkTemplate(options: CheckTemplateOptions): TemplateCheckResul
   }
   inspectBoxShadows(cssNoComments, errors);
 
-  // 2. Hardcoded hex/rgb colors outside :root (warning by default; error with --strict)
-  const cssWithoutRoot = cssNoComments.replace(/:root\s*\{[^}]*\}/g, "");
-  const hardcodedMatch = cssWithoutRoot.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(/);
-  if (hardcodedMatch) {
+  // 2. Hardcoded hex/rgb colors inside slide rules (excludes :root/html/body preview backdrop)
+  const hardcodedColor = findHardcodedSlideColor(cssNoComments);
+  if (hardcodedColor) {
     const issue: TemplateCheckIssue = {
       severity: options.strict ? "error" : "warning",
       code: "HARDCODED_COLOR",
-      message: `Found hardcoded color "${hardcodedMatch[0]}" in style.css; prefer --sg-* tokens so palettes stay swappable.`,
+      message: `Found hardcoded color "${hardcodedColor}" in slide stylesheet rules; prefer --sg-* tokens so palettes stay swappable.`,
     };
     if (options.strict) errors.push(issue);
     else warnings.push(issue);
   }
 
-  // 3. Asset URL safety & existence check
-  const assetUrlRe = /url\(\s*(["']?)((?:\.\/)?assets\/[^)"'\r\n]+)\1\s*\)/g;
+  // 3. Asset URL safety & existence check (shared parser with rewriteTemplateAssetUrls)
+  const absTemplateDir = path.resolve(loaded.dir);
+  const absAssetsDir = path.join(absTemplateDir, "assets");
+  const assetUrlRe = new RegExp(CSS_URL_PATTERN.source, "gi");
   let assetMatch: RegExpExecArray | null;
   while ((assetMatch = assetUrlRe.exec(cssNoComments)) !== null) {
-    const rawTarget = assetMatch[2].trim();
-    const suffixIdx = rawTarget.search(/[?#]/);
-    const rawPathPart = suffixIdx === -1 ? rawTarget : rawTarget.slice(0, suffixIdx);
+    const rawTarget = (assetMatch[1] ?? assetMatch[2] ?? assetMatch[3] ?? "").trim();
+    if (!isLocalAssetTarget(rawTarget)) continue;
     try {
-      rewriteTemplateAssetUrls(assetMatch[0], loaded.dir);
-      const absAsset = path.resolve(loaded.dir, decodeURIComponent(rawPathPart));
-      if (!fs.existsSync(absAsset)) {
+      const resolved = resolveLocalAssetUrl(rawTarget, absTemplateDir, absAssetsDir);
+      if (!fs.existsSync(resolved.absPath)) {
         errors.push({
           severity: "error",
           code: "MISSING_ASSET",
-          message: `CSS references missing local asset "${rawTarget}" (expected at ${absAsset}).`,
+          message: `CSS references missing local asset "${rawTarget}" (expected at ${resolved.absPath}).`,
         });
       }
     } catch (err) {

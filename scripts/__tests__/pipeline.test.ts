@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import zlib from "node:zlib";
 import {
   cleanHex,
   contrastRatio,
@@ -26,6 +26,7 @@ import {
 import { fetchAssets, fetchAssetsForPlan } from "../fetch-assets.js";
 import { installSkill } from "../install-skill.js";
 import {
+  DEFAULT_TEMPLATES_DIR,
   checkTemplate,
   discoverTemplates,
   getDefaultUserTemplatesDir,
@@ -41,7 +42,7 @@ import {
   rewriteTemplateAssetUrls,
   validatePlanAgainstTemplate,
 } from "../lib/templates.js";
-import { inspectPptxFile } from "../lib/pptx-inspect.js";
+import { inspectPptxFile, readZipEntries } from "../lib/pptx-inspect.js";
 import {
   buildTemplateCssFile,
   discoverTemplatesList,
@@ -69,42 +70,7 @@ import {
   type SlidesApiSubset,
 } from "../compile-gslides.js";
 
-/** Minimal pure-Node ZIP entry reader (central directory + deflate) to verify real OOXML .pptx entries. */
-function readZipEntries(zipBuffer: Buffer): Map<string, Buffer> {
-  const entries = new Map<string, Buffer>();
-  let eocdOffset = -1;
-  for (let i = zipBuffer.length - 22; i >= Math.max(0, zipBuffer.length - 65557); i--) {
-    if (zipBuffer.readUInt32LE(i) === 0x06054b50) {
-      eocdOffset = i;
-      break;
-    }
-  }
-  assert.notEqual(eocdOffset, -1, "PPTX is not a valid ZIP archive (EOCD signature missing)");
-
-  const totalEntries = zipBuffer.readUInt16LE(eocdOffset + 10);
-  let cdOffset = zipBuffer.readUInt32LE(eocdOffset + 16);
-
-  for (let i = 0; i < totalEntries; i++) {
-    assert.equal(zipBuffer.readUInt32LE(cdOffset), 0x02014b50, "Invalid central directory signature");
-    const method = zipBuffer.readUInt16LE(cdOffset + 10);
-    const compressedSize = zipBuffer.readUInt32LE(cdOffset + 20);
-    const nameLen = zipBuffer.readUInt16LE(cdOffset + 28);
-    const extraLen = zipBuffer.readUInt16LE(cdOffset + 30);
-    const commentLen = zipBuffer.readUInt16LE(cdOffset + 32);
-    const localHeaderOffset = zipBuffer.readUInt32LE(cdOffset + 42);
-    const name = zipBuffer.subarray(cdOffset + 46, cdOffset + 46 + nameLen).toString("utf-8");
-
-    const localNameLen = zipBuffer.readUInt16LE(localHeaderOffset + 26);
-    const localExtraLen = zipBuffer.readUInt16LE(localHeaderOffset + 28);
-    const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
-    const rawData = zipBuffer.subarray(dataStart, dataStart + compressedSize);
-    const content = method === 8 ? zlib.inflateRawSync(rawData) : rawData;
-    entries.set(name, content);
-
-    cdOffset += 46 + nameLen + extraLen + commentLen;
-  }
-  return entries;
-}
+const BUILTIN_ONLY = { source: "builtin" } as const;
 
 const TINY_PNG_DATA_URI =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
@@ -1131,6 +1097,7 @@ test("templates registry decouples layout style from palette, derives extended r
   const crossCss = renderTemplateCss({
     templateId: "neo-tactile",
     palettePresetId: "strategic-indigo",
+    resolveOptions: BUILTIN_ONLY,
   });
   assert.ok(crossCss.includes("--sg-primary: #4F46E5;"));
   assert.ok(crossCss.includes("--sg-accent: #10B981;"));
@@ -1139,6 +1106,7 @@ test("templates registry decouples layout style from palette, derives extended r
   const mbCrossCss = renderTemplateCss({
     templateId: "mission-brief",
     palettePresetId: "broadside",
+    resolveOptions: BUILTIN_ONLY,
   });
   assert.ok(mbCrossCss.includes("--sg-dark-ground: #111111;"));
   assert.ok(mbCrossCss.includes("--sg-accent-on-dark: #E85D26;"));
@@ -1147,6 +1115,7 @@ test("templates registry decouples layout style from palette, derives extended r
   const ppIndigoCss = renderTemplateCss({
     templateId: "pastel-pop",
     palettePresetId: "strategic-indigo",
+    resolveOptions: BUILTIN_ONLY,
   });
   assert.ok(ppIndigoCss.includes("--sg-primary: #4F46E5;"));
   assert.ok(ppIndigoCss.includes("--sg-accent: #10B981;"));
@@ -1155,6 +1124,7 @@ test("templates registry decouples layout style from palette, derives extended r
   const ppBroadsideCss = renderTemplateCss({
     templateId: "pastel-pop",
     palettePresetId: "broadside",
+    resolveOptions: BUILTIN_ONLY,
   });
   assert.ok(ppBroadsideCss.includes("--sg-accent: #1A1A18;"));
   assert.ok(ppBroadsideCss.includes("--sg-on-accent: #F8FAFC;"));
@@ -1165,14 +1135,17 @@ test("templates registry decouples layout style from palette, derives extended r
     JSON.parse(fs.readFileSync(path.resolve("fixtures/sample_plan.json"), "utf-8"))
   );
   assert.equal(samplePlan.design_system.template, "clean-minimal");
-  assert.equal(validatePlanAgainstTemplate(samplePlan).valid, true);
+  assert.equal(validatePlanAgainstTemplate(samplePlan, BUILTIN_ONLY).valid, true);
 
   // Unknown template, consecutive duplicates, and reveal_group exception
   assert.equal(
-    validatePlanAgainstTemplate({
-      ...samplePlan,
-      design_system: { ...samplePlan.design_system, template: "does-not-exist" },
-    }).errors[0]?.code,
+    validatePlanAgainstTemplate(
+      {
+        ...samplePlan,
+        design_system: { ...samplePlan.design_system, template: "does-not-exist" },
+      },
+      BUILTIN_ONLY
+    ).errors[0]?.code,
     "UNKNOWN_TEMPLATE"
   );
 
@@ -1185,14 +1158,14 @@ test("templates registry decouples layout style from palette, derives extended r
       { ...samplePlan.slides[2], layout_type: "annotated_diagram_split", reveal_group: "rg1" },
     ],
   };
-  assert.equal(validatePlanAgainstTemplate(dupPlan).valid, true);
+  assert.equal(validatePlanAgainstTemplate(dupPlan, BUILTIN_ONLY).valid, true);
 
   const ungroupedDup = {
     ...dupPlan,
     slides: dupPlan.slides.map((s) => ({ ...s, reveal_group: undefined })),
   };
   assert.ok(
-    validatePlanAgainstTemplate(ungroupedDup).errors.some(
+    validatePlanAgainstTemplate(ungroupedDup, BUILTIN_ONLY).errors.some(
       (e) => e.code === "CONSECUTIVE_DUPLICATE_LAYOUT"
     )
   );
@@ -1207,7 +1180,7 @@ test("templates registry decouples layout style from palette, derives extended r
     ],
   };
   assert.ok(
-    validatePlanAgainstTemplate(nonRevealDup).errors.some(
+    validatePlanAgainstTemplate(nonRevealDup, BUILTIN_ONLY).errors.some(
       (e) => e.code === "LAYOUT_NOT_PROGRESSIVE_REVEAL"
     )
   );
@@ -1217,30 +1190,39 @@ test("templates registry decouples layout style from palette, derives extended r
     JSON.parse(fs.readFileSync(path.resolve("fixtures/neo_tactile_plan.json"), "utf-8"))
   );
   assert.equal(ntPlan.design_system.palette, undefined);
-  const indigoPlanCss = renderCssForPlan({
-    ...ntPlan,
-    design_system: { ...ntPlan.design_system, palette_preset: "indigo-orange" },
-  });
+  const indigoPlanCss = renderCssForPlan(
+    {
+      ...ntPlan,
+      design_system: { ...ntPlan.design_system, palette_preset: "indigo-orange" },
+    },
+    BUILTIN_ONLY
+  );
   assert.ok(indigoPlanCss.includes("--sg-dark-ground: #1B144B;"));
   assert.ok(indigoPlanCss.includes("--sg-dark-surface: #383070;"));
   assert.ok(indigoPlanCss.includes("--sg-accent: #EE7621;"));
   assert.ok(indigoPlanCss.includes("--sg-tint-accent: #FDE9D7;"));
-  const broadsidePlanCss = renderCssForPlan({
-    ...ntPlan,
-    design_system: { ...ntPlan.design_system, palette_preset: "broadside" },
-  });
+  const broadsidePlanCss = renderCssForPlan(
+    {
+      ...ntPlan,
+      design_system: { ...ntPlan.design_system, palette_preset: "broadside" },
+    },
+    BUILTIN_ONLY
+  );
   assert.ok(broadsidePlanCss.includes("--sg-dark-ground: #111111;"));
   assert.ok(broadsidePlanCss.includes("--sg-primary: #E85D26;"));
 
   // Partial core override over a preset clears and re-derives dependent extended tints
-  const partialOverrideCss = renderCssForPlan({
-    ...ntPlan,
-    design_system: {
-      ...ntPlan.design_system,
-      palette_preset: "indigo-orange",
-      palette: { accent: "#2563EB" },
+  const partialOverrideCss = renderCssForPlan(
+    {
+      ...ntPlan,
+      design_system: {
+        ...ntPlan.design_system,
+        palette_preset: "indigo-orange",
+        palette: { accent: "#2563EB" },
+      },
     },
-  });
+    BUILTIN_ONLY
+  );
   assert.ok(partialOverrideCss.includes("--sg-accent: #2563EB;"));
   assert.ok(
     !partialOverrideCss.includes("--sg-tint-accent: #FDE9D7;"),
@@ -1257,36 +1239,42 @@ test("templates registry decouples layout style from palette, derives extended r
   );
 
   // Invalid color string is caught by validatePlanAgainstTemplate
-  const badColorRes = validatePlanAgainstTemplate({
-    ...ntPlan,
-    design_system: { ...ntPlan.design_system, palette: { accent: "not-a-color" } },
-  });
+  const badColorRes = validatePlanAgainstTemplate(
+    {
+      ...ntPlan,
+      design_system: { ...ntPlan.design_system, palette: { accent: "not-a-color" } },
+    },
+    BUILTIN_ONLY
+  );
   assert.equal(badColorRes.valid, false);
   assert.ok(badColorRes.errors.some((e) => e.code === "INVALID_COLOR"));
 
   // Full 7-role override alongside a differing palette_preset emits a warning
-  const allCoreWarnRes = validatePlanAgainstTemplate({
-    ...samplePlan,
-    design_system: {
-      ...samplePlan.design_system,
-      palette_preset: "strategic-indigo",
+  const allCoreWarnRes = validatePlanAgainstTemplate(
+    {
+      ...samplePlan,
+      design_system: {
+        ...samplePlan.design_system,
+        palette_preset: "strategic-indigo",
+      },
     },
-  });
+    BUILTIN_ONLY
+  );
   assert.ok(allCoreWarnRes.warnings.some((w) => w.code === "PALETTE_OVERRIDES_ALL_CORE_ROLES"));
 
   // CLI helper rejects mutually exclusive --plan with --palette or --template
   assert.throws(
-    () => buildTemplateCssFile({ planPath: "fixtures/neo_tactile_plan.json", palettePresetId: "strategic-indigo" }),
+    () => buildTemplateCssFile({ planPath: "fixtures/neo_tactile_plan.json", palettePresetId: "strategic-indigo", resolveOptions: BUILTIN_ONLY }),
     CliUsageError
   );
   assert.throws(
-    () => buildTemplateCssFile({ planPath: "fixtures/neo_tactile_plan.json", templateId: "clean-minimal" }),
+    () => buildTemplateCssFile({ planPath: "fixtures/neo_tactile_plan.json", templateId: "clean-minimal", resolveOptions: BUILTIN_ONLY }),
     CliUsageError
   );
 
   // loadTemplate error paths & path traversal protection
-  assert.throws(() => loadTemplate("../etc"), /Invalid template id/);
-  assert.throws(() => loadTemplate("missing-template"), /not found/);
+  assert.throws(() => loadTemplate("../etc", BUILTIN_ONLY), /Invalid template id/);
+  assert.throws(() => loadTemplate("missing-template", BUILTIN_ONLY), /not found/);
   const tmpTpl = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-tpl-err-"));
   try {
     const validBase = JSON.parse(
@@ -1354,10 +1342,10 @@ test("templates registry decouples layout style from palette, derives extended r
 test("neo-tactile 14-slide showcase passes validation, QA, cached-bg extraction, and multi-run newline PPTX compilation", async () => {
   const planPath = path.resolve("fixtures/neo_tactile_plan.json");
   const htmlPath = path.resolve("fixtures/neo_tactile_showcase.html");
-  const validation = validatePlanFile(planPath);
+  const validation = validatePlanFile(planPath, BUILTIN_ONLY);
   assert.equal(validation.valid, true, JSON.stringify(validation.errors));
   assert.equal(validation.template_id, "neo-tactile");
-  const expectedCss = buildTemplateCssFile({ planPath }).css.trim();
+  const expectedCss = buildTemplateCssFile({ planPath, resolveOptions: BUILTIN_ONLY }).css.trim();
   const showcaseHtml = fs.readFileSync(htmlPath, "utf-8");
   const embeddedMatch = showcaseHtml.match(
     /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
@@ -1527,7 +1515,7 @@ test("WCAG contrast tokens and geometry helpers preserve readability and rotated
   assert.equal(limeResolved.accent_on_light, "#2D332B");
   assert.equal(broadsideResolved.accent_on_light, "#E85D26");
 
-  const css = renderTemplateCss({ templateId: "clean-minimal", palettePresetId: "broadside" });
+  const css = renderTemplateCss({ templateId: "clean-minimal", palettePresetId: "broadside", resolveOptions: BUILTIN_ONLY });
   assert.ok(css.includes("--sg-on-accent: #F8FAFC;"));
   assert.ok(css.includes("--sg-accent-on-dark: #E85D26;"));
   assert.ok(css.includes("--sg-accent-on-light: #E85D26;"));
@@ -1588,7 +1576,7 @@ test("editorial primitives: inline mark highlight, rotated shape/text, and filte
         .rot-3d-child { width: 100px; height: 32px; color: #fff; transform: rotate(-3deg); }
         .nested-outer { position: absolute; left: 760px; top: 560px; width: 140px; height: 32px; transform: rotate(-1deg); }
         .nested-inner { width: 140px; height: 32px; background: #D8FF3E; color: #141714; transform: rotate(-2deg); }
-        ${renderTemplateCss({ templateId: "field-notes", palettePresetId: "acid-lime" })}
+        ${renderTemplateCss({ templateId: "field-notes", palettePresetId: "acid-lime", resolveOptions: BUILTIN_ONLY })}
       </style></head><body>
         <section class="slide-container" data-slide-index="1">
           <div class="photo-wrap">
@@ -1788,11 +1776,11 @@ test("editorial primitives: inline mark highlight, rotated shape/text, and filte
 test("field-notes 11-slide showcase passes validation, CSS parity, QA, monochrome raster, and PPTX compilation", async () => {
   const planPath = path.resolve("fixtures/field_notes_plan.json");
   const htmlPath = path.resolve("fixtures/field_notes_showcase.html");
-  const validation = validatePlanFile(planPath);
+  const validation = validatePlanFile(planPath, BUILTIN_ONLY);
   assert.equal(validation.valid, true, JSON.stringify(validation.errors));
   assert.equal(validation.template_id, "field-notes");
 
-  const expectedCss = buildTemplateCssFile({ planPath }).css.trim();
+  const expectedCss = buildTemplateCssFile({ planPath, resolveOptions: BUILTIN_ONLY }).css.trim();
   const showcaseHtml = fs.readFileSync(htmlPath, "utf-8");
   const embeddedMatch = showcaseHtml.match(
     /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
@@ -2162,12 +2150,12 @@ test("table fidelity: borderless & bordered tables preserve col widths, row heig
 test("mission-brief 12-slide showcase passes validation, CSS parity, QA, borderless tables, SVG rasters, and PPTX compilation", async () => {
   const planPath = path.resolve("fixtures/mission_brief_plan.json");
   const htmlPath = path.resolve("fixtures/mission_brief_showcase.html");
-  const validation = validatePlanFile(planPath);
+  const validation = validatePlanFile(planPath, BUILTIN_ONLY);
   assert.equal(validation.valid, true, JSON.stringify(validation.errors));
   assert.deepEqual(validation.warnings, []);
   assert.equal(validation.template_id, "mission-brief");
 
-  const expectedCss = buildTemplateCssFile({ planPath }).css.trim();
+  const expectedCss = buildTemplateCssFile({ planPath, resolveOptions: BUILTIN_ONLY }).css.trim();
   const showcaseHtml = fs.readFileSync(htmlPath, "utf-8");
   const embeddedMatch = showcaseHtml.match(
     /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
@@ -2262,6 +2250,7 @@ test("mission-brief 12-slide showcase passes validation, CSS parity, QA, borderl
       templateId: "mission-brief",
       palettePresetId: "midnight-signal",
       paletteOverride: { accent: "#1D4ED8" },
+      resolveOptions: BUILTIN_ONLY,
     }).trim();
     const swappedHtmlPath = path.join(tmpRoot, "dark-accent.html");
     const swappedHtml = showcaseHtml.replace(
@@ -2327,12 +2316,12 @@ test("template manifest supports pastel-pop grammar enums and CRLF-safe CSS rend
 test("pastel-pop 13-slide showcase passes validation, CSS parity, QA, pastel washes, bordered table, SVG rasters, and PPTX compilation", async () => {
   const planPath = path.resolve("fixtures/pastel_pop_plan.json");
   const htmlPath = path.resolve("fixtures/pastel_pop_showcase.html");
-  const validation = validatePlanFile(planPath);
+  const validation = validatePlanFile(planPath, BUILTIN_ONLY);
   assert.equal(validation.valid, true, JSON.stringify(validation.errors));
   assert.deepEqual(validation.warnings, []);
   assert.equal(validation.template_id, "pastel-pop");
 
-  const expectedCss = buildTemplateCssFile({ planPath }).css.trim();
+  const expectedCss = buildTemplateCssFile({ planPath, resolveOptions: BUILTIN_ONLY }).css.trim();
   const showcaseHtml = fs.readFileSync(htmlPath, "utf-8");
   const embeddedMatch = showcaseHtml.match(
     /\/\* BEGIN GENERATED TEMPLATE CSS \*\/\r?\n([\s\S]*?)\r?\n\/\* END GENERATED TEMPLATE CSS \*\//
@@ -2477,6 +2466,7 @@ test("pastel-pop 13-slide showcase passes validation, CSS parity, QA, pastel was
     const broadsideCss = renderTemplateCss({
       templateId: "pastel-pop",
       palettePresetId: "broadside",
+      resolveOptions: BUILTIN_ONLY,
     }).trim();
     const swappedHtmlPath = path.join(tmpRoot, "broadside.html");
     const dividerProbeSlides = `
@@ -2626,7 +2616,7 @@ test("layered template registry resolves precedence, isolates broken local draft
     const userDir = getDefaultUserTemplatesDir(fakeHome);
     const workspaceDir = getDefaultWorkspaceTemplatesDir(fakeCwd);
 
-    // Deduplication when cwd === home
+    // Deduplication when cwd === home, AND `--source user` still finds user root when cwd === home
     const dedupedRoots = resolveTemplateRoots({
       cwd: fakeHome,
       userTemplatesDir: userDir,
@@ -2636,6 +2626,24 @@ test("layered template registry resolves precedence, isolates broken local draft
       dedupedRoots.map((r) => r.source),
       ["workspace", "builtin"]
     );
+    const homeUserOnlyRoots = resolveTemplateRoots({
+      cwd: fakeHome,
+      userTemplatesDir: userDir,
+      source: "user",
+      env: {},
+    });
+    assert.deepEqual(homeUserOnlyRoots, [{ source: "user", dir: userDir }]);
+
+    // Non-directory SLIDE_GENERATOR_TEMPLATES_DIR pointing to a regular file must not crash discovery or paths
+    const bogusEnvFile = path.join(tmpRoot, "not-a-dir.txt");
+    fs.writeFileSync(bogusEnvFile, "hello");
+    const envFileDiscovery = discoverTemplates({
+      cwd: fakeCwd,
+      userTemplatesDir: userDir,
+      env: { SLIDE_GENERATOR_TEMPLATES_DIR: bogusEnvFile },
+    });
+    assert.ok(envFileDiscovery.search_paths.some((p) => p.source === "env" && p.exists === false));
+    assert.ok(getTemplatePaths({ cwd: fakeCwd, userTemplatesDir: userDir, env: { SLIDE_GENERATOR_TEMPLATES_DIR: bogusEnvFile } }).some((p) => p.source === "env" && p.exists === false && p.template_count === 0));
 
     // Full precedence ordering: cli > env (multi) > workspace > user > builtin
     const fullRoots = resolveTemplateRoots({
@@ -2760,13 +2768,19 @@ test("layered template registry resolves precedence, isolates broken local draft
     assert.match(acmeWithIndigoCss, /url\("file:\/\/\/.*assets\/fonts\/Acme\.ttf"\)/);
     assert.match(acmeWithIndigoCss, /url\("https:\/\/example\.com\/bg\.png"\)/);
 
-    // Assets listing and path-traversal protection
+    // Assets listing, quoted parens, uppercase URL(), comment preservation, and path-traversal protection
     const assets = listTemplateAssets(acmeDir);
     assert.deepEqual(
       assets.map((a) => a.rel_path),
       ["assets/Acme Logo.png", "assets/fonts/Acme.ttf"]
     );
     assert.ok(assets[0].file_uri.startsWith("file:///"));
+    const parenAndCommentCss = rewriteTemplateAssetUrls(
+      `/* url("./assets/../../commented.png") */\n.a { background: URL("./assets/Company Logo (1).png"); }`,
+      acmeDir
+    );
+    assert.match(parenAndCommentCss, /\/\* url\("\.\/assets\/\.\.\/\.\.\/commented\.png"\) \*\//);
+    assert.match(parenAndCommentCss, /url\("file:\/\/\/.*assets\/Company%20Logo%20\(1\)\.png"\)/);
     assert.throws(
       () => rewriteTemplateAssetUrls(`.x { background: url("./assets/../../secret.txt"); }`, acmeDir),
       /escapes template assets directory/
@@ -2821,7 +2835,7 @@ test("initLocalTemplate scaffolds atomically with collision guards and checkTemp
     assert.deepEqual(starterCheck.errors, []);
     assert.deepEqual(starterCheck.warnings, []);
 
-    // 2. Collision guards (existing local and built-in shadowing require force)
+    // 2. Collision guards (existing local, built-in shadowing, and built-in root target)
     assert.throws(
       () => initLocalTemplate({ id: "my-brand", scope: "user", resolveOptions: resolveOpts }),
       /already exists/
@@ -2834,8 +2848,24 @@ test("initLocalTemplate scaffolds atomically with collision guards and checkTemp
       () => initLocalTemplate({ id: "Bad Name!", scope: "user", resolveOptions: resolveOpts }),
       /Invalid template id/
     );
+    assert.throws(
+      () => initLocalTemplate({ id: "no-overwrite-builtin", targetRootDir: DEFAULT_TEMPLATES_DIR, force: true }),
+      /built-in templates directory/
+    );
 
-    // 3. Force overwrite local and clone --from clean-minimal into workspace scope
+    // All 5 shipped built-in templates must pass --strict with zero errors and zero warnings
+    for (const builtinId of ["clean-minimal", "field-notes", "mission-brief", "neo-tactile", "pastel-pop"]) {
+      const builtinCheck = checkTemplate({
+        templateId: builtinId,
+        strict: true,
+        resolveOptions: BUILTIN_ONLY,
+      });
+      assert.equal(builtinCheck.valid, true, `${builtinId}: ${JSON.stringify(builtinCheck)}`);
+      assert.deepEqual(builtinCheck.errors, []);
+      assert.deepEqual(builtinCheck.warnings, []);
+    }
+
+    // 3. Force overwrite local and clone --from clean-minimal into workspace scope (renames default palette so built-in presets are never shadowed)
     const cloned = initLocalTemplate({
       id: "client-deck",
       from: "clean-minimal",
@@ -2847,8 +2877,12 @@ test("initLocalTemplate scaffolds atomically with collision guards and checkTemp
     assert.equal(cloned.cloned_from, "clean-minimal");
     const clonedLoaded = loadTemplate("client-deck", resolveOpts);
     assert.equal(clonedLoaded.manifest.id, "client-deck");
+    assert.equal(clonedLoaded.manifest.default_palette_id, "client-deck-default");
+    assert.equal(clonedLoaded.manifest.palettes.length, 1);
     assert.equal(clonedLoaded.manifest.meta?.source_origin, "Cloned from clean-minimal");
-    assert.equal(checkTemplate({ templateId: "client-deck", resolveOptions: resolveOpts }).valid, true);
+    const clonedCheck = checkTemplate({ templateId: "client-deck", strict: true, resolveOptions: resolveOpts });
+    assert.equal(clonedCheck.valid, true, JSON.stringify(clonedCheck));
+    assert.deepEqual(clonedCheck.warnings, []);
 
     const overwritten = initLocalTemplate({
       id: "my-brand",
@@ -2913,6 +2947,41 @@ test("initLocalTemplate scaffolds atomically with collision guards and checkTemp
     const strictCheck = checkTemplate({ templateDir: badCssDir, strict: true });
     assert.equal(strictCheck.valid, false);
     assert.ok(strictCheck.errors.some((e) => e.code === "HARDCODED_COLOR"));
+
+    // Color-first box-shadow handling, custom property guards, preview body backdrop, and selector/URL #fragments
+    fs.writeFileSync(path.join(badCssDir, "assets", "icons.svg"), "<svg/>");
+    fs.writeFileSync(
+      path.join(badCssDir, "style.css"),
+      [
+        `body { background: #1e293b; }`,
+        `.slide-container {`,
+        `  --card-box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);`,
+        `  background-color: var(--sg-ground);`,
+        `  color: var(--sg-text-primary);`,
+        `  box-shadow: var(--sg-ink) 6px 6px 0 0;`,
+        `}`,
+        `#cafe { background-image: url("./assets/icons.svg#fade"); }`,
+      ].join("\n")
+    );
+    const validColorFirst = checkTemplate({ templateDir: badCssDir, strict: true });
+    assert.equal(validColorFirst.valid, true, JSON.stringify(validColorFirst));
+
+    fs.writeFileSync(
+      path.join(badCssDir, "style.css"),
+      `.slide-container { background-color: var(--sg-ground); box-shadow: rgba(0, 0, 0, 0.25) 0 0 12px; }\n`
+    );
+    const colorFirstBlur = checkTemplate({ templateDir: badCssDir });
+    assert.equal(colorFirstBlur.valid, false);
+    assert.ok(colorFirstBlur.errors.some((e) => e.code === "FORBIDDEN_CSS_BLUR_SHADOW"));
+
+    // Broken workspace template reports true source & dir on checkTemplate failure
+    const brokenWsDir = path.join(workspaceDir, "broken-ws");
+    fs.mkdirSync(brokenWsDir, { recursive: true });
+    fs.writeFileSync(path.join(brokenWsDir, "template.json"), "{bad");
+    const brokenWsCheck = checkTemplate({ templateId: "broken-ws", resolveOptions: resolveOpts });
+    assert.equal(brokenWsCheck.valid, false);
+    assert.equal(brokenWsCheck.source, "workspace");
+    assert.equal(brokenWsCheck.dir, brokenWsDir);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
@@ -3095,6 +3164,52 @@ test("inspectPptxFile extracts slide dimensions, colors, fonts, structure, and s
     assert.equal(fs.existsSync(path.join(tmpRoot, "evil.png")), false);
     assert.equal(fs.existsSync(path.join(tmpRoot, "nested", "evil.png")), false);
     assert.equal(fs.existsSync(path.join(slipOutDir, "safe.png")), true);
+
+    // OOXML edge cases: reordered <p:sldIdLst>, empty majorFont without bleeding into minorFont, and single-pass XML entity decoding (&amp;lt;div&amp;gt; -> &lt;div&gt;)
+    const ooxmlEdgePptx = path.join(tmpRoot, "edge-order.pptx");
+    fs.writeFileSync(
+      ooxmlEdgePptx,
+      makeStoredZip([
+        {
+          name: "ppt/presentation.xml",
+          data: Buffer.from(
+            `<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldIdLst><p:sldId id="257" r:id="rId2"/><p:sldId id="256" r:id="rId1"/></p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/></p:presentation>`
+          ),
+        },
+        {
+          name: "ppt/_rels/presentation.xml.rels",
+          data: Buffer.from(
+            `<Relationships><Relationship Id="rId1" Target="slides/slide1.xml"/><Relationship Id="rId2" Target="slides/slide2.xml"/></Relationships>`
+          ),
+        },
+        {
+          name: "ppt/theme/theme1.xml",
+          data: Buffer.from(
+            `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:themeElements><a:clrScheme name="T"><a:dk1><a:srgbClr val="112233"/></a:dk1></a:clrScheme><a:fontScheme name="F"><a:majorFont><a:latin typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Roboto"/></a:minorFont></a:fontScheme></a:themeElements></a:theme>`
+          ),
+        },
+        {
+          name: "ppt/slides/slide1.xml",
+          data: Buffer.from(
+            `<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Second In Deck</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`
+          ),
+        },
+        {
+          name: "ppt/slides/slide2.xml",
+          data: Buffer.from(
+            `<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>&amp;lt;div&amp;gt; First In Deck</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`
+          ),
+        },
+      ])
+    );
+    const edgeReport = inspectPptxFile(ooxmlEdgePptx);
+    assert.equal(edgeReport.theme_fonts.major, undefined, "Empty majorFont must not bleed into minorFont");
+    assert.equal(edgeReport.theme_fonts.minor, "Roboto");
+    assert.equal(edgeReport.slides.length, 2);
+    assert.equal(edgeReport.slides[0].path, "ppt/slides/slide2.xml");
+    assert.equal(edgeReport.slides[0].title_guess, "&lt;div&gt; First In Deck");
+    assert.equal(edgeReport.slides[1].path, "ppt/slides/slide1.xml");
+    assert.equal(edgeReport.slides[1].title_guess, "Second In Deck");
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
@@ -3238,6 +3353,43 @@ ${cssBuilt.css}
     // 5. .gitignore ignores workspace-local .slide-generator/ directory
     const gitignore = fs.readFileSync(path.resolve(".gitignore"), "utf-8");
     assert.match(gitignore, /^\.slide-generator\/$/m);
+
+    // 6. Real CLI subprocess smoke checks with isolated HOME/USERPROFILE and --templates-dir
+    const cliRoot = path.join(tmpRoot, "cli-templates");
+    const cliHome = path.join(tmpRoot, "cli-home");
+    fs.mkdirSync(cliHome, { recursive: true });
+    const tsxImportUrl = import.meta.resolve("tsx");
+    const runTemplatesCli = (args: string[]) =>
+      spawnSync(process.execPath, ["--import", tsxImportUrl, path.resolve("scripts/templates.ts"), ...args], {
+        cwd: fakeCwd,
+        env: { ...process.env, HOME: cliHome, USERPROFILE: cliHome, SLIDE_GENERATOR_TEMPLATES_DIR: "" },
+        encoding: "utf-8",
+      });
+
+    const pathsRun = runTemplatesCli(["paths"]);
+    assert.equal(pathsRun.status, 0, pathsRun.stderr);
+    const pathsJson = JSON.parse(pathsRun.stdout) as { env_var: string; search_paths: Array<{ source: string }> };
+    assert.equal(pathsJson.env_var, "SLIDE_GENERATOR_TEMPLATES_DIR");
+
+    const initRun = runTemplatesCli(["init", "--id", "sub-cli", "--templates-dir", cliRoot]);
+    assert.equal(initRun.status, 0, initRun.stderr);
+
+    const checkPassRun = runTemplatesCli(["check", "--template", "sub-cli", "--templates-dir", cliRoot, "--strict"]);
+    assert.equal(checkPassRun.status, 0, checkPassRun.stderr);
+    assert.equal((JSON.parse(checkPassRun.stdout) as { valid: boolean }).valid, true);
+
+    const extractRun = runTemplatesCli(["extract-pptx", "--pptx", pptxPath]);
+    assert.equal(extractRun.status, 0, extractRun.stderr);
+    assert.equal((JSON.parse(extractRun.stdout) as { slide_count: number }).slide_count, 3);
+
+    // CLI exits 1 on invalid flags, mutually exclusive --scope + --templates-dir, and failing check
+    const badSourceRun = runTemplatesCli(["list", "--source", "bogus"]);
+    assert.equal(badSourceRun.status, 1);
+    const conflictInitRun = runTemplatesCli(["init", "--id", "x", "--scope", "workspace", "--templates-dir", cliRoot]);
+    assert.equal(conflictInitRun.status, 1);
+    fs.writeFileSync(path.join(cliRoot, "sub-cli", "style.css"), ".slide-container { backdrop-filter: blur(4px); }\n");
+    const checkFailRun = runTemplatesCli(["check", "--dir", path.join(cliRoot, "sub-cli")]);
+    assert.equal(checkFailRun.status, 1);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

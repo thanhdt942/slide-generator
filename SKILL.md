@@ -41,7 +41,7 @@ If an image slot returns `"status": "failed"`, switch that slide to a non-image 
    ```bash
    npx tsx scripts/templates.ts css --plan ./workspace/<slug>/plan.json --out ./workspace/<slug>/template.css
    ```
-2. Write a **single file** `./workspace/<slug>/deck.html` embedding the generated `template.css` inside `<style>` (plus any slide-specific layout rules), combining `plan.json` copy, `templates/<id>/GUIDE.md` markup patterns, and verified image URLs from `assets.json`.
+2. Write a **single file** `./workspace/<slug>/deck.html` embedding the generated `template.css` inside `<style>` (plus any slide-specific layout rules), combining `plan.json` copy, markup patterns from the resolved `guide_path` (and any local `assets[]` `file_uri`s returned by Stage 1's `inspect`), and verified image URLs from `assets.json`.
 3. Enforce the fixed `1280x720px` frame (`overflow: hidden`), set `data-slide-index="<1..N>"` on every `.slide-container`, and never place `<text>` inside `<svg>`.
 
 ## Stage 4: Visual QA Loop

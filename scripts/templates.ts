@@ -7,6 +7,8 @@ import {
   getDefaultUserTemplatesDir,
   getDefaultWorkspaceTemplatesDir,
   initLocalTemplate,
+  isExistingDirectory,
+  listTemplateIdsInRoot,
   listTemplates,
   loadTemplate,
   renderCssForPlan,
@@ -110,22 +112,8 @@ export function getTemplatePaths(
   options?: string | TemplateResolveOptions
 ): TemplatePathEntry[] {
   return resolveTemplateRoots(options).map((root) => {
-    const exists = fs.existsSync(root.dir);
-    let templateCount = 0;
-    if (exists) {
-      try {
-        templateCount = fs
-          .readdirSync(root.dir, { withFileTypes: true })
-          .filter(
-            (e) =>
-              e.isDirectory() &&
-              !e.name.startsWith(".") &&
-              fs.existsSync(path.join(root.dir, e.name, "template.json"))
-          ).length;
-      } catch {
-        templateCount = 0;
-      }
-    }
+    const exists = isExistingDirectory(root.dir);
+    const templateCount = exists ? listTemplateIdsInRoot(root.dir).length : 0;
     return { ...root, exists, template_count: templateCount };
   });
 }
@@ -276,8 +264,14 @@ function runCli(): void {
     case "init": {
       const id = requireFlag(rest, "--id", USAGE);
       const from = getFlag(rest, "--from");
-      const scope = parseScopeFlag(rest);
+      const rawScope = getFlag(rest, "--scope");
       const targetRootDir = getFlag(rest, "--templates-dir");
+      if (rawScope && targetRootDir) {
+        throw new CliUsageError(
+          `--scope cannot be combined with --templates-dir.\nUsage:\n  ${USAGE}`
+        );
+      }
+      const scope = parseScopeFlag(rest);
       const name = getFlag(rest, "--name");
       const description = getFlag(rest, "--description");
       const force = rest.includes("--force");
