@@ -17,6 +17,9 @@ token.json
 workspace/
 *.pptx
 
+# Private workspace-local custom templates
+.slide-generator/
+
 # Locally installed skill mirror (regenerated via `npm run install:skill`)
 .agents/
 

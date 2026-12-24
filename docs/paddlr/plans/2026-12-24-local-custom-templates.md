@@ -4,10 +4,10 @@ title: "Local reusable custom templates with layered registry, CLI lifecycle too
 classification: 3
 status: "in_progress"
 playbook: "feature"
-active_phase: "phase_4_task_5"
+active_phase: "phase_4_task_6"
 done_predicate: "npm run typecheck, npm test (including all existing tests isolated to builtin scope plus new tests for schema extensibility, layered resolution, asset URI rewriting, init/check/paths, pure-Node extract-pptx, end-to-end local template -> PPTX compilation, and installSkill non-interference), CLI smoke runs, skill mirror sync, sync-docs, and independent code-review all pass with zero Critical/Important findings"
 created_at: "2026-12-24T09:56:00+07:00"
-updated_at: "2026-12-24T10:08:00+07:00"
+updated_at: "2026-12-24T10:12:00+07:00"
 ---
 
 # Implementation Plan: Local Reusable Custom Templates
@@ -99,9 +99,9 @@ updated_at: "2026-12-24T10:08:00+07:00"
 - **Files:** `scripts/templates.ts`, `scripts/__tests__/pipeline.test.ts`, `.gitignore`
 - **Consumes:** Task 3, Task 4
 - **Produces:** CLI subcommands `paths`, `init`, `check`, `extract-pptx`, plus `--source` and `--templates-dir` flags across `list`/`inspect`/`css`/`validate`, `.slide-generator/` in `.gitignore`, and full E2E local template test (with local logo asset -> QA -> IR -> `.pptx` + `installSkill` preservation)
-- [ ] Step 5.1 (RED): Add exported wrapper tests + real CLI invocation + full E2E local template pipeline test (scaffold local template -> drop local PNG logo in `assets/` -> validate plan -> emit CSS with `file://` asset URI -> Playwright `qa-screenshot` zero overflow -> `extract-dom` -> `compile-pptx` -> verify embedded logo & shapes in OOXML ZIP -> verify `installSkill` leaves user local templates untouched). Run targeted test and verify RED.
-- [ ] Step 5.2 (GREEN): Wire all subcommands and flags in `scripts/templates.ts`, export pure wrappers for MCP readiness, and add `.slide-generator/` to `.gitignore`.
-- [ ] Step 5.3: Run `npm run typecheck`, targeted CLI smoke checks, and E2E tests to verify GREEN, then commit Slice 5.
+- [x] Step 5.1 (RED): Add exported wrapper tests + real CLI invocation + full E2E local template pipeline test (scaffold local template -> drop local PNG logo in `assets/` -> validate plan -> emit CSS with `file://` asset URI -> Playwright `qa-screenshot` zero overflow -> `extract-dom` -> `compile-pptx` -> verify embedded logo & shapes in OOXML ZIP -> verify `installSkill` leaves user local templates untouched). Run targeted test and verify RED.
+- [x] Step 5.2 (GREEN): Wire all subcommands and flags in `scripts/templates.ts`, export pure wrappers for MCP readiness, and add `.slide-generator/` to `.gitignore`.
+- [x] Step 5.3: Run `npm run typecheck`, targeted CLI smoke checks, and E2E tests to verify GREEN, then commit Slice 5.
 
 ### Task 6: Documentation, Progressive-Disclosure Guide, Skill Sync, Full Verification & Code Review
 - **Files:** `SKILL.md`, `references/local-templates.md`, `references/design-system.md`, `references/schemas.md`, `templates/README.md`, `README.md`, `.agents/skills/slide-generator/**`

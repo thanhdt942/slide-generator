@@ -42,7 +42,18 @@ import {
   validatePlanAgainstTemplate,
 } from "../lib/templates.js";
 import { inspectPptxFile } from "../lib/pptx-inspect.js";
-import { buildTemplateCssFile, getTemplatesList, inspectTemplate, validatePlanFile } from "../templates.js";
+import {
+  buildTemplateCssFile,
+  discoverTemplatesList,
+  extractPptxTemplateInfo,
+  getTemplatePaths,
+  getTemplatesList,
+  inspectTemplate,
+  inspectTemplateDetails,
+  runTemplateCheck,
+  scaffoldLocalTemplate,
+  validatePlanFile,
+} from "../templates.js";
 import { runQaScreenshot } from "../qa-screenshot.js";
 import { withSlidesPage } from "../lib/browser.js";
 import { extractDom } from "../extract-dom.js";
@@ -3084,6 +3095,149 @@ test("inspectPptxFile extracts slide dimensions, colors, fonts, structure, and s
     assert.equal(fs.existsSync(path.join(tmpRoot, "evil.png")), false);
     assert.equal(fs.existsSync(path.join(tmpRoot, "nested", "evil.png")), false);
     assert.equal(fs.existsSync(path.join(slipOutDir, "safe.png")), true);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("local custom template E2E: CLI wrappers, local logo asset -> QA -> IR -> PPTX, extract-pptx roundtrip, and installSkill non-interference", async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-local-e2e-"));
+  try {
+    const fakeUserDir = path.join(tmpRoot, "user-home", ".slide-generator", "templates");
+    const fakeCwd = path.join(tmpRoot, "client-work");
+    fs.mkdirSync(fakeCwd, { recursive: true });
+    const resolveOpts = { cwd: fakeCwd, userTemplatesDir: fakeUserDir, env: {} };
+
+    // 1. paths + scaffold + inspect + check via scripts/templates.ts pure wrappers
+    const pathsBefore = getTemplatePaths(resolveOpts);
+    assert.ok(pathsBefore.some((p) => p.source === "user" && p.dir === fakeUserDir));
+    assert.ok(pathsBefore.some((p) => p.source === "builtin" && p.exists === true));
+
+    const initRes = scaffoldLocalTemplate({
+      id: "aurora-local",
+      name: "Aurora Local",
+      scope: "user",
+      resolveOptions: resolveOpts,
+    });
+    assert.equal(initRes.status, "ok");
+    assert.equal(initRes.source, "user");
+
+    // Add a local logo PNG under assets/
+    const logoFile = path.join(initRes.dir, "assets", "aurora-logo.png");
+    fs.writeFileSync(logoFile, Buffer.from(TINY_PNG_DATA_URI.split(",")[1], "base64"));
+
+    const details = inspectTemplateDetails("aurora-local", resolveOpts);
+    assert.equal(details.id, "aurora-local");
+    assert.equal(details.source, "user");
+    assert.equal(details.guide_path, path.join(initRes.dir, "GUIDE.md"));
+    assert.equal(details.assets.length, 1);
+    assert.equal(details.assets[0].rel_path, "assets/aurora-logo.png");
+    assert.ok(details.assets[0].file_uri.startsWith("file:///"));
+
+    const discovery = discoverTemplatesList(resolveOpts);
+    assert.ok(discovery.templates.some((t) => t.id === "aurora-local" && t.source === "user"));
+    assert.equal(discovery.warnings.length, 0);
+
+    const checkRes = runTemplateCheck({ templateId: "aurora-local", strict: true, resolveOptions: resolveOpts });
+    assert.equal(checkRes.valid, true, JSON.stringify(checkRes));
+
+    // 2. Plan validation + CSS emit + 3-slide HTML deck using local template & local logo asset
+    const planPath = path.join(tmpRoot, "plan.json");
+    const plan = {
+      meta: { title: "Aurora Local Deck", language: "en", total_slides: 3 },
+      design_system: {
+        template: "aurora-local",
+        palette_preset: "aurora-local-default",
+        fonts: { heading: "Inter", body: "Inter", mono: "JetBrains Mono" },
+      },
+      slides: [
+        { index: 1, role: "cover", layout_type: "hero_cover", title: "Aurora Local Deck", subtitle: "Private Brand Template", key_points: [], speaker_notes: "" },
+        { index: 2, role: "content", layout_type: "content_cards", title: "Three Reusable Pillars", key_points: ["Fast", "Editable", "Private"], speaker_notes: "" },
+        { index: 3, role: "closing", layout_type: "hero_cover", title: "Thank You", subtitle: "Built locally", key_points: [], speaker_notes: "" },
+      ],
+    };
+    fs.writeFileSync(planPath, JSON.stringify(plan, null, 2));
+
+    const planVal = validatePlanFile(planPath, resolveOpts);
+    assert.equal(planVal.valid, true, JSON.stringify(planVal));
+
+    const cssOutPath = path.join(tmpRoot, "template.css");
+    const cssBuilt = buildTemplateCssFile({ planPath, outPath: cssOutPath, resolveOptions: resolveOpts });
+    assert.ok(fs.existsSync(cssOutPath));
+
+    const deckPath = path.join(tmpRoot, "deck.html");
+    const deckHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+${cssBuilt.css}
+  </style>
+</head>
+<body style="margin:0;background:#111;">
+  <section class="slide-container lt-slide--dark" data-slide-index="1">
+    <img src="${details.assets[0].file_uri}" alt="Aurora Logo" style="width:96px;height:32px;object-fit:contain;margin-bottom:24px;" />
+    <p class="lt-kicker">PRIVATE BRAND TEMPLATE</p>
+    <h1 class="lt-title">Aurora Local Deck</h1>
+    <div class="lt-rule"></div>
+    <p class="lt-subtitle">Reusable locally without touching built-in templates</p>
+  </section>
+  <section class="slide-container" data-slide-index="2">
+    <p class="lt-kicker">PILLARS</p>
+    <h2 class="lt-title">Three Reusable Pillars</h2>
+    <div class="lt-grid-3">
+      <div class="lt-card"><h3 class="lt-card-title">Fast</h3><p class="lt-card-body">Scaffold and check locally in seconds.</p></div>
+      <div class="lt-card"><h3 class="lt-card-title">Editable</h3><p class="lt-card-body">Native PowerPoint shapes and text.</p></div>
+      <div class="lt-card"><h3 class="lt-card-title">Private</h3><p class="lt-card-body">Stored outside git and skill installs.</p></div>
+    </div>
+  </section>
+  <section class="slide-container lt-slide--dark" data-slide-index="3">
+    <p class="lt-kicker">CLOSING</p>
+    <h2 class="lt-title">Thank You</h2>
+    <div class="lt-rule"></div>
+    <p class="lt-subtitle">Built with local template aurora-local</p>
+  </section>
+</body>
+</html>`;
+    fs.writeFileSync(deckPath, deckHtml, "utf-8");
+
+    // 3. Real pipeline: Playwright QA -> DOM extract -> PPTX compile -> extract-pptx roundtrip
+    const qaReport = await runQaScreenshot({ htmlPath: deckPath, outDir: path.join(tmpRoot, "qa") });
+    assert.equal(qaReport.total_slides, 3);
+    assert.deepEqual(qaReport.overflow_slides, []);
+
+    const irPath = path.join(tmpRoot, "layout_ir.json");
+    const ir = await extractDom({ htmlPath: deckPath, outPath: irPath, rasterDir: path.join(tmpRoot, "raster") });
+    assert.equal(ir.slides.length, 3);
+    assert.ok(ir.slides[0].elements.some((el) => el.type === "image"));
+
+    const pptxPath = path.join(tmpRoot, "aurora.pptx");
+    await compilePptx({ irPath, outPath: pptxPath });
+    assert.ok(fs.existsSync(pptxPath));
+
+    const roundtripReportPath = path.join(tmpRoot, "pptx-report.json");
+    const roundtripAssetsDir = path.join(tmpRoot, "roundtrip-assets");
+    const pptxReport = extractPptxTemplateInfo({
+      pptxPath,
+      outAssetsDir: roundtripAssetsDir,
+      outPath: roundtripReportPath,
+    });
+    assert.equal(pptxReport.slide_count, 3);
+    assert.equal(pptxReport.aspect_ratio, "16:9");
+    assert.ok(pptxReport.media.length >= 1);
+    assert.ok(fs.existsSync(roundtripReportPath));
+
+    // 4. installSkill runs twice without touching local templates and bundles pptx-inspect.ts
+    const skillTarget = path.join(tmpRoot, "installed-skill");
+    installSkill({ targetDir: skillTarget, installFonts: false });
+    installSkill({ targetDir: skillTarget, installFonts: false });
+    assert.ok(fs.existsSync(path.join(initRes.dir, "template.json")));
+    assert.ok(fs.existsSync(logoFile));
+    assert.ok(fs.existsSync(path.join(skillTarget, "scripts", "lib", "pptx-inspect.ts")));
+
+    // 5. .gitignore ignores workspace-local .slide-generator/ directory
+    const gitignore = fs.readFileSync(path.resolve(".gitignore"), "utf-8");
+    assert.match(gitignore, /^\.slide-generator\/$/m);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
