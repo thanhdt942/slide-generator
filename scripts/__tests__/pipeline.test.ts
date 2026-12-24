@@ -26,11 +26,17 @@ import {
 import { fetchAssets, fetchAssetsForPlan } from "../fetch-assets.js";
 import { installSkill } from "../install-skill.js";
 import {
+  discoverTemplates,
+  getDefaultUserTemplatesDir,
+  getDefaultWorkspaceTemplatesDir,
+  listTemplateAssets,
   listTemplates,
   loadTemplate,
   renderCssForPlan,
   renderTemplateCss,
   resolvePalette,
+  resolveTemplateRoots,
+  rewriteTemplateAssetUrls,
   validatePlanAgainstTemplate,
 } from "../lib/templates.js";
 import { buildTemplateCssFile, getTemplatesList, inspectTemplate, validatePlanFile } from "../templates.js";
@@ -960,15 +966,15 @@ test("tactile primitives: cached background, hard box-shadow, dashed border, SVG
 });
 
 test("templates registry decouples layout style from palette, derives extended roles, and enforces reveal_group", () => {
-  const summaries = listTemplates();
+  const summaries = listTemplates({ source: "builtin" });
   const ids = summaries.map((t) => t.id);
   assert.deepEqual(ids, ["clean-minimal", "field-notes", "mission-brief", "neo-tactile", "pastel-pop"]);
 
-  const clean = loadTemplate("clean-minimal");
-  const fieldNotes = loadTemplate("field-notes");
-  const missionBrief = loadTemplate("mission-brief");
-  const tactile = loadTemplate("neo-tactile");
-  const pastelPop = loadTemplate("pastel-pop");
+  const clean = loadTemplate("clean-minimal", { source: "builtin" });
+  const fieldNotes = loadTemplate("field-notes", { source: "builtin" });
+  const missionBrief = loadTemplate("mission-brief", { source: "builtin" });
+  const tactile = loadTemplate("neo-tactile", { source: "builtin" });
+  const pastelPop = loadTemplate("pastel-pop", { source: "builtin" });
   assert.equal(clean.manifest.layouts.length, 10);
   assert.deepEqual(
     clean.manifest.palettes.map((p) => p.id),
@@ -2593,4 +2599,181 @@ test("template manifest supports extensible snake_case style tags, all-light dar
   assert.ok(Array.isArray(templateJsonSchema.properties?.grammar?.properties?.card_style?.anyOf));
   assert.equal(templateJsonSchema.properties?.chrome?.properties?.dark_roles?.minItems, undefined);
   assert.equal(templateJsonSchema.properties?.meta?.properties?.locked_palette?.type, "boolean");
+});
+
+test("layered template registry resolves precedence, isolates broken local drafts, cross-resolves palettes, and rewrites safe asset URIs", () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-layered-"));
+  try {
+    const cliDir = path.join(tmpRoot, "cli-templates");
+    const envDirA = path.join(tmpRoot, "env-a");
+    const envDirB = path.join(tmpRoot, "env-b");
+    const fakeHome = path.join(tmpRoot, "home");
+    const fakeCwd = path.join(tmpRoot, "workspace-proj");
+    const userDir = getDefaultUserTemplatesDir(fakeHome);
+    const workspaceDir = getDefaultWorkspaceTemplatesDir(fakeCwd);
+
+    // Deduplication when cwd === home
+    const dedupedRoots = resolveTemplateRoots({
+      cwd: fakeHome,
+      userTemplatesDir: userDir,
+      env: {},
+    });
+    assert.deepEqual(
+      dedupedRoots.map((r) => r.source),
+      ["workspace", "builtin"]
+    );
+
+    // Full precedence ordering: cli > env (multi) > workspace > user > builtin
+    const fullRoots = resolveTemplateRoots({
+      cliTemplatesDirs: [cliDir],
+      cwd: fakeCwd,
+      userTemplatesDir: userDir,
+      env: { SLIDE_GENERATOR_TEMPLATES_DIR: `${envDirA}${path.delimiter}${envDirB}` },
+    });
+    assert.deepEqual(
+      fullRoots.map((r) => r.source),
+      ["cli", "env", "env", "workspace", "user", "builtin"]
+    );
+
+    const baseManifest = JSON.parse(
+      fs.readFileSync(path.resolve("templates/clean-minimal/template.json"), "utf-8")
+    );
+    const writeLocalTpl = (
+      rootDir: string,
+      id: string,
+      overrides: Record<string, unknown> = {},
+      css = `.slide-container { background-color: var(--sg-ground); color: var(--sg-text-primary); }`
+    ) => {
+      const dir = path.join(rootDir, id);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, "template.json"),
+        JSON.stringify({ ...baseManifest, id, name: `Custom ${id}`, ...overrides }, null, 2)
+      );
+      fs.writeFileSync(path.join(dir, "style.css"), css);
+      fs.writeFileSync(path.join(dir, "GUIDE.md"), `# ${id}\n`);
+      return dir;
+    };
+
+    // Create user template with unique brand palette + local asset containing a space in its filename
+    const acmeDir = writeLocalTpl(
+      userDir,
+      "acme-brand",
+      {
+        default_palette_id: "acme-navy",
+        palettes: [
+          {
+            id: "acme-navy",
+            name: "Acme Navy",
+            palette: {
+              ground: "#F7F9FC",
+              surface: "#FFFFFF",
+              dark_ground: "#0B1F3A",
+              primary: "#124E96",
+              accent: "#E5532D",
+              text_primary: "#0B1F3A",
+              text_muted: "#4A5E7A",
+            },
+          },
+        ],
+        meta: { author: "Acme", locked_palette: true },
+      },
+      `@font-face { font-family: "Acme"; src: url("./assets/fonts/Acme.ttf"); }\n.slide-container { background-color: var(--sg-ground); background-image: url('./assets/Acme Logo.png'); }\n.ext { background-image: url("https://example.com/bg.png"); }`
+    );
+    fs.mkdirSync(path.join(acmeDir, "assets", "fonts"), { recursive: true });
+    fs.writeFileSync(path.join(acmeDir, "assets", "Acme Logo.png"), Buffer.from(TINY_PNG_DATA_URI.split(",")[1], "base64"));
+    fs.writeFileSync(path.join(acmeDir, "assets", "fonts", "Acme.ttf"), Buffer.from("fake-ttf"));
+
+    // User template intentionally shadowing built-in clean-minimal
+    writeLocalTpl(userDir, "clean-minimal", { name: "User Clean Minimal Override" });
+
+    // Workspace template shadowing user acme-brand
+    writeLocalTpl(workspaceDir, "acme-brand", { name: "Workspace Acme Override" });
+
+    // Malformed user draft must NOT crash discovery
+    const brokenDir = path.join(userDir, "broken-draft");
+    fs.mkdirSync(brokenDir, { recursive: true });
+    fs.writeFileSync(path.join(brokenDir, "template.json"), "{ not-valid-json");
+
+    // Malformed higher-precedence draft shadowing built-in field-notes
+    const brokenShadowDir = path.join(workspaceDir, "field-notes");
+    fs.mkdirSync(brokenShadowDir, { recursive: true });
+    fs.writeFileSync(path.join(brokenShadowDir, "template.json"), JSON.stringify({ ...baseManifest, id: "wrong" }));
+    fs.writeFileSync(path.join(brokenShadowDir, "style.css"), "/* ok */");
+    fs.writeFileSync(path.join(brokenShadowDir, "GUIDE.md"), "# ok");
+
+    const opts = { cwd: fakeCwd, userTemplatesDir: userDir, env: {} };
+    const discovery = discoverTemplates(opts);
+    assert.ok(discovery.warnings.length >= 2, "Expected warnings for broken-draft and broken field-notes shadow");
+    assert.ok(discovery.warnings.some((w) => w.id === "broken-draft" && w.source === "user"));
+    assert.ok(discovery.warnings.some((w) => w.id === "field-notes" && w.source === "workspace"));
+
+    const acmeSummary = discovery.templates.find((t) => t.id === "acme-brand");
+    assert.ok(acmeSummary);
+    assert.equal(acmeSummary.source, "workspace");
+    assert.equal(acmeSummary.name, "Workspace Acme Override");
+    assert.deepEqual(acmeSummary.overrides, ["user"]);
+    assert.equal(acmeSummary.guide_path, path.join(workspaceDir, "acme-brand", "GUIDE.md"));
+
+    const cleanSummary = discovery.templates.find((t) => t.id === "clean-minimal");
+    assert.ok(cleanSummary);
+    assert.equal(cleanSummary.source, "user");
+    assert.deepEqual(cleanSummary.overrides, ["builtin"]);
+
+    // Broken higher-precedence shadow falls back in list() with warning, but throws loudly on explicit loadTemplate()
+    const fieldSummary = discovery.templates.find((t) => t.id === "field-notes");
+    assert.equal(fieldSummary?.source, "builtin");
+    assert.throws(() => loadTemplate("field-notes", opts), /does not match manifest id/);
+    assert.throws(() => loadTemplate("missing-custom", opts), /Searched:/);
+
+    // Cross-layer palette lookup: built-in neo-tactile using user palette "acme-navy", and user acme-brand using built-in "strategic-indigo"
+    const userOnlyOpts = { cwd: path.join(tmpRoot, "empty-cwd"), userTemplatesDir: userDir, env: {} };
+    const neoWithAcmeCss = renderTemplateCss({
+      templateId: "neo-tactile",
+      palettePresetId: "acme-navy",
+      resolveOptions: userOnlyOpts,
+    });
+    assert.match(neoWithAcmeCss, /--sg-primary: #124E96;/);
+
+    const acmeWithIndigoCss = renderTemplateCss({
+      templateId: "acme-brand",
+      palettePresetId: "strategic-indigo",
+      resolveOptions: userOnlyOpts,
+    });
+    assert.match(acmeWithIndigoCss, /--sg-primary: #4F46E5;/);
+    // Relative ./assets/... URLs rewritten to file:// URIs while https:// stays intact
+    assert.match(acmeWithIndigoCss, /url\("file:\/\/\/.*assets\/Acme%20Logo\.png"\)/);
+    assert.match(acmeWithIndigoCss, /url\("file:\/\/\/.*assets\/fonts\/Acme\.ttf"\)/);
+    assert.match(acmeWithIndigoCss, /url\("https:\/\/example\.com\/bg\.png"\)/);
+
+    // Assets listing and path-traversal protection
+    const assets = listTemplateAssets(acmeDir);
+    assert.deepEqual(
+      assets.map((a) => a.rel_path),
+      ["assets/Acme Logo.png", "assets/fonts/Acme.ttf"]
+    );
+    assert.ok(assets[0].file_uri.startsWith("file:///"));
+    assert.throws(
+      () => rewriteTemplateAssetUrls(`.x { background: url("./assets/../../secret.txt"); }`, acmeDir),
+      /escapes template assets directory/
+    );
+
+    // Plan validation against local template
+    const localPlan = DeckPlanSchema.parse({
+      meta: { title: "Acme Pitch", total_slides: 2 },
+      design_system: {
+        template: "acme-brand",
+        palette_preset: "acme-navy",
+        fonts: { heading: "Inter", body: "Inter" },
+      },
+      slides: [
+        { index: 1, role: "cover", layout_type: "hero_cover", title: "Acme", key_points: [], speaker_notes: "" },
+        { index: 2, role: "content", layout_type: "three_card_grid", title: "Highlights", key_points: ["Fast"], speaker_notes: "" },
+      ],
+    });
+    const planCheck = validatePlanAgainstTemplate(localPlan, userOnlyOpts);
+    assert.equal(planCheck.valid, true);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
 });

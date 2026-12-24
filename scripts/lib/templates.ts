@@ -1,6 +1,7 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { cleanHex, contrastRatio, mixHex, pickContrastColor } from "./colors.js";
 import {
   DeckPlanSchema,
@@ -16,6 +17,133 @@ import {
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_TEMPLATES_DIR = path.resolve(MODULE_DIR, "..", "..", "templates");
+export const LOCAL_TEMPLATES_REL_DIR = path.join(".slide-generator", "templates");
+export const ENV_TEMPLATES_DIR = "SLIDE_GENERATOR_TEMPLATES_DIR";
+
+export type TemplateSource = "cli" | "env" | "workspace" | "user" | "builtin";
+
+export interface TemplateSearchRoot {
+  source: TemplateSource;
+  dir: string;
+}
+
+export interface TemplateResolveOptions {
+  /** Explicit ordered search roots (highest precedence first). Replaces default discovery when provided. */
+  roots?: readonly TemplateSearchRoot[];
+  /** Legacy single-directory override (searches only this directory as source "cli"). */
+  templatesDir?: string;
+  /** Additional highest-precedence CLI directories prepended before env/workspace/user/builtin. */
+  cliTemplatesDirs?: readonly string[];
+  /** Optional working directory for workspace-local lookup (defaults to process.cwd()). */
+  cwd?: string;
+  /** Optional user-local templates directory override (defaults to ~/.slide-generator/templates). */
+  userTemplatesDir?: string;
+  /** Optional environment map override (defaults to process.env). */
+  env?: NodeJS.ProcessEnv;
+  /** Restrict discovery or lookup to a single source tier (or "all"). */
+  source?: TemplateSource | "all";
+}
+
+export interface TemplateAssetRef {
+  rel_path: string;
+  abs_path: string;
+  file_uri: string;
+}
+
+export interface TemplateLoadWarning {
+  id: string;
+  source: TemplateSource;
+  dir: string;
+  error: string;
+}
+
+export interface TemplateDiscoveryResult {
+  templates: TemplateSummary[];
+  warnings: TemplateLoadWarning[];
+  search_paths: Array<TemplateSearchRoot & { exists: boolean }>;
+}
+
+export function getDefaultUserTemplatesDir(homeDir: string = os.homedir()): string {
+  return path.join(path.resolve(homeDir), LOCAL_TEMPLATES_REL_DIR);
+}
+
+export function getDefaultWorkspaceTemplatesDir(cwd: string = process.cwd()): string {
+  return path.join(path.resolve(cwd), LOCAL_TEMPLATES_REL_DIR);
+}
+
+function canonicalPathKey(dirPath: string): string {
+  let resolved: string;
+  try {
+    resolved = fs.realpathSync(dirPath);
+  } catch {
+    resolved = path.resolve(dirPath);
+  }
+  return process.platform === "win32" ? resolved.toLowerCase() : resolved;
+}
+
+function normalizeResolveOptions(
+  options?: string | TemplateResolveOptions
+): TemplateResolveOptions {
+  if (typeof options === "string") {
+    return { templatesDir: options };
+  }
+  return options ?? {};
+}
+
+export function resolveTemplateRoots(
+  options?: string | TemplateResolveOptions
+): TemplateSearchRoot[] {
+  const opts = normalizeResolveOptions(options);
+  let rawRoots: TemplateSearchRoot[];
+
+  if (opts.templatesDir) {
+    rawRoots = [{ source: "cli", dir: path.resolve(opts.templatesDir) }];
+  } else if (opts.roots) {
+    rawRoots = opts.roots.map((r) => ({ source: r.source, dir: path.resolve(r.dir) }));
+  } else {
+    rawRoots = [];
+    if (opts.cliTemplatesDirs) {
+      for (const dir of opts.cliTemplatesDirs) {
+        const trimmed = dir.trim();
+        if (trimmed) rawRoots.push({ source: "cli", dir: path.resolve(trimmed) });
+      }
+    }
+    const envMap = opts.env ?? process.env;
+    const envRaw = envMap[ENV_TEMPLATES_DIR];
+    if (envRaw) {
+      for (const entry of envRaw.split(path.delimiter)) {
+        const trimmed = entry.trim();
+        if (trimmed) rawRoots.push({ source: "env", dir: path.resolve(trimmed) });
+      }
+    }
+    rawRoots.push({
+      source: "workspace",
+      dir: getDefaultWorkspaceTemplatesDir(opts.cwd),
+    });
+    rawRoots.push({
+      source: "user",
+      dir: opts.userTemplatesDir ? path.resolve(opts.userTemplatesDir) : getDefaultUserTemplatesDir(),
+    });
+    rawRoots.push({
+      source: "builtin",
+      dir: DEFAULT_TEMPLATES_DIR,
+    });
+  }
+
+  const seen = new Set<string>();
+  const deduped: TemplateSearchRoot[] = [];
+  for (const root of rawRoots) {
+    const key = canonicalPathKey(root.dir);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(root);
+  }
+
+  if (opts.source && opts.source !== "all") {
+    return deduped.filter((r) => r.source === opts.source);
+  }
+  return deduped;
+}
 
 export interface ResolvedPalette {
   ground: string;
@@ -47,16 +175,23 @@ export interface ResolvedPalette {
 
 export interface LoadedTemplate {
   manifest: TemplateManifest;
+  source: TemplateSource;
   dir: string;
   cssPath: string;
   guidePath: string;
   css: string;
+  assets: TemplateAssetRef[];
+  overrides?: TemplateSource[];
 }
 
 export interface TemplateSummary {
   id: string;
   name: string;
   description: string;
+  source: TemplateSource;
+  dir: string;
+  guide_path: string;
+  overrides?: TemplateSource[];
   default_palette_id: string;
   palettes: Array<{ id: string; name: string }>;
   default_fonts: TemplateManifest["default_fonts"];
@@ -250,12 +385,96 @@ function assertSafeTemplateId(templateId: string): void {
   }
 }
 
-export function loadTemplate(
-  templateId: string,
-  templatesDir: string = DEFAULT_TEMPLATES_DIR
-): LoadedTemplate {
+function resolveExistingCanonical(targetPath: string): string {
+  const abs = path.resolve(targetPath);
+  const tail: string[] = [];
+  let cursor = abs;
+  while (true) {
+    if (fs.existsSync(cursor)) {
+      const real = fs.realpathSync(cursor);
+      return tail.length > 0 ? path.join(real, ...tail.reverse()) : real;
+    }
+    const parent = path.dirname(cursor);
+    if (parent === cursor) {
+      return abs;
+    }
+    tail.push(path.basename(cursor));
+    cursor = parent;
+  }
+}
+
+function isStrictlyInsideDir(parentDir: string, candidatePath: string): boolean {
+  const canonParent = resolveExistingCanonical(parentDir);
+  const canonCandidate = resolveExistingCanonical(candidatePath);
+  const rel = path.relative(
+    process.platform === "win32" ? canonParent.toLowerCase() : canonParent,
+    process.platform === "win32" ? canonCandidate.toLowerCase() : canonCandidate
+  );
+  return Boolean(rel) && !rel.startsWith("..") && !path.isAbsolute(rel);
+}
+
+export function listTemplateAssets(templateDir: string): TemplateAssetRef[] {
+  const absAssetsDir = path.join(path.resolve(templateDir), "assets");
+  if (!fs.existsSync(absAssetsDir) || !fs.statSync(absAssetsDir).isDirectory()) {
+    return [];
+  }
+  const results: TemplateAssetRef[] = [];
+  const walk = (currentDir: string): void => {
+    for (const entry of fs.readdirSync(currentDir, { withFileTypes: true })) {
+      if (entry.name.startsWith(".")) continue;
+      const fullPath = path.join(currentDir, entry.name);
+      if (!isStrictlyInsideDir(absAssetsDir, fullPath)) {
+        continue;
+      }
+      const stat = fs.statSync(fullPath);
+      if (stat.isDirectory()) {
+        walk(fullPath);
+      } else if (stat.isFile()) {
+        const realFile = fs.realpathSync(fullPath);
+        const relPosix = path
+          .relative(path.resolve(templateDir), fullPath)
+          .split(path.sep)
+          .join("/");
+        results.push({
+          rel_path: relPosix,
+          abs_path: realFile,
+          file_uri: pathToFileURL(realFile).href,
+        });
+      }
+    }
+  };
+  walk(absAssetsDir);
+  return results.sort((a, b) => a.rel_path.localeCompare(b.rel_path));
+}
+
+export function rewriteTemplateAssetUrls(css: string, templateDir: string): string {
+  const absTemplateDir = path.resolve(templateDir);
+  const absAssetsDir = path.join(absTemplateDir, "assets");
+  const pattern = /url\(\s*(["']?)((?:\.\/)?assets\/[^)"'\r\n]+)\1\s*\)/g;
+  return css.replace(pattern, (_match, _quote: string, rawTarget: string) => {
+    const trimmed = rawTarget.trim();
+    const suffixIdx = trimmed.search(/[?#]/);
+    const rawPathPart = suffixIdx === -1 ? trimmed : trimmed.slice(0, suffixIdx);
+    const suffix = suffixIdx === -1 ? "" : trimmed.slice(suffixIdx);
+    let decodedPathPart: string;
+    try {
+      decodedPathPart = decodeURIComponent(rawPathPart);
+    } catch {
+      throw new Error(`Invalid percent-encoding in asset URL "${rawTarget}"`);
+    }
+    const candidateAbs = path.resolve(absTemplateDir, decodedPathPart);
+    if (!isStrictlyInsideDir(absAssetsDir, candidateAbs)) {
+      throw new Error(
+        `Asset URL "${rawTarget}" escapes template assets directory (${absAssetsDir})`
+      );
+    }
+    return `url("${pathToFileURL(candidateAbs).href}${suffix}")`;
+  });
+}
+
+function loadTemplateFromDir(templateId: string, root: TemplateSearchRoot): LoadedTemplate {
   assertSafeTemplateId(templateId);
-  const absRoot = path.resolve(templatesDir);
+  const absRoot = path.resolve(root.dir);
   const dir = path.join(absRoot, templateId);
   const manifestPath = path.join(dir, "template.json");
   const cssPath = path.join(dir, "style.css");
@@ -317,11 +536,48 @@ export function loadTemplate(
 
   return {
     manifest,
+    source: root.source,
     dir,
     cssPath,
     guidePath,
     css: fs.readFileSync(cssPath, "utf-8").replace(/\r\n/g, "\n"),
+    assets: listTemplateAssets(dir),
   };
+}
+
+export function loadTemplate(
+  templateId: string,
+  options?: string | TemplateResolveOptions
+): LoadedTemplate {
+  assertSafeTemplateId(templateId);
+  const roots = resolveTemplateRoots(options);
+
+  let foundIndex = -1;
+  for (let i = 0; i < roots.length; i++) {
+    const candidateDir = path.join(roots[i].dir, templateId);
+    if (fs.existsSync(candidateDir) && fs.statSync(candidateDir).isDirectory()) {
+      foundIndex = i;
+      break;
+    }
+  }
+
+  if (foundIndex === -1) {
+    const searched = roots.map((r) => `${r.source}:${r.dir}`).join(", ");
+    throw new Error(`Template "${templateId}" not found. Searched: ${searched}`);
+  }
+
+  const loaded = loadTemplateFromDir(templateId, roots[foundIndex]);
+  const shadowed: TemplateSource[] = [];
+  for (let i = foundIndex + 1; i < roots.length; i++) {
+    const lowerManifest = path.join(roots[i].dir, templateId, "template.json");
+    if (fs.existsSync(lowerManifest) && !shadowed.includes(roots[i].source)) {
+      shadowed.push(roots[i].source);
+    }
+  }
+  if (shadowed.length > 0) {
+    loaded.overrides = shadowed;
+  }
+  return loaded;
 }
 
 function listTemplateIds(templatesDir: string): string[] {
@@ -331,58 +587,119 @@ function listTemplateIds(templatesDir: string): string[] {
   }
   return fs
     .readdirSync(absRoot, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
     .map((entry) => entry.name)
     .sort()
     .filter((name) => fs.existsSync(path.join(absRoot, name, "template.json")));
 }
 
-export function listTemplates(templatesDir: string = DEFAULT_TEMPLATES_DIR): TemplateSummary[] {
-  const absRoot = path.resolve(templatesDir);
-  return listTemplateIds(absRoot).map((name) => {
-    const { manifest } = loadTemplate(name, absRoot);
-    return {
-      id: manifest.id,
-      name: manifest.name,
-      description: manifest.description,
-      default_palette_id: manifest.default_palette_id,
-      palettes: manifest.palettes.map((p) => ({ id: p.id, name: p.name })),
-      default_fonts: manifest.default_fonts,
-      card_style: manifest.grammar.card_style,
-      canvas_pattern: manifest.grammar.canvas_pattern,
-      header_style: manifest.chrome.header_style,
-      footer_style: manifest.chrome.footer_style,
-      title_style: manifest.chrome.title_style,
-      dark_roles: manifest.chrome.dark_roles,
-      layout_count: manifest.layouts.length,
-      component_count: manifest.components.length,
-    };
-  });
+function toTemplateSummary(loaded: LoadedTemplate): TemplateSummary {
+  const { manifest } = loaded;
+  return {
+    id: manifest.id,
+    name: manifest.name,
+    description: manifest.description,
+    source: loaded.source,
+    dir: loaded.dir,
+    guide_path: loaded.guidePath,
+    ...(loaded.overrides && loaded.overrides.length > 0 ? { overrides: loaded.overrides } : {}),
+    default_palette_id: manifest.default_palette_id,
+    palettes: manifest.palettes.map((p) => ({ id: p.id, name: p.name })),
+    default_fonts: manifest.default_fonts,
+    card_style: manifest.grammar.card_style,
+    canvas_pattern: manifest.grammar.canvas_pattern,
+    header_style: manifest.chrome.header_style,
+    footer_style: manifest.chrome.footer_style,
+    title_style: manifest.chrome.title_style,
+    dark_roles: manifest.chrome.dark_roles,
+    layout_count: manifest.layouts.length,
+    component_count: manifest.components.length,
+  };
+}
+
+export function discoverTemplates(
+  options?: string | TemplateResolveOptions
+): TemplateDiscoveryResult {
+  const roots = resolveTemplateRoots(options);
+  const winnerById = new Map<string, TemplateSummary>();
+  const overridesById = new Map<string, TemplateSource[]>();
+  const warnings: TemplateLoadWarning[] = [];
+
+  for (const root of roots) {
+    for (const id of listTemplateIds(root.dir)) {
+      if (winnerById.has(id)) {
+        const list = overridesById.get(id) ?? [];
+        if (!list.includes(root.source)) {
+          list.push(root.source);
+          overridesById.set(id, list);
+        }
+        continue;
+      }
+
+      try {
+        const loaded = loadTemplateFromDir(id, root);
+        winnerById.set(id, toTemplateSummary(loaded));
+      } catch (err) {
+        if (root.source === "builtin") {
+          throw err;
+        }
+        warnings.push({
+          id,
+          source: root.source,
+          dir: path.join(root.dir, id),
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  }
+
+  const templates = Array.from(winnerById.values())
+    .map((summary) => {
+      const overrides = overridesById.get(summary.id);
+      return overrides && overrides.length > 0 ? { ...summary, overrides } : summary;
+    })
+    .sort((a, b) => a.id.localeCompare(b.id));
+
+  return {
+    templates,
+    warnings,
+    search_paths: roots.map((r) => ({ ...r, exists: fs.existsSync(r.dir) })),
+  };
+}
+
+export function listTemplates(
+  options?: string | TemplateResolveOptions
+): TemplateSummary[] {
+  return discoverTemplates(options).templates;
 }
 
 function findPalettePreset(
   template: TemplateManifest,
   presetId: string,
-  templatesDir: string
+  roots: readonly TemplateSearchRoot[]
 ): Palette {
   const local = template.palettes.find((p) => p.id === presetId);
   if (local) return local.palette;
 
-  // Read each sibling manifest once and skip broken unrelated templates during cross-template lookup
-  const absRoot = path.resolve(templatesDir);
-  for (const name of listTemplateIds(absRoot)) {
-    if (name === template.id) continue;
-    let parsed: TemplateManifest;
-    try {
-      const raw = JSON.parse(fs.readFileSync(path.join(absRoot, name, "template.json"), "utf-8"));
-      parsed = TemplateManifestSchema.parse(raw);
-    } catch {
-      continue;
-    }
-    const match = parsed.palettes.find((p) => p.id === presetId);
-    if (match) {
-      validatePaletteColors(match.palette, `template "${name}" palette "${presetId}"`);
-      return match.palette;
+  // Scan all template roots in precedence order, skipping broken unrelated manifests
+  const seenTemplateIds = new Set<string>([template.id]);
+  for (const root of roots) {
+    const absRoot = path.resolve(root.dir);
+    for (const name of listTemplateIds(absRoot)) {
+      if (seenTemplateIds.has(name)) continue;
+      let parsed: TemplateManifest;
+      try {
+        const raw = JSON.parse(fs.readFileSync(path.join(absRoot, name, "template.json"), "utf-8"));
+        parsed = TemplateManifestSchema.parse(raw);
+      } catch {
+        continue;
+      }
+      seenTemplateIds.add(name);
+      const match = parsed.palettes.find((p) => p.id === presetId);
+      if (match) {
+        validatePaletteColors(match.palette, `template "${name}" palette "${presetId}"`);
+        return match.palette;
+      }
     }
   }
 
@@ -425,11 +742,15 @@ export interface RenderTemplateCssOptions {
   fonts?: { heading: string; body: string; mono?: string };
   chromeOverride?: DeckChromeOverride;
   templatesDir?: string;
+  resolveOptions?: TemplateResolveOptions;
 }
 
 export function renderTemplateCss(options: RenderTemplateCssOptions): string {
-  const templatesDir = options.templatesDir ?? DEFAULT_TEMPLATES_DIR;
-  const loaded = loadTemplate(options.templateId, templatesDir);
+  const resolveOpts: TemplateResolveOptions = options.templatesDir
+    ? { templatesDir: options.templatesDir }
+    : (options.resolveOptions ?? {});
+  const roots = resolveTemplateRoots(resolveOpts);
+  const loaded = loadTemplate(options.templateId, resolveOpts);
   const { manifest } = loaded;
 
   const hasDefinedOverride =
@@ -439,14 +760,14 @@ export function renderTemplateCss(options: RenderTemplateCssOptions): string {
   let effectivePaletteInput: Palette;
   if (hasDefinedOverride && options.paletteOverride) {
     if (options.palettePresetId) {
-      const preset = findPalettePreset(manifest, options.palettePresetId, templatesDir);
+      const preset = findPalettePreset(manifest, options.palettePresetId, roots);
       effectivePaletteInput = mergePaletteWithPreset(preset, options.paletteOverride);
     } else {
       effectivePaletteInput = PaletteSchema.parse(options.paletteOverride);
     }
   } else {
     const presetId = options.palettePresetId ?? manifest.default_palette_id;
-    effectivePaletteInput = findPalettePreset(manifest, presetId, templatesDir);
+    effectivePaletteInput = findPalettePreset(manifest, presetId, roots);
   }
 
   const palette = resolvePalette(effectivePaletteInput);
@@ -498,36 +819,40 @@ export function renderTemplateCss(options: RenderTemplateCssOptions): string {
     `}`,
   ];
 
-  return `${tokenLines.join("\n")}\n\n${loaded.css.trim()}\n`;
+  const rewrittenCss = rewriteTemplateAssetUrls(loaded.css.trim(), loaded.dir);
+  return `${tokenLines.join("\n")}\n\n${rewrittenCss}\n`;
 }
 
 export function renderCssForPlan(
   planInput: DeckPlan,
-  templatesDir: string = DEFAULT_TEMPLATES_DIR
+  options?: string | TemplateResolveOptions
 ): string {
   const plan = DeckPlanSchema.parse(planInput);
+  const resolveOptions = normalizeResolveOptions(options);
   return renderTemplateCss({
     templateId: plan.design_system.template,
     palettePresetId: plan.design_system.palette_preset,
     paletteOverride: plan.design_system.palette,
     fonts: plan.design_system.fonts,
     chromeOverride: plan.design_system.chrome,
-    templatesDir,
+    resolveOptions,
   });
 }
 
 export function validatePlanAgainstTemplate(
   planInput: DeckPlan,
-  templatesDir: string = DEFAULT_TEMPLATES_DIR
+  options?: string | TemplateResolveOptions
 ): PlanValidationResult {
   const plan = DeckPlanSchema.parse(planInput);
   const templateId = plan.design_system.template;
+  const resolveOpts = normalizeResolveOptions(options);
+  const roots = resolveTemplateRoots(resolveOpts);
   const errors: PlanValidationIssue[] = [];
   const warnings: PlanValidationIssue[] = [];
 
   let manifest: TemplateManifest;
   try {
-    manifest = loadTemplate(templateId, templatesDir).manifest;
+    manifest = loadTemplate(templateId, resolveOpts).manifest;
   } catch (err) {
     errors.push({
       severity: "error",
@@ -548,7 +873,7 @@ export function validatePlanAgainstTemplate(
   let resolvedPreset: Palette | undefined;
   if (plan.design_system.palette_preset) {
     try {
-      resolvedPreset = findPalettePreset(manifest, plan.design_system.palette_preset, templatesDir);
+      resolvedPreset = findPalettePreset(manifest, plan.design_system.palette_preset, roots);
     } catch (err) {
       errors.push({
         severity: "error",
