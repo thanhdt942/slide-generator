@@ -2515,3 +2515,82 @@ test("pastel-pop 13-slide showcase passes validation, CSS parity, QA, pastel was
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
+
+test("template manifest supports extensible snake_case style tags, all-light dark_roles, and optional meta", () => {
+  const base = JSON.parse(
+    fs.readFileSync(path.resolve("templates/clean-minimal/template.json"), "utf-8")
+  );
+  const customManifest = {
+    ...base,
+    id: "acme-brand",
+    name: "Acme Brand Deck",
+    grammar: {
+      ...base.grammar,
+      card_style: "left_accent_stripe",
+      alternating_rhythm: "striped_border",
+    },
+    chrome: {
+      ...base.chrome,
+      header_style: "corp_logo_bar",
+      title_style: "metric_lead",
+      footer_style: "company_disclaimer",
+      brand_slot: "top_left",
+      dark_roles: [],
+      decorative_motif: "diagonal_ribbon",
+      sub_section_nav: "left_rail",
+      takeaway_banner: "top_ribbon",
+    },
+    layouts: [{ ...base.layouts[0], category: "case_study" }],
+    meta: {
+      author: "Acme Brand Team",
+      version: "1.0.0",
+      source_origin: "Converted from Q3_Brand_Deck.pptx",
+      locked_palette: true,
+    },
+  };
+
+  const parsed = TemplateManifestSchema.parse(customManifest);
+  assert.equal(parsed.grammar.card_style, "left_accent_stripe");
+  assert.equal(parsed.chrome.header_style, "corp_logo_bar");
+  assert.deepEqual(parsed.chrome.dark_roles, []);
+  assert.equal(parsed.layouts[0].category, "case_study");
+  assert.deepEqual(parsed.meta, customManifest.meta);
+
+  // Strict machine-consumed enums still reject unknown values
+  assert.equal(
+    TemplateManifestSchema.safeParse({
+      ...customManifest,
+      grammar: { ...customManifest.grammar, canvas_pattern: "checkerboard" },
+    }).success,
+    false
+  );
+  // Descriptive tags still enforce snake_case format
+  assert.equal(
+    TemplateManifestSchema.safeParse({
+      ...customManifest,
+      grammar: { ...customManifest.grammar, card_style: "Bad Style!" },
+    }).success,
+    false
+  );
+  assert.equal(
+    TemplateManifestSchema.safeParse({
+      ...customManifest,
+      chrome: { ...customManifest.chrome, header_style: "UpperCase" },
+    }).success,
+    false
+  );
+
+  // JSON Schema mirrors open snake_case tags, empty dark_roles, and optional meta
+  const templateJsonSchema = JSON.parse(
+    fs.readFileSync(path.resolve("schemas/template.schema.json"), "utf-8")
+  ) as {
+    properties?: {
+      meta?: { properties?: { locked_palette?: { type?: string } } };
+      grammar?: { properties?: { card_style?: { anyOf?: unknown[] } } };
+      chrome?: { properties?: { dark_roles?: { minItems?: number } } };
+    };
+  };
+  assert.ok(Array.isArray(templateJsonSchema.properties?.grammar?.properties?.card_style?.anyOf));
+  assert.equal(templateJsonSchema.properties?.chrome?.properties?.dark_roles?.minItems, undefined);
+  assert.equal(templateJsonSchema.properties?.meta?.properties?.locked_palette?.type, "boolean");
+});

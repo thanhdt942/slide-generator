@@ -4,10 +4,10 @@ title: "Local reusable custom templates with layered registry, CLI lifecycle too
 classification: 3
 status: "in_progress"
 playbook: "feature"
-active_phase: "phase_4_task_2"
+active_phase: "phase_4_task_3"
 done_predicate: "npm run typecheck, npm test (including all existing tests isolated to builtin scope plus new tests for schema extensibility, layered resolution, asset URI rewriting, init/check/paths, pure-Node extract-pptx, end-to-end local template -> PPTX compilation, and installSkill non-interference), CLI smoke runs, skill mirror sync, sync-docs, and independent code-review all pass with zero Critical/Important findings"
 created_at: "2026-12-24T09:56:00+07:00"
-updated_at: "2026-12-24T10:00:00+07:00"
+updated_at: "2026-12-24T10:02:00+07:00"
 ---
 
 # Implementation Plan: Local Reusable Custom Templates
@@ -65,9 +65,9 @@ updated_at: "2026-12-24T10:00:00+07:00"
 - **Files:** `scripts/lib/schemas.ts`, `schemas/template.schema.json`, `scripts/__tests__/pipeline.test.ts`
 - **Consumes:** Task 1
 - **Produces:** `SnakeCaseIdSchema`, `TemplateMetaSchema`, open `snake_case` descriptive grammar/chrome/layout-category fields, `dark_roles` allowing `[]`, optional `meta`, synchronized `schemas/template.schema.json`
-- [ ] Step 2.1 (RED): Add failing test in `scripts/__tests__/pipeline.test.ts` asserting `TemplateManifestSchema` accepts custom `snake_case` `card_style` (`"left_accent_stripe"`), `header_style` (`"corp_logo_bar"`), `decorative_motif` (`"diagonal_ribbon"`), `dark_roles: []`, and `meta: { author, version, source_origin, locked_palette: true }`, while rejecting invalid non-snake_case tags (`"Bad Style!"`). Run test and confirm expected failure.
-- [ ] Step 2.2 (GREEN): Update `scripts/lib/schemas.ts` and `schemas/template.schema.json`.
-- [ ] Step 2.3: Run `npm run typecheck` and targeted tests to verify GREEN, then commit Slice 2.
+- [x] Step 2.1 (RED): Add failing test in `scripts/__tests__/pipeline.test.ts` asserting `TemplateManifestSchema` accepts custom `snake_case` `card_style` (`"left_accent_stripe"`), `header_style` (`"corp_logo_bar"`), `decorative_motif` (`"diagonal_ribbon"`), `dark_roles: []`, and `meta: { author, version, source_origin, locked_palette: true }`, while rejecting invalid non-snake_case tags (`"Bad Style!"`). Run test and confirm expected failure.
+- [x] Step 2.2 (GREEN): Update `scripts/lib/schemas.ts` and `schemas/template.schema.json`.
+- [x] Step 2.3: Run `npm run typecheck` and targeted tests to verify GREEN, then commit Slice 2.
 
 ### Task 3: Layered Template Resolver, Fault Isolation & Asset URI Rewriting (TDD)
 - **Files:** `scripts/lib/templates.ts`, `scripts/__tests__/pipeline.test.ts`

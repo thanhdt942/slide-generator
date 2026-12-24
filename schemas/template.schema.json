@@ -56,7 +56,12 @@
       ],
       "properties": {
         "canvas_pattern": { "type": "string", "enum": ["solid", "dot_grid", "ruled_grid"] },
-        "card_style": { "type": "string", "enum": ["flat_hairline", "hard_offset", "borderless_rule", "tonal_block", "pastel_panel"] },
+        "card_style": {
+          "anyOf": [
+            { "enum": ["flat_hairline", "hard_offset", "borderless_rule", "tonal_block", "pastel_panel"] },
+            { "$ref": "#/$defs/SnakeCaseId" }
+          ]
+        },
         "border_width_px": { "type": "number", "minimum": 0 },
         "shadow_offset_px": {
           "type": "object",
@@ -66,7 +71,12 @@
             "y": { "type": "number" }
           }
         },
-        "alternating_rhythm": { "type": "string", "enum": ["none", "shadow_only", "fill_and_shadow"] },
+        "alternating_rhythm": {
+          "anyOf": [
+            { "enum": ["none", "shadow_only", "fill_and_shadow"] },
+            { "$ref": "#/$defs/SnakeCaseId" }
+          ]
+        },
         "radius": {
           "type": "object",
           "required": ["card_px", "badge_px", "pill_px"],
@@ -91,18 +101,52 @@
         "takeaway_banner"
       ],
       "properties": {
-        "header_style": { "type": "string", "enum": ["inline_eyebrow", "pill_eyebrow_brand", "editorial_bar", "bare_title", "underlined_kicker"] },
-        "title_style": { "type": "string", "enum": ["action_statement", "question_led", "editorial_headline"] },
-        "footer_style": { "type": "string", "enum": ["none", "segmented_progress_pills", "minimal_counter"] },
-        "brand_slot": { "type": "string", "enum": ["none", "top_right", "bottom_left"] },
+        "header_style": {
+          "anyOf": [
+            { "enum": ["inline_eyebrow", "pill_eyebrow_brand", "editorial_bar", "bare_title", "underlined_kicker"] },
+            { "$ref": "#/$defs/SnakeCaseId" }
+          ]
+        },
+        "title_style": {
+          "anyOf": [
+            { "enum": ["action_statement", "question_led", "editorial_headline"] },
+            { "$ref": "#/$defs/SnakeCaseId" }
+          ]
+        },
+        "footer_style": {
+          "anyOf": [
+            { "enum": ["none", "segmented_progress_pills", "minimal_counter"] },
+            { "$ref": "#/$defs/SnakeCaseId" }
+          ]
+        },
+        "brand_slot": {
+          "anyOf": [
+            { "enum": ["none", "top_right", "bottom_left"] },
+            { "$ref": "#/$defs/SnakeCaseId" }
+          ]
+        },
         "dark_roles": {
           "type": "array",
-          "minItems": 1,
           "items": { "$ref": "#/$defs/SlideRole" }
         },
-        "decorative_motif": { "type": "string", "enum": ["accent_rule", "geometric_circles_and_dots", "highlighter_tape", "radial_gauge", "pastel_pills", "none"] },
-        "sub_section_nav": { "type": "string", "enum": ["none", "top_pill_tabs"] },
-        "takeaway_banner": { "type": "string", "enum": ["none", "bottom_full_width"] }
+        "decorative_motif": {
+          "anyOf": [
+            { "enum": ["accent_rule", "geometric_circles_and_dots", "highlighter_tape", "radial_gauge", "pastel_pills", "none"] },
+            { "$ref": "#/$defs/SnakeCaseId" }
+          ]
+        },
+        "sub_section_nav": {
+          "anyOf": [
+            { "enum": ["none", "top_pill_tabs"] },
+            { "$ref": "#/$defs/SnakeCaseId" }
+          ]
+        },
+        "takeaway_banner": {
+          "anyOf": [
+            { "enum": ["none", "bottom_full_width"] },
+            { "$ref": "#/$defs/SnakeCaseId" }
+          ]
+        }
       }
     },
     "density": {
@@ -140,18 +184,22 @@
           "name": { "type": "string", "minLength": 1 },
           "roles": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/SlideRole" } },
           "category": {
-            "type": "string",
-            "enum": [
-              "opener",
-              "navigation",
-              "comparison",
-              "grid",
-              "diagram",
-              "data",
-              "process",
-              "statement",
-              "media",
-              "reference"
+            "anyOf": [
+              {
+                "enum": [
+                  "opener",
+                  "navigation",
+                  "comparison",
+                  "grid",
+                  "diagram",
+                  "data",
+                  "process",
+                  "statement",
+                  "media",
+                  "reference"
+                ]
+              },
+              { "$ref": "#/$defs/SnakeCaseId" }
             ]
           },
           "composition": { "type": "string", "minLength": 1 },
@@ -161,12 +209,25 @@
           "progressive_reveal": { "type": "boolean", "default": false }
         }
       }
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "author": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "source_origin": { "type": "string", "minLength": 1 },
+        "locked_palette": { "type": "boolean" }
+      }
     }
   },
   "$defs": {
     "SlideRole": {
       "type": "string",
       "enum": ["cover", "divider", "sub_divider", "content", "interstitial", "closing"]
+    },
+    "SnakeCaseId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
     }
   }
 }
