@@ -3103,11 +3103,40 @@ test("inspectPptxFile extracts slide dimensions, colors, fonts, structure, and s
     assert.ok(report.top_colors.some((c) => c.hex === "#E5532D"));
     assert.ok(report.fonts.some((f) => f.name === "Inter"));
     assert.equal(report.slides.length, 2);
+    assert.equal(report.slides[0].background_hex, "#0B1F3A");
+    assert.equal(report.slides[1].background_hex, "#F7F9FC");
     assert.ok(report.slides[0].text_snippets.includes("Quarterly Review"));
     assert.ok(report.slides[0].image_count >= 1);
     assert.ok(report.slides[1].table_count >= 1);
     assert.ok(report.media.length >= 1);
     assert.ok(report.media[0].extracted_path && fs.existsSync(report.media[0].extracted_path));
+
+    // Per-slide element geometry, styles, typography, and media_ref correlation
+    const s1Shape = report.slides[0].elements.find((e) => e.type === "shape");
+    assert.ok(s1Shape, "Slide 1 must extract shape geometry");
+    assert.equal(s1Shape.fill_hex, "#E5532D");
+    assert.equal(s1Shape.border_hex, "#124E96");
+    assert.ok(s1Shape.border_pt !== undefined && Math.abs(s1Shape.border_pt - 1.5) < 0.15);
+    assert.equal(s1Shape.shape_preset, "roundRect");
+    assert.ok(Math.abs(s1Shape.x_pct - 3.1) < 0.5 && Math.abs(s1Shape.w_pct - 17.2) < 0.5);
+
+    const s1Title = report.slides[0].elements.find((e) => e.type === "text" && e.text === "Quarterly Review");
+    assert.ok(s1Title, "Slide 1 must extract title text geometry and typography");
+    assert.equal(s1Title.font_family, "Inter");
+    assert.ok(s1Title.font_size_pt !== undefined && Math.abs(s1Title.font_size_pt - 33) < 0.5);
+    assert.equal(s1Title.bold, true);
+    assert.equal(s1Title.text_color_hex, "#F8FAFC");
+
+    const s1Img = report.slides[0].elements.find((e) => e.type === "image");
+    assert.ok(s1Img, "Slide 1 must extract image geometry and media_ref");
+    assert.equal(s1Img.media_ref, report.media[0].file_name);
+    assert.ok(Math.abs(s1Img.x_pct - 84.4) < 0.6);
+
+    const s2Table = report.slides[1].elements.find((e) => e.type === "table");
+    assert.ok(s2Table, "Slide 2 must extract table geometry");
+    assert.equal(s2Table.table_rows, 2);
+    assert.equal(s2Table.table_cols, 2);
+    assert.ok(Math.abs(s2Table.x_pct - 5.0) < 0.5 && Math.abs(s2Table.y_pct - 19.4) < 0.5);
     // Verify extracted file is strictly inside extractedAssetsDir and starts with PNG signature
     const pngHead = fs.readFileSync(report.media[0].extracted_path).subarray(0, 4);
     assert.deepEqual(Array.from(pngHead), [0x89, 0x50, 0x4e, 0x47]);
@@ -3175,7 +3204,7 @@ test("inspectPptxFile extracts slide dimensions, colors, fonts, structure, and s
     assert.equal(fs.existsSync(path.join(tmpRoot, "nested", "evil.png")), false);
     assert.equal(fs.existsSync(path.join(slipOutDir, "safe.png")), true);
 
-    // OOXML edge cases: reordered <p:sldIdLst>, empty majorFont without bleeding into minorFont, and single-pass XML entity decoding (&amp;lt;div&amp;gt; -> &lt;div&gt;)
+    // OOXML edge cases: reordered <p:sldIdLst>, empty majorFont without bleeding into minorFont, single-pass XML entity decoding, schemeClr resolution, layout placeholder inheritance, and grouped shape transforms
     const ooxmlEdgePptx = path.join(tmpRoot, "edge-order.pptx");
     fs.writeFileSync(
       ooxmlEdgePptx,
@@ -3195,19 +3224,31 @@ test("inspectPptxFile extracts slide dimensions, colors, fonts, structure, and s
         {
           name: "ppt/theme/theme1.xml",
           data: Buffer.from(
-            `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:themeElements><a:clrScheme name="T"><a:dk1><a:srgbClr val="112233"/></a:dk1></a:clrScheme><a:fontScheme name="F"><a:majorFont><a:latin typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Roboto"/></a:minorFont></a:fontScheme></a:themeElements></a:theme>`
+            `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:themeElements><a:clrScheme name="T"><a:dk1><a:srgbClr val="112233"/></a:dk1><a:lt1><a:srgbClr val="FAF9F6"/></a:lt1><a:accent1><a:srgbClr val="EE7621"/></a:accent1></a:clrScheme><a:fontScheme name="F"><a:majorFont><a:latin typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Roboto"/></a:minorFont></a:fontScheme></a:themeElements></a:theme>`
+          ),
+        },
+        {
+          name: "ppt/slideLayouts/slideLayout1.xml",
+          data: Buffer.from(
+            `<p:sldLayout xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:bg><p:bgPr><a:solidFill><a:schemeClr val="bg1"/></a:solidFill></p:bgPr></p:bg><p:spTree><p:sp><p:nvSpPr><p:cNvPr id="2" name="Title 1"/><p:cNvSpPr/><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="1219200" y="685800"/><a:ext cx="9753600" cy="1371600"/></a:xfrm></p:spPr></p:sp></p:spTree></p:cSld></p:sldLayout>`
+          ),
+        },
+        {
+          name: "ppt/slides/_rels/slide2.xml.rels",
+          data: Buffer.from(
+            `<Relationships><Relationship Id="rId1" Target="../slideLayouts/slideLayout1.xml"/></Relationships>`
           ),
         },
         {
           name: "ppt/slides/slide1.xml",
           data: Buffer.from(
-            `<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Second In Deck</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`
+            `<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:bg><p:bgPr><a:solidFill><a:schemeClr val="dk1"/></a:solidFill></p:bgPr></p:bg><p:spTree><p:grpSp><p:grpSpPr><a:xfrm><a:off x="1219200" y="685800"/><a:ext cx="6096000" cy="3429000"/><a:chOff x="0" y="0"/><a:chExt cx="6096000" cy="3429000"/></a:xfrm></p:grpSpPr><p:sp><p:spPr><a:xfrm rot="5400000"><a:off x="1219200" y="685800"/><a:ext cx="2438400" cy="685800"/></a:xfrm><a:prstGeom prst="rect"/><a:solidFill><a:schemeClr val="accent1"/></a:solidFill></p:spPr><p:txBody><a:p><a:r><a:rPr sz="2400" b="1"><a:solidFill><a:schemeClr val="lt1"/></a:solidFill><a:latin typeface="+mn-lt"/></a:rPr><a:t>Second In Deck</a:t></a:r></a:p></p:txBody></p:sp></p:grpSp></p:spTree></p:cSld></p:sld>`
           ),
         },
         {
           name: "ppt/slides/slide2.xml",
           data: Buffer.from(
-            `<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>&amp;lt;div&amp;gt; First In Deck</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`
+            `<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:nvSpPr><p:cNvPr id="2" name="Title"/><p:cNvSpPr/><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:p><a:r><a:rPr sz="3600"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill></a:rPr><a:t>&amp;lt;div&amp;gt; First In Deck</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`
           ),
         },
       ])
@@ -3217,9 +3258,19 @@ test("inspectPptxFile extracts slide dimensions, colors, fonts, structure, and s
     assert.equal(edgeReport.theme_fonts.minor, "Roboto");
     assert.equal(edgeReport.slides.length, 2);
     assert.equal(edgeReport.slides[0].path, "ppt/slides/slide2.xml");
+    assert.equal(edgeReport.slides[0].background_hex, "#FAF9F6", "Slide should inherit layout bg1 -> lt1");
     assert.equal(edgeReport.slides[0].title_guess, "&lt;div&gt; First In Deck");
+    assert.equal(edgeReport.slides[0].elements[0]?.x_pct, 10);
+    assert.equal(edgeReport.slides[0].elements[0]?.y_pct, 10);
+    assert.equal(edgeReport.slides[0].elements[0]?.text_color_hex, "#112233");
     assert.equal(edgeReport.slides[1].path, "ppt/slides/slide1.xml");
+    assert.equal(edgeReport.slides[1].background_hex, "#112233");
     assert.equal(edgeReport.slides[1].title_guess, "Second In Deck");
+    assert.equal(edgeReport.slides[1].elements[0]?.x_pct, 20, "Grouped child x must map into slide coordinates");
+    assert.equal(edgeReport.slides[1].elements[0]?.y_pct, 20, "Grouped child y must map into slide coordinates");
+    assert.equal(edgeReport.slides[1].elements[0]?.fill_hex, "#EE7621");
+    assert.equal(edgeReport.slides[1].elements[0]?.font_family, "Roboto");
+    assert.equal(edgeReport.slides[1].elements[0]?.rotation_deg, 90);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

@@ -44,11 +44,12 @@ Every local template directory uses the exact same 3-file contract as built-in t
 Follow these steps whenever a user provides their own template to save locally:
 
 ### Step 1: Analyze the User's Source Artifact
-- **If `.pptx`:** Run the zero-dependency OOXML extractor to inspect slide dimensions, theme colors, top slide hex colors, font families, slide layout structure, and extract reusable embedded logos/images:
+- **If `.pptx`:** Run the zero-dependency OOXML extractor to inspect slide dimensions, theme colors, top slide hex colors, font families, per-slide `background_hex`, per-slide `elements[]` geometry (`x_pct`, `y_pct`, `w_pct`, `h_pct`, `shape_preset`, `fill_hex`, `border_hex`, `border_pt`, `rotation_deg`, `font_family`, `font_size_pt`, `bold`, `text_color_hex`, `table_rows`/`table_cols`, and `media_ref`), and extract embedded images/logos:
   ```bash
   npx tsx scripts/templates.ts extract-pptx --pptx <path/to/reference.pptx> --out-assets ./workspace/tmp-extract/media --out ./workspace/tmp-extract/report.json
   ```
-  If slide screenshots or PDF renders are also provided, inspect them visually for spacing, visual chrome, and card hierarchy.
+  - Use recurring `media_ref` + consistent `(x_pct, y_pct)` across slides to distinguish reusable brand logos from one-off content photos.
+  - **Optional visual preview cross-check:** If the user also provided slide screenshots/PDF — or if LibreOffice (`soffice --headless --convert-to pdf`) or PowerPoint is already installed locally — you may optionally render preview images of representative slides to visually verify spacing and motifs alongside the OOXML report. If neither is available, author the template directly from the OOXML geometry report without requiring extra installations.
 - **If PDF / PNG / JPG screenshots:** Inspect every reference slide visually to extract colors, typography, header/footer chrome, card grammar, dark-slide roles, and distinct layout archetypes.
 - **If HTML/CSS deck or brand guide:** Inspect `:root` variables, CSS classes, and layout structures, or pick the closest built-in template to clone via `--from <base-id>`.
 

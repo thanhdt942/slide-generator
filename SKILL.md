@@ -11,6 +11,8 @@ Execute the 6 stages below in order. Create a dedicated workspace directory for 
 
 ## Stage 1: Outline, Template & Design System (`plan.json`)
 
+> **User-supplied reference deck (`.pptx`, PDF, slide screenshots, or HTML deck):** If the user provides their own template or example deck and asks to create slides matching that style, read `references/local-templates.md` first to extract its design system (`scripts/templates.ts extract-pptx` for `.pptx`), save it as a reusable local template under `~/.slide-generator/templates/<slug>/` (or reuse it if already installed), and then continue Stage 1 with that local template.
+
 1. Read `references/design-system.md` and run `npx tsx scripts/templates.ts list` (covering both shipped built-in templates and any local custom templates in `~/.slide-generator/templates/` or `<cwd>/.slide-generator/templates/`) to select:
    - a **template** (`design_system.template`, e.g. built-in `clean-minimal`, `field-notes`, `mission-brief`, `neo-tactile`, `pastel-pop`, or any local custom template — controls surface grammar, chrome, dark-slide cadence, and layout catalog),
    - a **palette** (`palette_preset` and/or `palette` — swappable independently of the template; preserve the template's default palette when `meta.locked_palette` is `true` unless the user asks to recolor), and
@@ -78,7 +80,7 @@ Return the generated `.pptx` path or Google Slides URL with a concise summary of
 
 ## Creating or Managing Local Custom Templates
 
-When the user wants to turn their own `.pptx`, PDF/screenshots, HTML deck, or brand guidelines into a private reusable template stored locally on their machine (outside the skill directory so upgrades never wipe it), read `references/local-templates.md` and use `scripts/templates.ts` (`paths`, `init`, `extract-pptx`, `check`).
+When the user supplies their own `.pptx`, PDF/screenshots, HTML deck, or brand guidelines and asks either to save it as a private reusable template or to generate new slides matching its style, read `references/local-templates.md` and use `scripts/templates.ts` (`paths`, `init`, `extract-pptx`, `check`).
 
 ## Reference Documents
 
