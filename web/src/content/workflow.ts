@@ -1,3 +1,5 @@
+import type { SlideModel } from "../lib/generation/types";
+
 export interface WorkflowStepContent {
   readonly number: "01" | "02" | "03" | "04";
   readonly id: "describe" | "story" | "design" | "export";
@@ -91,3 +93,19 @@ export const WORKFLOW_MOCKUP_DATA = {
     },
   ] as const,
 } as const;
+
+export const WORKFLOW_STEP_3_SAMPLE_SLIDE: SlideModel = {
+  index: 3,
+  role: "content",
+  layoutType: "architecture-flow",
+  eyebrow: "03 · FLEET ROUTING ARCHITECTURE",
+  title: "Four-stage orchestration from dock scan to autonomous dispatch",
+  steps: [
+    { code: "01", title: "Scan", detail: "Capture pallet dimensions at inbound bay" },
+    { code: "02", title: "Route", detail: "Assign lowest-congestion aisle path" },
+    { code: "03", title: "Balance", detail: "Re-allocate robots during peak surges" },
+    { code: "04", title: "Confirm", detail: "Sync slot completion back to WMS" },
+  ],
+  takeaway: "Each slide gets a layout matched to its structural argument.",
+  notes: "Step 03 design preview.",
+};

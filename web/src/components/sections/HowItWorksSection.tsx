@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   CheckCircle2,
@@ -15,27 +15,11 @@ import {
   HOW_IT_WORKS_HEADER,
   WORKFLOW_MOCKUP_DATA,
   WORKFLOW_STEPS,
+  WORKFLOW_STEP_3_SAMPLE_SLIDE,
   type WorkflowStepContent,
 } from "@/content/workflow";
 import { RevealSection } from "@/components/ui/MotionPrimitives";
 import { SlideFrame16x9 } from "@/components/ui/SlideFrame16x9";
-import type { SlideModel } from "@/lib/generation/types";
-
-const STEP_3_SAMPLE_SLIDE: SlideModel = {
-  index: 3,
-  role: "content",
-  layoutType: "architecture-flow",
-  eyebrow: "03 · FLEET ROUTING ARCHITECTURE",
-  title: "Four-stage orchestration from dock scan to autonomous dispatch",
-  steps: [
-    { code: "01", title: "Scan", detail: "Capture pallet dimensions at inbound bay" },
-    { code: "02", title: "Route", detail: "Assign lowest-congestion aisle path" },
-    { code: "03", title: "Balance", detail: "Re-allocate robots during peak surges" },
-    { code: "04", title: "Confirm", detail: "Sync slot completion back to WMS" },
-  ],
-  takeaway: "Each slide gets a layout matched to its structural argument.",
-  notes: "Step 03 design preview.",
-};
 
 function WorkflowMockupStage({
   stepId,
@@ -183,7 +167,7 @@ function WorkflowMockupStage({
 
         <div className="overflow-hidden rounded-xl shadow-[0_12px_28px_-12px_rgba(20,21,25,0.16),0_0_0_1px_rgba(20,21,25,0.08)]">
           <SlideFrame16x9
-            slide={STEP_3_SAMPLE_SLIDE}
+            slide={WORKFLOW_STEP_3_SAMPLE_SLIDE}
             visualStyle="clean-minimal"
             palettePreset="strategic-indigo"
             totalSlides={6}
@@ -286,17 +270,24 @@ function WorkflowMockupStage({
 
 export function HowItWorksSection() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const activeStep = WORKFLOW_STEPS[activeIndex] ?? WORKFLOW_STEPS[0];
 
   const handleKeyDown = (event: React.KeyboardEvent, idx: number) => {
+    let nextIdx: number | null = null;
     if (event.key === "ArrowDown") {
-      event.preventDefault();
-      setActiveIndex((idx + 1) % WORKFLOW_STEPS.length);
+      nextIdx = (idx + 1) % WORKFLOW_STEPS.length;
     } else if (event.key === "ArrowUp") {
+      nextIdx = (idx - 1 + WORKFLOW_STEPS.length) % WORKFLOW_STEPS.length;
+    } else if (event.key === "Home") {
+      nextIdx = 0;
+    } else if (event.key === "End") {
+      nextIdx = WORKFLOW_STEPS.length - 1;
+    }
+    if (nextIdx !== null) {
       event.preventDefault();
-      setActiveIndex(
-        (idx - 1 + WORKFLOW_STEPS.length) % WORKFLOW_STEPS.length
-      );
+      setActiveIndex(nextIdx);
+      tabRefs.current[nextIdx]?.focus();
     }
   };
 
@@ -331,9 +322,13 @@ export function HowItWorksSection() {
               return (
                 <button
                   key={step.id}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el;
+                  }}
                   id={`workflow-tab-${step.id}`}
                   type="button"
                   role="tab"
+                  tabIndex={isActive ? 0 : -1}
                   aria-selected={isActive}
                   aria-controls={`workflow-panel-${step.id}`}
                   onClick={() => setActiveIndex(idx)}

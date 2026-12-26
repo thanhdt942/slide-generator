@@ -1,5 +1,6 @@
 import type {
   PalettePresetId,
+  PresentationType,
   SlideModel,
   VisualStyleId,
 } from "../lib/generation/types";
@@ -28,6 +29,8 @@ export interface ShowcaseDeckExample {
   readonly title: string;
   readonly subtitle: string;
   readonly category: Exclude<ShowcaseCategory, "All">;
+  readonly presentationType: PresentationType;
+  readonly demoPrompt: string;
   readonly slideCount: number;
   readonly visualStyle: VisualStyleId;
   readonly palettePreset: PalettePresetId;
@@ -48,6 +51,9 @@ export const SHOWCASE_DECKS: readonly ShowcaseDeckExample[] = [
     title: "Helios Grid — Seed Pitch",
     subtitle: "Distributed energy storage narrative with crisp dark-anchor cover and unit model.",
     category: "Pitch decks",
+    presentationType: "pitch-deck",
+    demoPrompt:
+      "Create a 10-slide seed pitch deck for a distributed industrial energy storage platform",
     slideCount: 10,
     visualStyle: "clean-minimal",
     palettePreset: "strategic-indigo",
@@ -102,6 +108,9 @@ export const SHOWCASE_DECKS: readonly ShowcaseDeckExample[] = [
     title: "Q3 Executive Operating Review",
     subtitle: "Swiss-technical operational brief with top dark rail, borderless tables, and KPI blocks.",
     category: "Business presentations",
+    presentationType: "business-report",
+    demoPrompt:
+      "Create a 12-slide executive quarterly operating review covering regional margins and Q4 gates",
     slideCount: 12,
     visualStyle: "mission-brief",
     palettePreset: "midnight-signal",
@@ -153,6 +162,9 @@ export const SHOWCASE_DECKS: readonly ShowcaseDeckExample[] = [
     title: "2026 Growth & Brand Playbook",
     subtitle: "Warm cream and pastel color-blocked storytelling crafted for modern GTM and marketing teams.",
     category: "Marketing strategies",
+    presentationType: "marketing-strategy",
+    demoPrompt:
+      "Build an 8-slide growth and brand positioning playbook focused on product-led demand",
     slideCount: 9,
     visualStyle: "pastel-pop",
     palettePreset: "pastel-confetti",
@@ -213,6 +225,9 @@ export const SHOWCASE_DECKS: readonly ShowcaseDeckExample[] = [
     title: "Microservices Observability Seminar",
     subtitle: "Neo-tactile dot-grid seminar deck with question-led titles, hard offset cards, and takeaway strips.",
     category: "Educational slides",
+    presentationType: "educational",
+    demoPrompt:
+      "Design a 12-slide engineering seminar explaining OpenTelemetry tracing and tail-latency debugging",
     slideCount: 14,
     visualStyle: "neo-tactile",
     palettePreset: "indigo-orange",
@@ -269,6 +284,9 @@ export const SHOWCASE_DECKS: readonly ShowcaseDeckExample[] = [
     title: "Enterprise Discovery Research Report",
     subtitle: "Card-free editorial handbook on warm paper with hairline rules and highlighter callouts.",
     category: "Reports",
+    presentationType: "business-report",
+    demoPrompt:
+      "Summarize an enterprise UX discovery study into a 10-slide research readout and priority matrix",
     slideCount: 11,
     visualStyle: "field-notes",
     palettePreset: "acid-lime",
@@ -327,6 +345,9 @@ export const SHOWCASE_DECKS: readonly ShowcaseDeckExample[] = [
     title: "Atlas V3 Product Launch Brief",
     subtitle: "Bold editorial launch keynote combining sharp typography, rollout gates, and readiness visuals.",
     category: "Product launches",
+    presentationType: "product-launch",
+    demoPrompt:
+      "Prepare a 10-slide product launch brief with staged rollout gates and cross-functional readiness",
     slideCount: 10,
     visualStyle: "clean-minimal",
     palettePreset: "broadside",

@@ -24,6 +24,7 @@ export interface QuickPromptSuggestion {
 
 export const SITE_BRAND = {
   name: "SlideFlow AI",
+  copyrightYear: 2026,
   tagline: "Transform an idea into a clear story and a beautifully designed presentation.",
   skillAttribution:
     "Powered by the open Slide Generator 6-stage HTML-to-editable-deck architecture.",

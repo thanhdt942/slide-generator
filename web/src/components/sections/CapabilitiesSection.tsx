@@ -71,9 +71,9 @@ function ResearchMockup() {
               />
             </div>
 
-            <h4 className="mt-2 font-display text-[16px] leading-[1.25] font-bold tracking-[-0.02em] text-ink">
+            <p className="mt-2 font-display text-[16px] leading-[1.25] font-bold tracking-[-0.02em] text-ink">
               {RESEARCH_SYNTHESIS_DEMO.extractedTitle}
-            </h4>
+            </p>
 
             <div className="mt-3.5 space-y-2">
               {RESEARCH_SYNTHESIS_DEMO.extractedPoints.map((pt) => (
@@ -115,7 +115,7 @@ function IntelligentDesignMockup() {
         </div>
 
         <div
-          role="tablist"
+          role="group"
           aria-label="Slide layout variations"
           className="flex flex-wrap gap-1.5"
         >
@@ -125,8 +125,7 @@ function IntelligentDesignMockup() {
               <button
                 key={variant.id}
                 type="button"
-                role="tab"
-                aria-selected={active}
+                aria-pressed={active}
                 onClick={() => setActiveVariantIndex(idx)}
                 className={`rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${
                   active
@@ -184,7 +183,7 @@ function DataVisualizationMockup() {
         </div>
 
         <div
-          role="tablist"
+          role="group"
           aria-label="Data visualization views"
           className="inline-flex rounded-full bg-surface-subtle p-1"
         >
@@ -194,8 +193,7 @@ function DataVisualizationMockup() {
               <button
                 key={scenario.id}
                 type="button"
-                role="tab"
-                aria-selected={active}
+                aria-pressed={active}
                 onClick={() => setScenarioIdx(idx)}
                 className={`rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${
                   active
@@ -300,7 +298,7 @@ function BrandConsistencyMockup() {
 
       {/* Clickable Brand Theme Swatches */}
       <div
-        role="radiogroup"
+        role="group"
         aria-label="Select brand identity theme"
         className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
       >
@@ -310,8 +308,7 @@ function BrandConsistencyMockup() {
             <button
               key={theme.id}
               type="button"
-              role="radio"
-              aria-checked={active}
+              aria-pressed={active}
               onClick={() => setSelectedThemeId(theme.id)}
               className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-all ${
                 active

@@ -89,6 +89,7 @@ export function InteractiveDemoSection({
     () => provider ?? new MockSlideGenerationProvider({ stageDelayMs: 520 }),
     [provider]
   );
+  const isSimulationProvider = activeProvider.mode === "simulation";
 
   const [topic, setTopic] = useState(
     "Series A pitch deck for an AI workflow assistant that automates quarterly board reporting"
@@ -143,7 +144,10 @@ export function InteractiveDemoSection({
         });
         dispatch({ type: "RUN_SUCCEEDED", runId, deck });
       } catch (err: unknown) {
-        if (err instanceof Error && err.name === "AbortError") {
+        if (
+          controller.signal.aborted ||
+          (err instanceof Error && err.name === "AbortError")
+        ) {
           dispatch({ type: "CANCEL_RUN", runId });
           return;
         }
@@ -221,23 +225,25 @@ export function InteractiveDemoSection({
           </p>
         </RevealSection>
 
-        {/* Honest Simulation Disclosure Strip */}
-        <div className="mx-auto mt-8 flex max-w-[920px] items-start gap-3 rounded-2xl border border-accent/20 bg-accent-soft/55 px-4 py-3 text-[13px] leading-[1.55] text-ink-secondary">
-          <Info
-            className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-            aria-hidden="true"
-          />
-          <p>
-            <strong className="font-semibold text-ink">
-              Front-end preview simulation:
-            </strong>{" "}
-            This demo uses mock data locally to preview the SlideFlow AI workflow and does not call a live AI backend yet. It is wired through{" "}
-            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11.5px] text-ink">
-              SlideGenerationProvider
-            </code>{" "}
-            so the real Slide Generator skill pipeline can connect directly later.
-          </p>
-        </div>
+        {/* Honest Simulation Disclosure Strip (only shown when provider runs in simulation mode) */}
+        {isSimulationProvider ? (
+          <div className="mx-auto mt-8 flex max-w-[920px] items-start gap-3 rounded-2xl border border-accent/20 bg-accent-soft/55 px-4 py-3 text-[13px] leading-[1.55] text-ink-secondary">
+            <Info
+              className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+              aria-hidden="true"
+            />
+            <p>
+              <strong className="font-semibold text-ink">
+                Front-end preview simulation:
+              </strong>{" "}
+              This demo uses mock data locally to preview the SlideFlow AI workflow and does not call a live AI backend yet. It is wired through{" "}
+              <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11.5px] text-ink">
+                SlideGenerationProvider
+              </code>{" "}
+              so the real Slide Generator skill pipeline can connect directly later.
+            </p>
+          </div>
+        ) : null}
 
         {/* Interactive Demo Workspace */}
         <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
@@ -286,7 +292,7 @@ export function InteractiveDemoSection({
                   Presentation type
                 </span>
                 <div
-                  role="radiogroup"
+                  role="group"
                   aria-label="Presentation type"
                   className="mt-2 flex flex-wrap gap-1.5"
                 >
@@ -296,8 +302,7 @@ export function InteractiveDemoSection({
                       <button
                         key={opt.id}
                         type="button"
-                        role="radio"
-                        aria-checked={active}
+                        aria-pressed={active}
                         onClick={() => setPresentationType(opt.id)}
                         className={`rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors ${
                           active
@@ -318,7 +323,7 @@ export function InteractiveDemoSection({
                   Visual style
                 </span>
                 <div
-                  role="radiogroup"
+                  role="group"
                   aria-label="Visual style"
                   className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2"
                 >
@@ -328,8 +333,7 @@ export function InteractiveDemoSection({
                       <button
                         key={opt.id}
                         type="button"
-                        role="radio"
-                        aria-checked={active}
+                        aria-pressed={active}
                         onClick={() => setVisualStyle(opt.id)}
                         className={`rounded-xl border px-3 py-2 text-left transition-colors ${
                           active
@@ -353,7 +357,7 @@ export function InteractiveDemoSection({
                   Approximate slide count
                 </span>
                 <div
-                  role="radiogroup"
+                  role="group"
                   aria-label="Approximate slide count"
                   className="mt-2 grid grid-cols-4 gap-2"
                 >
@@ -363,8 +367,7 @@ export function InteractiveDemoSection({
                       <button
                         key={count}
                         type="button"
-                        role="radio"
-                        aria-checked={active}
+                        aria-pressed={active}
                         onClick={() => setSlideCount(count)}
                         className={`rounded-xl border py-2 font-mono text-[13px] font-semibold transition-colors ${
                           active
@@ -391,7 +394,11 @@ export function InteractiveDemoSection({
                         className="h-4 w-4 animate-spin"
                         aria-hidden="true"
                       />
-                      <span>Generating preview…</span>
+                      <span>
+                        {isSimulationProvider
+                          ? "Generating preview…"
+                          : "Generating deck…"}
+                      </span>
                     </>
                   ) : (
                     <>
@@ -430,7 +437,11 @@ export function InteractiveDemoSection({
                   <div>
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 font-mono text-[11px] font-semibold text-ink-secondary ring-1 ring-ink/[0.08]">
                       <Presentation className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                      <span>Ready to simulate</span>
+                      <span>
+                        {isSimulationProvider
+                          ? "Ready to simulate"
+                          : "Ready to generate"}
+                      </span>
                     </span>
                     <h3 className="mt-4 font-display text-[22px] font-bold tracking-[-0.025em] text-ink">
                       Configure your brief and press Generate
@@ -479,7 +490,11 @@ export function InteractiveDemoSection({
                           className="h-3.5 w-3.5 animate-spin"
                           aria-hidden="true"
                         />
-                        <span>Simulated preview running</span>
+                        <span>
+                          {isSimulationProvider
+                            ? "Simulated preview running"
+                            : "Generating presentation"}
+                        </span>
                       </span>
                       <span className="font-mono text-[12px] font-semibold text-ink">
                         Stage {state.activeStageIndex + 1} /{" "}
@@ -544,9 +559,11 @@ export function InteractiveDemoSection({
                     </ol>
                   </div>
 
-                  <p className="mt-5 font-mono text-[11.5px] text-ink-muted">
-                    Preview mode · No external API calls are executed during this browser simulation.
-                  </p>
+                  {isSimulationProvider ? (
+                    <p className="mt-5 font-mono text-[11.5px] text-ink-muted">
+                      Preview mode · No external API calls are executed during this browser simulation.
+                    </p>
+                  ) : null}
                 </motion.div>
               ) : null}
 
@@ -560,7 +577,9 @@ export function InteractiveDemoSection({
                   className="flex min-h-[420px] flex-col items-start justify-center rounded-2xl border border-ink/[0.09] bg-canvas p-8"
                 >
                   <span className="rounded-full bg-surface-muted px-3 py-1 font-mono text-[11px] font-semibold text-ink-secondary">
-                    Simulation cancelled
+                    {isSimulationProvider
+                      ? "Simulation cancelled"
+                      : "Generation cancelled"}
                   </span>
                   <h3 className="mt-3 font-display text-[20px] font-bold text-ink">
                     Preview run stopped cleanly
@@ -581,7 +600,11 @@ export function InteractiveDemoSection({
                     className="mt-5 inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-accent"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Run simulation again</span>
+                    <span>
+                      {isSimulationProvider
+                        ? "Run simulation again"
+                        : "Generate again"}
+                    </span>
                   </button>
                 </motion.div>
               ) : null}
@@ -634,9 +657,15 @@ export function InteractiveDemoSection({
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/[0.08] pb-3.5">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-amber-800 ring-1 ring-amber-200/90">
-                          Simulated Preview
-                        </span>
+                        {state.deck.mode === "simulation" ? (
+                          <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-amber-800 ring-1 ring-amber-200/90">
+                            Simulated Preview
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-emerald-700 ring-1 ring-emerald-200/90">
+                            Generated Deck
+                          </span>
+                        )}
                         <span className="font-mono text-[11px] text-ink-muted">
                           Showing {state.deck.slides.length} key slides of{" "}
                           {state.deck.requestedSlideCount}-slide outline
@@ -678,7 +707,26 @@ export function InteractiveDemoSection({
                   </div>
 
                   {previewTab === "slides" ? (
-                    <>
+                    <div
+                      tabIndex={0}
+                      aria-label="Generated presentation preview. Use Left and Right arrow keys to switch slides."
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowRight") {
+                          e.preventDefault();
+                          setActiveSlideIdx(
+                            (prev) => (prev + 1) % state.deck.slides.length
+                          );
+                        } else if (e.key === "ArrowLeft") {
+                          e.preventDefault();
+                          setActiveSlideIdx((prev) =>
+                            prev === 0
+                              ? state.deck.slides.length - 1
+                              : prev - 1
+                          );
+                        }
+                      }}
+                      className="space-y-4 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                    >
                       <div className="overflow-hidden rounded-xl shadow-[0_12px_30px_-12px_rgba(20,21,25,0.18),0_0_0_1px_rgba(20,21,25,0.08)]">
                         <SlideFrame16x9
                           slide={
@@ -729,8 +777,8 @@ export function InteractiveDemoSection({
 
                         <span className="font-mono text-[11px] text-ink-muted">
                           layout:{" "}
-                          {state.deck.slides[activeSlideIdx]?.layoutType ??
-                            "cover"}
+                          {state.deck.planPreview.slides[activeSlideIdx]
+                            ?.layout_type ?? "hero_cover"}
                         </span>
                       </div>
 
@@ -744,6 +792,7 @@ export function InteractiveDemoSection({
                               type="button"
                               onClick={() => setActiveSlideIdx(idx)}
                               aria-label={`Select preview slide ${idx + 1}`}
+                              aria-current={isCurrent ? "true" : undefined}
                               className={`overflow-hidden rounded-md transition-all ${
                                 isCurrent
                                   ? "ring-2 ring-accent ring-offset-1"
@@ -755,19 +804,22 @@ export function InteractiveDemoSection({
                                 visualStyle={state.deck.visualStyle}
                                 palettePreset={state.deck.palettePreset}
                                 size="thumb"
+                                decorative
                               />
                             </button>
                           );
                         })}
                       </div>
 
-                      <p className="rounded-xl bg-surface-subtle/75 px-3.5 py-2.5 text-[12px] leading-[1.55] text-ink-secondary">
-                        <strong className="font-semibold text-ink">
-                          Simulation notice:
-                        </strong>{" "}
-                        {state.deck.simulationNotice}
-                      </p>
-                    </>
+                      {state.deck.mode === "simulation" ? (
+                        <p className="rounded-xl bg-surface-subtle/75 px-3.5 py-2.5 text-[12px] leading-[1.55] text-ink-secondary">
+                          <strong className="font-semibold text-ink">
+                            Simulation notice:
+                          </strong>{" "}
+                          {state.deck.simulationNotice}
+                        </p>
+                      ) : null}
+                    </div>
                   ) : (
                     <div className="space-y-3">
                       <p className="text-[13px] text-ink-secondary">

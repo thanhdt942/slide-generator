@@ -132,9 +132,16 @@ export interface SlideModel {
   readonly notes: string;
 }
 
+/**
+ * Mirrors Stage 1 `schemas/plan.schema.json` (`DeckPlanSchema`) so the previewed
+ * JSON passes `npx tsx scripts/templates.ts validate --plan <plan.json>`.
+ */
 export interface SkillPlanPreview {
-  readonly title: string;
-  readonly language: "en";
+  readonly meta: {
+    readonly title: string;
+    readonly language: "en";
+    readonly total_slides: number;
+  };
   readonly design_system: {
     readonly template: VisualStyleId;
     readonly palette_preset: PalettePresetId;
@@ -144,11 +151,13 @@ export interface SkillPlanPreview {
       readonly mono: "JetBrains Mono";
     };
   };
-  readonly export_targets: readonly ("pptx" | "google-slides")[];
   readonly slides: readonly {
     readonly index: number;
-    readonly layout_type: SlideArchetype;
+    readonly role: "cover" | "content" | "closing";
+    readonly layout_type: string;
     readonly title: string;
+    readonly eyebrow: string;
+    readonly speaker_notes: string;
   }[];
 }
 
@@ -193,6 +202,60 @@ export const FONT_PAIRING_FOR_STYLE: Readonly<
   "pastel-pop": { heading: "Plus Jakarta Sans", body: "Inter" },
 };
 
+/**
+ * Authoritative mapping from landing preview slide archetypes to real template
+ * `layout_type` IDs defined in each `templates/<id>/template.json`.
+ */
+export const TEMPLATE_LAYOUT_MAP: Readonly<
+  Record<VisualStyleId, Readonly<Record<SlideArchetype, string>>>
+> = {
+  "clean-minimal": {
+    cover: "hero_cover",
+    "problem-split": "two_col_comparison",
+    "metrics-chart": "data_bar_chart",
+    "architecture-flow": "three_card_grid",
+    "comparison-table": "structured_table",
+    timeline: "horizontal_timeline",
+    takeaways: "quote_callout",
+  },
+  "field-notes": {
+    cover: "photo_hero_cover",
+    "problem-split": "two_col_contrast",
+    "metrics-chart": "ruled_bar_chart",
+    "architecture-flow": "three_col_ruled",
+    "comparison-table": "ruled_key_value",
+    timeline: "tagged_ruled_list",
+    takeaways: "banner_photo_closing",
+  },
+  "mission-brief": {
+    cover: "orbital_cover",
+    "problem-split": "two_col_signal",
+    "metrics-chart": "grouped_bar_spotlight",
+    "architecture-flow": "three_col_tonal",
+    "comparison-table": "zebra_table",
+    timeline: "dial_timeline",
+    takeaways: "decision_gate_closing",
+  },
+  "neo-tactile": {
+    cover: "hero_cover",
+    "problem-split": "two_col_comparison",
+    "metrics-chart": "data_bar_chart",
+    "architecture-flow": "architecture_diagram",
+    "comparison-table": "structured_table",
+    timeline: "progression_curve",
+    takeaways: "dark_takeaways_grid",
+  },
+  "pastel-pop": {
+    cover: "collage_cover",
+    "problem-split": "color_block_split_box",
+    "metrics-chart": "snapshot_meters_chart",
+    "architecture-flow": "three_pastel_cards",
+    "comparison-table": "pastel_data_table",
+    timeline: "pastel_timeline",
+    takeaways: "split_pastel_closing",
+  },
+};
+
 const VALID_SLIDE_COUNTS = new Set<number>([6, 8, 10, 12]);
 
 export function clampDisplayTitle(rawTopic: string, maxLength = 68): string {
@@ -202,7 +265,10 @@ export function clampDisplayTitle(rawTopic: string, maxLength = 68): string {
   }
   const sliced = cleaned.slice(0, maxLength - 1);
   const lastSpace = sliced.lastIndexOf(" ");
-  const cut = lastSpace > Math.floor(maxLength * 0.55) ? sliced.slice(0, lastSpace) : sliced;
+  const cut =
+    lastSpace > Math.floor(maxLength * 0.55)
+      ? sliced.slice(0, lastSpace)
+      : sliced;
   return `${cut.replace(/[.,;:\-–—]+$/, "")}…`;
 }
 
@@ -256,16 +322,32 @@ export function inferPresentationTypeFromPrompt(
   if (/(pitch|seed|series\s+[a-c]|investor|fundrais|startup)/.test(normalized)) {
     return "pitch-deck";
   }
-  if (/(market|campaign|growth|funnel|brand|gtm|go-to-market|channel)/.test(normalized)) {
+  if (
+    /(market|campaign|growth|funnel|brand|gtm|go-to-market|channel)/.test(
+      normalized
+    )
+  ) {
     return "marketing-strategy";
   }
-  if (/(launch|release|rollout|keynote|announcement|feature\s+ship)/.test(normalized)) {
+  if (
+    /(launch|release|rollout|keynote|announcement|feature\s+ship)/.test(
+      normalized
+    )
+  ) {
     return "product-launch";
   }
-  if (/(lecture|course|lesson|educat|student|workshop|curriculum|seminar|teach|learn)/.test(normalized)) {
+  if (
+    /(lecture|course|lesson|educat|student|workshop|curriculum|seminar|teach|learn)/.test(
+      normalized
+    )
+  ) {
     return "educational";
   }
-  if (/(report|quarter|q[1-4]|board|kpi|revenue|retention|metrics|review|executive)/.test(normalized)) {
+  if (
+    /(report|quarter|q[1-4]|board|kpi|revenue|retention|metrics|review|executive)/.test(
+      normalized
+    )
+  ) {
     return "business-report";
   }
   return "pitch-deck";

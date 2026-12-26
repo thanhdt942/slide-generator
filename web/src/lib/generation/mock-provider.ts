@@ -3,12 +3,12 @@ import {
   DEFAULT_PALETTE_FOR_STYLE,
   FONT_PAIRING_FOR_STYLE,
   GENERATION_STAGES,
+  TEMPLATE_LAYOUT_MAP,
   validateGenerationRequest,
   type GeneratedDeck,
   type GenerationRequest,
   type NormalizedGenerationRequest,
   type PresentationType,
-  type SlideArchetype,
   type SlideModel,
 } from "./types";
 
@@ -740,31 +740,18 @@ function buildBlueprintSlides(
         ]
       : baseSlides;
 
-  // Guarantee non-consecutive identical layoutType across all selected slides
-  const verified: SlideModel[] = [];
-  const fallbackPool: readonly SlideArchetype[] = [
-    "problem-split",
-    "architecture-flow",
-    "metrics-chart",
-    "comparison-table",
-    "timeline",
-  ];
-
-  selected.forEach((slide, idx) => {
-    let layoutType = slide.layoutType;
-    if (idx > 0 && verified[idx - 1].layoutType === layoutType) {
-      layoutType =
-        fallbackPool.find((candidate) => candidate !== verified[idx - 1].layoutType) ??
-        "timeline";
-    }
-    verified.push({
+  // Renumber content/closing eyebrows sequentially so sliced 6/8-slide decks never skip numbers
+  return selected.map((slide, idx) => {
+    const eyebrow =
+      slide.role === "cover"
+        ? slide.eyebrow
+        : slide.eyebrow.replace(/^\d{2}\s*·\s*/, `${String(idx).padStart(2, "0")} · `);
+    return {
       ...slide,
       index: idx + 1,
-      layoutType,
-    });
+      eyebrow,
+    };
   });
-
-  return verified;
 }
 
 export class MockSlideGenerationProvider implements SlideGenerationProvider {
@@ -809,6 +796,7 @@ export class MockSlideGenerationProvider implements SlideGenerationProvider {
     }
 
     const slides = buildBlueprintSlides(normalized);
+    const layoutMap = TEMPLATE_LAYOUT_MAP[normalized.visualStyle];
 
     return {
       id: `sim-${normalized.slug}-${normalized.visualStyle}`,
@@ -822,8 +810,11 @@ export class MockSlideGenerationProvider implements SlideGenerationProvider {
       requestedSlideCount: normalized.slideCount,
       slides,
       planPreview: {
-        title: normalized.displayTitle,
-        language: "en",
+        meta: {
+          title: normalized.displayTitle,
+          language: "en",
+          total_slides: slides.length,
+        },
         design_system: {
           template: normalized.visualStyle,
           palette_preset: palettePreset,
@@ -833,11 +824,13 @@ export class MockSlideGenerationProvider implements SlideGenerationProvider {
             mono: "JetBrains Mono",
           },
         },
-        export_targets: ["pptx", "google-slides"],
         slides: slides.map((slide) => ({
           index: slide.index,
-          layout_type: slide.layoutType,
+          role: slide.role,
+          layout_type: layoutMap[slide.layoutType],
           title: slide.title,
+          eyebrow: slide.eyebrow,
+          speaker_notes: slide.notes,
         })),
       },
     };

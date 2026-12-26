@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
@@ -78,6 +78,7 @@ export function HeroSection({ onSubmitPrompt }: HeroSectionProps) {
   const [studioPalette, setStudioPalette] = useState<PalettePresetId>(
     HERO_QUICK_PROMPTS[0].palettePreset
   );
+  const thumbRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   // Subtle cycling placeholder when input is empty, unfocused, and motion is allowed
   useEffect(() => {
@@ -105,16 +106,39 @@ export function HeroSection({ onSubmitPrompt }: HeroSectionProps) {
     setStudioPalette(preset.palettePreset);
   };
 
-  const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const resolvedPrompt =
-      prompt.trim().length > 0 ? prompt.trim() : activePreset.prompt;
+  const submitCurrentPrompt = () => {
+    const trimmed = prompt.trim();
+    const resolvedPrompt = trimmed.length > 0 ? trimmed : activePreset.prompt;
     onSubmitPrompt({
       prompt: resolvedPrompt,
       presentationType:
-        prompt.trim().length > 0 ? undefined : activePreset.presentationType,
+        trimmed.length > 0 ? undefined : activePreset.presentationType,
       visualStyle: studioStyle,
     });
+  };
+
+  const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    submitCurrentPrompt();
+  };
+
+  const handleThumbKeyDown = (event: React.KeyboardEvent, idx: number) => {
+    const count = activePreset.slides.length;
+    let nextIdx: number | null = null;
+    if (event.key === "ArrowRight") {
+      nextIdx = (idx + 1) % count;
+    } else if (event.key === "ArrowLeft") {
+      nextIdx = (idx - 1 + count) % count;
+    } else if (event.key === "Home") {
+      nextIdx = 0;
+    } else if (event.key === "End") {
+      nextIdx = count - 1;
+    }
+    if (nextIdx !== null) {
+      event.preventDefault();
+      setActiveSlideIndex(nextIdx);
+      thumbRefs.current[nextIdx]?.focus();
+    }
   };
 
   const handleStyleChange = (styleId: VisualStyleId) => {
@@ -170,16 +194,7 @@ export function HeroSection({ onSubmitPrompt }: HeroSectionProps) {
                 onKeyDown={(e) => {
                   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
                     e.preventDefault();
-                    const resolved =
-                      prompt.trim().length > 0 ? prompt.trim() : activePreset.prompt;
-                    onSubmitPrompt({
-                      prompt: resolved,
-                      presentationType:
-                        prompt.trim().length > 0
-                          ? undefined
-                          : activePreset.presentationType,
-                      visualStyle: studioStyle,
-                    });
+                    submitCurrentPrompt();
                   }
                 }}
                 placeholder={
@@ -228,6 +243,7 @@ export function HeroSection({ onSubmitPrompt }: HeroSectionProps) {
                     ease: [0.22, 1, 0.36, 1],
                   }}
                   onClick={() => handleQuickPromptClick(suggestion.id)}
+                  aria-pressed={selected}
                   className={`rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-all ${
                     selected
                       ? "border-accent/40 bg-accent-soft text-accent-hover shadow-[0_1px_2px_rgba(79,70,229,0.12)]"
@@ -402,11 +418,16 @@ export function HeroSection({ onSubmitPrompt }: HeroSectionProps) {
                     return (
                       <button
                         key={`${activePreset.id}-thumb-${slide.index}`}
+                        ref={(el) => {
+                          thumbRefs.current[idx] = el;
+                        }}
                         type="button"
                         role="tab"
+                        tabIndex={isActive ? 0 : -1}
                         aria-selected={isActive}
                         aria-label={`View slide ${idx + 1}: ${slide.title}`}
                         onClick={() => setActiveSlideIndex(idx)}
+                        onKeyDown={(e) => handleThumbKeyDown(e, idx)}
                         className={`group overflow-hidden rounded-lg transition-all ${
                           isActive
                             ? "ring-2 ring-accent ring-offset-2 ring-offset-[#F5F4F1]"
@@ -418,6 +439,7 @@ export function HeroSection({ onSubmitPrompt }: HeroSectionProps) {
                           visualStyle={studioStyle}
                           palettePreset={studioPalette}
                           size="thumb"
+                          decorative
                         />
                       </button>
                     );
@@ -433,13 +455,18 @@ export function HeroSection({ onSubmitPrompt }: HeroSectionProps) {
                       <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                       <span>Structural Style</span>
                     </div>
-                    <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-1">
+                    <div
+                      role="group"
+                      aria-label="Structural Style"
+                      className="grid grid-cols-2 gap-1.5 lg:grid-cols-1"
+                    >
                       {STUDIO_STYLE_OPTIONS.map((option) => {
                         const active = option.id === studioStyle;
                         return (
                           <button
                             key={option.id}
                             type="button"
+                            aria-pressed={active}
                             onClick={() => handleStyleChange(option.id)}
                             className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left text-[12.5px] font-medium transition-colors ${
                               active

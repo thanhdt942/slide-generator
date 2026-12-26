@@ -24,11 +24,20 @@ export function LandingPageClient() {
 
   const scrollToDemo = useCallback((focusInput: boolean) => {
     const el = document.getElementById("demo");
-    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    el?.scrollIntoView({
+      behavior: prefersReduced ? "auto" : "smooth",
+      block: "start",
+    });
     if (focusInput) {
-      window.setTimeout(() => {
-        demoTopicInputRef.current?.focus({ preventScroll: true });
-      }, 360);
+      window.setTimeout(
+        () => {
+          demoTopicInputRef.current?.focus({ preventScroll: true });
+        },
+        prefersReduced ? 0 : 360
+      );
     }
   }, []);
 
@@ -51,10 +60,15 @@ export function LandingPageClient() {
   );
 
   const handleTryShowcaseStyle = useCallback(
-    (payload: { readonly prompt: string; readonly visualStyle: VisualStyleId }) => {
+    (payload: {
+      readonly prompt: string;
+      readonly presentationType: PresentationType;
+      readonly visualStyle: VisualStyleId;
+    }) => {
       setDemoTrigger({
         id: ++triggerSeqRef.current,
         prompt: payload.prompt,
+        presentationType: payload.presentationType,
         visualStyle: payload.visualStyle,
         autoRun: true,
       });

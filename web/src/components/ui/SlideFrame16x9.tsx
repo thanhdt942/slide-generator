@@ -167,9 +167,10 @@ export interface SlideFrame16x9Props {
   readonly slide: SlideModel;
   readonly visualStyle: VisualStyleId;
   readonly palettePreset?: PalettePresetId;
-  readonly fontFamily?: "sans" | "editorial" | "mono-accent";
+  readonly fontFamily?: "sans" | "editorial";
   readonly size?: "thumb" | "card" | "stage";
   readonly totalSlides?: number;
+  readonly decorative?: boolean;
   readonly className?: string;
 }
 
@@ -180,6 +181,7 @@ export function SlideFrame16x9({
   fontFamily = "sans",
   size = "stage",
   totalSlides,
+  decorative = false,
   className = "",
 }: SlideFrame16x9Props) {
   const tokens = PALETTE_TOKENS[palettePreset ?? DEFAULT_PALETTE_FOR_STYLE[visualStyle]];
@@ -245,8 +247,8 @@ export function SlideFrame16x9({
         backgroundColor: isDark
           ? tokens.darkSurface
           : highlighted
-            ? "#F5C7E266"
-            : "#E8F4FD",
+            ? `${tokens.accent}33`
+            : tokens.surfaceTint,
         border: highlighted
           ? `1px solid ${tokens.ink}33`
           : "1px solid transparent",
@@ -271,7 +273,16 @@ export function SlideFrame16x9({
     ? "p-2"
     : isCard
       ? "p-3.5 sm:p-4"
-      : "p-4 sm:p-6 md:p-7";
+      : "p-3 sm:p-6 md:p-7";
+
+  const frameDimensionClass =
+    size === "stage"
+      ? "min-h-[244px] sm:min-h-0 sm:aspect-[16/9]"
+      : "aspect-[16/9]";
+
+  const maxBarValue = slide.bars
+    ? Math.max(100, ...slide.bars.map((bar) => bar.value))
+    : 100;
 
   const titleClass = isThumb
     ? "text-[7px] leading-[1.22] font-bold tracking-normal"
@@ -296,7 +307,8 @@ export function SlideFrame16x9({
   return (
     <div
       style={canvasStyle}
-      className={`relative aspect-[16/9] w-full overflow-hidden select-none ${fontClass} ${className}`}
+      aria-hidden={decorative || isThumb || undefined}
+      className={`relative flex w-full flex-col overflow-hidden select-none ${frameDimensionClass} ${fontClass} ${className}`}
     >
       {/* Mission Brief signature top rail */}
       {isMissionBrief && !isDark ? (
@@ -306,9 +318,9 @@ export function SlideFrame16x9({
         />
       ) : null}
 
-      <div className={`flex h-full flex-col justify-between ${padClass}`}>
+      <div className={`flex min-h-0 flex-1 flex-col justify-between ${padClass}`}>
         {slide.layoutType === "cover" ? (
-          <div className="flex h-full flex-col justify-between">
+          <div className="flex min-h-0 flex-1 flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
               <span
                 className={`inline-flex items-center ${eyebrowClass} ${
@@ -352,7 +364,7 @@ export function SlideFrame16x9({
             </div>
 
             <div className="my-auto max-w-[88%] space-y-1.5 sm:space-y-2.5">
-              <h4 className={`${headingFontClass} ${coverTitleClass}`}>{slide.title}</h4>
+              <p className={`${headingFontClass} ${coverTitleClass}`}>{slide.title}</p>
               {slide.subtitle && !isThumb ? (
                 <p
                   className={
@@ -424,9 +436,9 @@ export function SlideFrame16x9({
                   </span>
                 ) : null}
               </div>
-              <h4 className={`${headingFontClass} line-clamp-2 ${titleClass}`}>
+              <p className={`${headingFontClass} line-clamp-2 ${titleClass}`}>
                 {slide.title}
-              </h4>
+              </p>
             </div>
 
             {/* Slide Body by Layout Archetype */}
@@ -586,12 +598,15 @@ export function SlideFrame16x9({
                       className={`${
                         slide.kpis ? "col-span-7" : "col-span-12"
                       } flex flex-col justify-end ${
-                        isThumb ? "h-10 p-1" : isCard ? "h-24 p-2.5" : "h-32 p-3 sm:h-40 sm:p-4"
+                        isThumb ? "h-10 p-1" : isCard ? "h-24 p-2.5" : "h-24 p-2.5 sm:h-40 sm:p-4"
                       }`}
                     >
                       <div className="flex h-full items-end gap-2 sm:gap-3">
                         {slide.bars.map((bar) => {
-                          const clamped = Math.max(12, Math.min(100, bar.value));
+                          const clamped = Math.max(
+                            12,
+                            Math.min(100, Math.round((bar.value / maxBarValue) * 100))
+                          );
                           return (
                             <div
                               key={bar.label}

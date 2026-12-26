@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
@@ -16,13 +16,14 @@ import {
   type ShowcaseCategory,
   type ShowcaseDeckExample,
 } from "@/content/showcase";
-import type { VisualStyleId } from "@/lib/generation/types";
+import type { PresentationType, VisualStyleId } from "@/lib/generation/types";
 import { RevealSection } from "@/components/ui/MotionPrimitives";
 import { SlideFrame16x9 } from "@/components/ui/SlideFrame16x9";
 
 interface ShowcaseSectionProps {
   readonly onTryStyleInDemo: (payload: {
     readonly prompt: string;
+    readonly presentationType: PresentationType;
     readonly visualStyle: VisualStyleId;
   }) => void;
 }
@@ -34,30 +35,70 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
     null
   );
   const [modalSlideIndex, setModalSlideIndex] = useState(0);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   const visibleDecks =
     selectedCategory === "All"
       ? SHOWCASE_DECKS
       : SHOWCASE_DECKS.filter((deck) => deck.category === selectedCategory);
 
+  const closeInspector = useCallback(() => {
+    setInspectDeck(null);
+    window.requestAnimationFrame(() => {
+      openerRef.current?.focus();
+    });
+  }, []);
+
   useEffect(() => {
     if (!inspectDeck) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.requestAnimationFrame(() => {
+      closeButtonRef.current?.focus();
+    });
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setInspectDeck(null);
+        closeInspector();
       } else if (event.key === "ArrowRight") {
         setModalSlideIndex((prev) => (prev + 1) % inspectDeck.slides.length);
       } else if (event.key === "ArrowLeft") {
         setModalSlideIndex((prev) =>
           prev === 0 ? inspectDeck.slides.length - 1 : prev - 1
         );
+      } else if (event.key === "Tab" && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [inspectDeck]);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [inspectDeck, closeInspector]);
 
   const openInspector = (deck: ShowcaseDeckExample) => {
+    openerRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     setInspectDeck(deck);
     setModalSlideIndex(0);
   };
@@ -85,9 +126,9 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
           </span>
         </RevealSection>
 
-        {/* Category Filter Tabs */}
+        {/* Category Filter Buttons */}
         <div
-          role="tablist"
+          role="group"
           aria-label="Filter presentation examples by category"
           className="mt-9 flex gap-2 overflow-x-auto pb-2"
         >
@@ -97,8 +138,7 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
               <button
                 key={category}
                 type="button"
-                role="tab"
-                aria-selected={active}
+                aria-pressed={active}
                 onClick={() => setSelectedCategory(category)}
                 className={`shrink-0 rounded-full border px-4 py-2 text-[13.5px] font-medium transition-all ${
                   active
@@ -132,6 +172,7 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
                   palettePreset={deck.palettePreset}
                   totalSlides={deck.slideCount}
                   size="card"
+                  decorative
                   className="transition-transform duration-300 group-hover:scale-[1.015]"
                 />
                 <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-ink/85 px-2.5 py-1 text-[11px] font-medium text-white opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
@@ -193,16 +234,17 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
             aria-labelledby="showcase-modal-title"
             onClick={(e) => {
               if (e.target === e.currentTarget) {
-                setInspectDeck(null);
+                closeInspector();
               }
             }}
           >
             <motion.div
+              ref={dialogRef}
               initial={{ opacity: 0, scale: 0.97, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 12 }}
               transition={{ duration: 0.2 }}
-              className="w-full max-w-[880px] overflow-hidden rounded-[24px] bg-white shadow-studio"
+              className="max-h-[90vh] w-full max-w-[880px] overflow-y-auto rounded-[24px] bg-white shadow-studio"
             >
               <div className="flex items-center justify-between gap-4 border-b border-ink/[0.08] px-5 py-4 sm:px-6">
                 <div className="min-w-0">
@@ -223,8 +265,9 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
                 </div>
 
                 <button
+                  ref={closeButtonRef}
                   type="button"
-                  onClick={() => setInspectDeck(null)}
+                  onClick={closeInspector}
                   aria-label="Close deck preview"
                   className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-ink/[0.1] bg-canvas text-ink transition-colors hover:bg-surface-muted"
                 >
@@ -283,7 +326,8 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
                       const deck = inspectDeck;
                       setInspectDeck(null);
                       onTryStyleInDemo({
-                        prompt: `Create a ${deck.slideCount}-slide ${deck.category.toLowerCase()} presentation inspired by ${deck.title}`,
+                        prompt: deck.demoPrompt,
+                        presentationType: deck.presentationType,
                         visualStyle: deck.visualStyle,
                       });
                     }}

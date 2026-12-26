@@ -112,10 +112,7 @@ export function generationReducer(
       };
 
     case "RUN_FAILED":
-      if (
-        (state.status !== "running" && state.status !== "cancelled") ||
-        state.runId !== action.runId
-      ) {
+      if (state.status !== "running" || state.runId !== action.runId) {
         return state;
       }
       return {

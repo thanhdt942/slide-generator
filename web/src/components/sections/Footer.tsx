@@ -74,7 +74,7 @@ export function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-ink/[0.08] pt-6 text-[12.5px] text-ink-muted sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} {SITE_BRAND.name}. Built on the Slide Generator skill.</p>
+          <p>© {SITE_BRAND.copyrightYear} {SITE_BRAND.name}. Built on the Slide Generator skill.</p>
           <p>16:9 HTML/CSS · Visual QA · Editable .pptx & Google Slides</p>
         </div>
       </div>
