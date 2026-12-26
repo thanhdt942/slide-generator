@@ -77,9 +77,9 @@ updated_at: "2026-12-26T16:15:00+07:00"
 **Interfaces:**
 - Produces: Buildable Next.js App Router scaffold with `Plus Jakarta Sans`, `Inter`, `JetBrains Mono` via `next/font/google`, Tailwind v4 theme variables (`--bg-canvas`, `--surface-card`, `--ink-primary`, `--accent-indigo`), and npm scripts (`dev`, `build`, `start`, `lint`, `typecheck`, `test`).
 
-- [ ] Step 2.1: Add `web/.next/`, `web/out/`, `web/node_modules/` to `.gitignore` and scaffold `web/` configuration files.
-- [ ] Step 2.2: Install minimal dependencies inside `web/` (`next`, `react`, `react-dom`, `framer-motion`, `lucide-react`, plus devDeps `typescript`, `@types/react`, `@types/react-dom`, `@types/node`, `tailwindcss`, `@tailwindcss/postcss`, `eslint`, `eslint-config-next`, `tsx`).
-- [ ] Step 2.3: Verify `npm --prefix web run typecheck && npm --prefix web run lint && npm --prefix web run build` and root `npm run typecheck && npm test` pass; commit Slice 2.
+- [x] Step 2.1: Add `web/.next/`, `web/out/`, `web/node_modules/` to `.gitignore` and scaffold `web/` configuration files.
+- [x] Step 2.2: Install minimal dependencies inside `web/` (`next`, `react`, `react-dom`, `framer-motion`, `lucide-react`, plus devDeps `typescript`, `@types/react`, `@types/react-dom`, `@types/node`, `tailwindcss`, `@tailwindcss/postcss`, `eslint`, `eslint-config-next`, `tsx`).
+- [x] Step 2.3: Verify `npm --prefix web run typecheck && npm --prefix web run lint && npm --prefix web run build` and root `npm run typecheck && npm test` pass; commit Slice 2.
 
 ### Task 3: Generation Domain Model, State Machine & Mock Provider (TDD)
 **Files:**
@@ -168,7 +168,7 @@ updated_at: "2026-12-26T16:15:00+07:00"
 | Check | Command | Status | Evidence |
 |---|---|---|---|
 | Baseline root typecheck & tests (`origin/main` `bc2ebc9`) | `npm run typecheck && npm test` | **PASS** | Exit 0 (`tsc --noEmit`; `tests 25, pass 25, fail 0`, 18708.51ms) |
-| Web scaffold build & lint | `npm --prefix web run typecheck && npm --prefix web run lint && npm --prefix web run build` | *pending* | — |
+| Web scaffold build & lint | `npm --prefix web run typecheck && npm --prefix web run lint && npm --prefix web run build` | **PASS** | Exit 0 (Next.js 15.5.31 static prerender, zero warnings, 103 kB shared JS) |
 | Generation domain & content unit tests | `npm --prefix web test` | *pending* | — |
 | Live production Playwright E2E + visual audit | Playwright script vs `http://127.0.0.1:3000` (1440/768/390 + reduced motion) | *pending* | — |
 | Root non-regression check | `npm run typecheck && npm test` | *pending* | — |
