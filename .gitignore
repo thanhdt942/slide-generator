@@ -33,6 +33,13 @@ coverage/
 npm-debug.log*
 .cache/
 
+# Landing page Next.js app (web/)
+web/node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+web/*.tsbuildinfo
+
 # OS & editor files
 .DS_Store
 Thumbs.db
