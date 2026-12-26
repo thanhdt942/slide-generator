@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Eye,
+  Terminal,
   X,
 } from "lucide-react";
 import {
@@ -17,8 +19,8 @@ import {
   type ShowcaseDeckExample,
 } from "@/content/showcase";
 import type { PresentationType, VisualStyleId } from "@/lib/generation/types";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { RevealSection } from "@/components/ui/MotionPrimitives";
-import { SlideFrame16x9 } from "@/components/ui/SlideFrame16x9";
 
 interface ShowcaseSectionProps {
   readonly onTryStyleInDemo: (payload: {
@@ -106,6 +108,10 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
     setModalSlideIndex(0);
   };
 
+  const activeModalSlide = inspectDeck
+    ? inspectDeck.slides[modalSlideIndex] ?? inspectDeck.slides[0]
+    : null;
+
   return (
     <section
       id="showcase"
@@ -113,7 +119,7 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
     >
       <div className="mx-auto max-w-[1176px] px-5 sm:px-6 lg:px-8">
         <RevealSection className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <div className="max-w-[640px]">
+          <div className="max-w-[680px]">
             <p className="font-mono text-[12px] font-semibold uppercase tracking-[0.12em] text-accent">
               {SHOWCASE_HEADER.eyebrow}
             </p>
@@ -125,14 +131,14 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
             </p>
           </div>
           <span className="shrink-0 font-mono text-[12px] text-ink-muted">
-            Showing {visibleDecks.length} of {SHOWCASE_DECKS.length} example decks
+            {visibleDecks.length} of {SHOWCASE_DECKS.length} real galleries
           </span>
         </RevealSection>
 
-        {/* Category Filter Buttons */}
+        {/* Template Category Filter Buttons */}
         <div
           role="group"
-          aria-label="Filter presentation examples by category"
+          aria-label="Filter real rendered decks by template"
           className="mt-9 flex gap-2 overflow-x-auto pb-2"
         >
           {SHOWCASE_CATEGORIES.map((category) => {
@@ -155,32 +161,30 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
           })}
         </div>
 
-        {/* 16:9 Presentation Examples Grid */}
+        {/* Real 16:9 Rendered Slide PNG Gallery Grid */}
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {visibleDecks.map((deck) => (
             <article
               key={deck.id}
               className="group flex flex-col overflow-hidden rounded-2xl border border-ink/[0.08] bg-canvas transition-all duration-200 hover:-translate-y-0.5 hover:border-ink/[0.16] hover:shadow-card"
             >
-              {/* 16:9 Slide Cover Preview */}
+              {/* Real 16:9 PNG Cover Preview */}
               <button
                 type="button"
                 onClick={() => openInspector(deck)}
-                aria-label={`Inspect ${deck.title} sample slides`}
-                className="relative block w-full overflow-hidden border-b border-ink/[0.07] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                aria-label={`Inspect ${deck.title} (${deck.slides.length} rendered slides)`}
+                className="relative block aspect-[16/9] w-full overflow-hidden border-b border-ink/[0.07] bg-white text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
               >
-                <SlideFrame16x9
-                  slide={deck.slides[0]}
-                  visualStyle={deck.visualStyle}
-                  palettePreset={deck.palettePreset}
-                  totalSlides={deck.slideCount}
-                  size="card"
-                  decorative
-                  className="transition-transform duration-300 group-hover:scale-[1.015]"
+                <Image
+                  src={deck.slides[0].src}
+                  alt={deck.slides[0].alt}
+                  fill
+                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 376px"
+                  className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                 />
                 <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-ink/85 px-2.5 py-1 text-[11px] font-medium text-white opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
                   <Eye className="h-3 w-3" aria-hidden="true" />
-                  <span>Preview slides</span>
+                  <span>Inspect {deck.slides.length} slides</span>
                 </span>
               </button>
 
@@ -192,7 +196,7 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
                       {deck.category}
                     </span>
                     <span className="font-mono text-[11px] text-ink-muted">
-                      {deck.slideCount} slides
+                      {deck.slides.length} previews
                     </span>
                   </div>
 
@@ -223,15 +227,15 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
         </div>
       </div>
 
-      {/* Interactive Deck Slide Inspector Modal */}
+      {/* Interactive Real PNG Slide Lightbox */}
       <AnimatePresence>
-        {inspectDeck ? (
+        {inspectDeck && activeModalSlide ? (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-xs sm:p-6"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4 backdrop-blur-xs sm:p-6"
             role="dialog"
             aria-modal="true"
             aria-labelledby="showcase-modal-title"
@@ -247,16 +251,16 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 12 }}
               transition={{ duration: 0.2 }}
-              className="max-h-[90vh] w-full max-w-[880px] overflow-y-auto rounded-[24px] bg-white shadow-studio"
+              className="max-h-[90vh] w-full max-w-[920px] overflow-y-auto rounded-[24px] bg-white shadow-studio"
             >
               <div className="flex items-center justify-between gap-4 border-b border-ink/[0.08] px-5 py-4 sm:px-6">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
                       {inspectDeck.category}
                     </span>
                     <span className="font-mono text-[11.5px] text-ink-muted">
-                      {inspectDeck.styleLabel}
+                      {inspectDeck.layoutBadge}
                     </span>
                   </div>
                   <h3
@@ -278,20 +282,66 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
                 </button>
               </div>
 
-              <div className="bg-[#F5F4F1] p-4 sm:p-6">
-                <div className="overflow-hidden rounded-xl shadow-[0_14px_34px_-12px_rgba(20,21,25,0.2),0_0_0_1px_rgba(20,21,25,0.08)]">
-                  <SlideFrame16x9
-                    slide={
-                      inspectDeck.slides[modalSlideIndex] ?? inspectDeck.slides[0]
-                    }
-                    visualStyle={inspectDeck.visualStyle}
-                    palettePreset={inspectDeck.palettePreset}
-                    totalSlides={inspectDeck.slideCount}
-                    size="stage"
+              <div className="space-y-4 bg-[#F5F4F1] p-4 sm:p-6">
+                <div className="relative aspect-[16/9] overflow-hidden rounded-xl bg-white shadow-[0_14px_34px_-12px_rgba(20,21,25,0.22),0_0_0_1px_rgba(20,21,25,0.08)]">
+                  <Image
+                    src={activeModalSlide.src}
+                    alt={activeModalSlide.alt}
+                    fill
+                    sizes="(max-width: 960px) 100vw, 872px"
+                    className="object-cover"
                   />
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                {/* Thumbnail Strip */}
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                  {inspectDeck.slides.map((slide, idx) => {
+                    const active = idx === modalSlideIndex;
+                    return (
+                      <button
+                        key={slide.src}
+                        type="button"
+                        onClick={() => setModalSlideIndex(idx)}
+                        aria-label={`View slide ${idx + 1}: ${slide.caption}`}
+                        aria-current={active ? "true" : undefined}
+                        className={`relative aspect-[16/9] overflow-hidden rounded-lg transition-all ${
+                          active
+                            ? "ring-2 ring-accent ring-offset-2 ring-offset-[#F5F4F1]"
+                            : "opacity-75 ring-1 ring-ink/10 hover:opacity-100"
+                        }`}
+                      >
+                        <Image
+                          src={slide.src}
+                          alt=""
+                          fill
+                          aria-hidden="true"
+                          sizes="140px"
+                          className="object-cover"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* CLI Inspect Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#141519] px-3.5 py-2.5 text-white">
+                  <div className="flex min-w-0 items-center gap-2 overflow-x-auto">
+                    <Terminal
+                      className="h-3.5 w-3.5 shrink-0 text-indigo-400"
+                      aria-hidden="true"
+                    />
+                    <code className="whitespace-nowrap font-mono text-[11.5px] text-[#E4E4E7]">
+                      {inspectDeck.cliInspectCommand}
+                    </code>
+                  </div>
+                  <CopyButton
+                    text={inspectDeck.cliInspectCommand}
+                    variant="dark"
+                    label="Copy CLI"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -300,14 +350,14 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
                           prev === 0 ? inspectDeck.slides.length - 1 : prev - 1
                         )
                       }
-                      aria-label="Previous sample slide"
+                      aria-label="Previous rendered slide"
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-ink/[0.1] bg-white text-ink transition-colors hover:bg-surface-subtle"
                     >
                       <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                     </button>
                     <span className="font-mono text-[12px] text-ink-secondary">
-                      Sample slide {modalSlideIndex + 1} /{" "}
-                      {inspectDeck.slides.length}
+                      Slide {modalSlideIndex + 1} / {inspectDeck.slides.length} ·{" "}
+                      {activeModalSlide.caption}
                     </span>
                     <button
                       type="button"
@@ -316,7 +366,7 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
                           (prev) => (prev + 1) % inspectDeck.slides.length
                         )
                       }
-                      aria-label="Next sample slide"
+                      aria-label="Next rendered slide"
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-ink/[0.1] bg-white text-ink transition-colors hover:bg-surface-subtle"
                     >
                       <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -331,12 +381,12 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
                       onTryStyleInDemo({
                         prompt: deck.demoPrompt,
                         presentationType: deck.presentationType,
-                        visualStyle: deck.visualStyle,
+                        visualStyle: deck.templateId,
                       });
                     }}
                     className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-accent-hover"
                   >
-                    <span>Try this style in demo</span>
+                    <span>Simulate with {inspectDeck.templateId}</span>
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </div>

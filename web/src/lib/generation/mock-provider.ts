@@ -159,7 +159,7 @@ function buildBlueprintSlides(
           eyebrow: "04 · Positioning",
           title: "Where structured AI design separates from legacy tools",
           table: {
-            headers: ["Capability", "Legacy Templates", "SlideFlow Workflow"],
+            headers: ["Capability", "Legacy Templates", "slide-generator"],
             rows: [
               ["Story structuring", "Blank canvas", "Guided narrative outline"],
               ["Layout selection", "Manual copy-paste", "Content-aware 16:9 grammar"],

@@ -8,38 +8,38 @@ export const FAQ_HEADER = {
   eyebrow: "FAQ",
   headline: "Common questions",
   subheadline:
-    "Clear answers about how the Slide Generator workflow builds, verifies, and exports presentations.",
+    "Straight answers on how the slide-generator Agent Skill installs, runs visual QA, handles custom brand templates, and exports editable decks.",
 } as const;
 
 export const FAQ_ITEMS: readonly FaqItem[] = [
   {
     id: "how-it-works",
-    question: "How does AI Slide Generator work?",
+    question: "How does the slide-generator Agent Skill work?",
     answer:
-      "Instead of pouring bullet text into one rigid slide template, the workflow runs in structured stages: it builds a narrative outline (plan.json), pairs a structural template with a role-based color palette, composes fixed 16:9 HTML/CSS slides, runs automated visual overflow checks via headless Chromium, and compiles the verified layout geometry into editable native presentation elements.",
+      "slide-generator uses a progressive-disclosure SKILL.md workflow across 6 stages: the agent builds and validates a structured plan.json (enforcing non-repeating layouts), verifies optional image slots, authors a fixed 1280×720px HTML/CSS deck with resolved --sg-* tokens, runs 2× Retina Playwright visual QA to catch and repair overflow, extracts paint-order DOM geometry into LayoutIR, and compiles natively editable PowerPoint (.pptx) or Google Slides.",
   },
   {
-    id: "upload-documents",
-    question: "Can I upload my own documents?",
+    id: "agents-and-documents",
+    question: "Which AI agents and source documents can I use with it?",
     answer:
-      "When running the Slide Generator skill inside your workspace or connected AI agent, you can feed in source notes, Markdown documents, briefs, or existing reference files as input for Stage 1 planning. The interactive preview on this landing page currently runs as a front-end simulation without server file uploads.",
+      "Run npm run install:skill to install the self-contained skill bundle into .agents/skills/slide-generator (or pass --target for any agent workspace). Because it runs directly in your workspace, your AI agent can read local Markdown specs, research notes, CSVs, or codebases as source material. Every CLI script under scripts/ also exports pure async functions ready to wrap as MCP tools.",
   },
   {
     id: "edit-slides",
-    question: "Can I edit the generated slides?",
+    question: "Can I edit the generated slides after export?",
     answer:
-      "Yes. Unlike tools that flatten slides into static images, Slide Generator extracts DOM paint order and compiles native text boxes, vector shapes, structured tables, and images. You can edit every slide directly in PowerPoint or Google Slides, or refine the intermediate HTML deck and plan before re-compiling.",
+      "Yes. Unlike tools that export flattened images, extract-dom.ts extracts exact bounding boxes, text runs, shapes, offset shadows, border/padding table geometry, and isolated SVG visuals into Zod-validated LayoutIR. Every text box, shape, and table remains natively editable in PowerPoint and Google Slides, and you can also tweak deck.html or plan.json and re-compile deterministically.",
   },
   {
     id: "supported-formats",
-    question: "What presentation formats are supported?",
+    question: "What export formats are supported, and does it work offline?",
     answer:
-      "The pipeline exports natively editable 16:9 PowerPoint (.pptx) files 100% offline as its default output, and supports direct Google Slides export when Google OAuth2 or Service Account credentials are configured. It also produces the visually verified 16:9 HTML/CSS source deck.",
+      "PowerPoint (.pptx, LAYOUT_WIDE 16:9) is the default export and runs 100% offline with zero external API keys. Direct Google Slides export is also supported via compile-gslides.ts (EMU-scaled batch API with automatic temporary Drive cleanup) when GOOGLE_CREDENTIALS_PATH is configured. The pipeline also outputs the verified 16:9 HTML/CSS deck.html.",
   },
   {
     id: "brand-style",
-    question: "Can I use my own brand style?",
+    question: "Can I use my own brand colors or existing PowerPoint template?",
     answer:
-      "Yes. Structural layout templates (such as Clean Minimal, Neo-Tactile, Field Notes, Mission Brief, and Pastel Pop) are decoupled from color palettes and typography. You can supply custom 7-role brand hex colors, select from curated Google Fonts pairings, or create private local custom templates — including extracting palette and typography hints from an existing .pptx reference.",
+      "Yes. Structural templates (clean-minimal, neo-tactile, field-notes, mission-brief, pastel-pop) are decoupled from 7-role color palettes and 9 curated Google Fonts (including full Vietnamese diacritic support on 8 fonts). You can override any palette token or store private upgrade-safe custom templates in ~/.slide-generator/templates/ — including inspecting an existing .pptx with scripts/templates.ts extract-pptx.",
   },
 ] as const;

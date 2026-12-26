@@ -1,7 +1,6 @@
 import type {
   PalettePresetId,
   PresentationType,
-  SlideModel,
   VisualStyleId,
 } from "../lib/generation/types";
 
@@ -10,466 +9,290 @@ export interface NavItem {
   readonly href: string;
 }
 
-export interface QuickPromptSuggestion {
+export interface HeroRealSlide {
+  readonly index: number;
+  readonly src: string;
+  readonly alt: string;
+  readonly caption: string;
+  readonly layoutTag: string;
+}
+
+export interface HeroSkillPreset {
   readonly id: string;
   readonly label: string;
   readonly prompt: string;
   readonly presentationType: PresentationType;
-  readonly visualStyle: VisualStyleId;
+  readonly templateId: VisualStyleId;
   readonly palettePreset: PalettePresetId;
   readonly deckTitle: string;
+  readonly slideTotal: number;
+  readonly layoutCountLabel: string;
+  readonly cliPreview: string;
   readonly agentSummary: string;
-  readonly slides: readonly SlideModel[];
+  readonly slides: readonly HeroRealSlide[];
 }
 
 export const SITE_BRAND = {
-  name: "SlideFlow AI",
+  name: "Slide Generator",
+  skillSlug: "slide-generator",
+  badge: "Agent Skill",
+  logoSrc: "/logo.svg",
   copyrightYear: 2026,
-  tagline: "Transform an idea into a clear story and a beautifully designed presentation.",
-  skillAttribution:
-    "Powered by the open Slide Generator 6-stage HTML-to-editable-deck architecture.",
+  tagline: "Design in HTML/CSS. Verify in Playwright. Ship Editable Slides.",
+  description:
+    "An open Agent Skill that turns ideas, prompts, and workspace documents into visually verified 16:9 HTML/CSS decks and compiles every element into natively editable PowerPoint (.pptx) or Google Slides.",
   repositoryUrl: "https://github.com/thanhdt942/slide-generator",
-  contactHref: "mailto:hello@slideflow-ai.example",
-  contactLabel: "hello@slideflow-ai.example",
+  quickInstallCommand:
+    "git clone https://github.com/thanhdt942/slide-generator.git && cd slide-generator && npm install && npm run install:skill",
 } as const;
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { label: "Product", href: "#capabilities" },
-  { label: "How it works", href: "#how-it-works" },
+  { label: "Pipeline", href: "#how-it-works" },
+  { label: "Capabilities", href: "#capabilities" },
   { label: "Templates", href: "#showcase" },
+  { label: "Demo", href: "#demo" },
+  { label: "Install", href: "#install" },
   { label: "FAQ", href: "#faq" },
 ] as const;
 
 export const HERO_CONTENT = {
-  headline: "Turn your ideas into stunning slides.",
+  eyebrow: "Open Agent Skill · 6-stage deterministic pipeline",
+  headlineLead: "Design in HTML/CSS.",
+  headlineAccent: "Ship editable slides.",
   subheadline:
-    "Describe your topic. Our AI researches, writes, and designs a presentation you can actually be proud of.",
-  primaryPlaceholder: "Create a 10-slide pitch deck for my AI startup...",
+    "Give your AI coding agent the slide-generator skill. Turn any prompt or workspace document into a visually verified 16:9 presentation compiled into native PowerPoint (.pptx) or Google Slides.",
+  primaryPlaceholder:
+    "Use slide-generator to build a 12-slide field launch brief with mission-brief...",
   cyclingPlaceholders: [
-    "Create a 10-slide pitch deck for my AI startup...",
-    "Build an 8-slide Q3 marketing strategy for a B2B SaaS launch...",
-    "Summarize our quarterly product roadmap into an executive readout...",
-    "Design a clear 10-slide seminar deck on distributed systems...",
+    "Use slide-generator to build a 12-slide field launch brief with mission-brief...",
+    "Create an 18-slide microservices observability seminar using neo-tactile...",
+    "Turn docs/research-notes.md into an editorial field-notes readout and export .pptx...",
+    "Build a 13-slide retail growth strategy with pastel-pop and export to Google Slides...",
   ] as readonly string[],
-  ctaLabel: "Generate presentation",
-  navCtaLabel: "Create a presentation",
+  ctaLabel: "Preview workflow",
+  navCtaLabel: "Install skill",
 } as const;
 
-export const HERO_QUICK_PROMPTS: readonly QuickPromptSuggestion[] = [
+export const HERO_SKILL_PRESETS: readonly HeroSkillPreset[] = [
   {
-    id: "startup-pitch",
-    label: "Startup pitch deck",
+    id: "mission-brief-launch",
+    label: "Mission Brief · Launch",
     prompt:
-      "Create a 10-slide pitch deck for my AI startup automating clinical handoff workflows",
-    presentationType: "pitch-deck",
-    visualStyle: "clean-minimal",
-    palettePreset: "strategic-indigo",
-    deckTitle: "Meridian Health — Series A Pitch",
-    agentSummary:
-      "Structured a 10-slide investor narrative: problem tension, workflow architecture, illustrative unit model, and rollout milestones.",
-    slides: [
-      {
-        index: 1,
-        role: "cover",
-        layoutType: "cover",
-        dark: true,
-        eyebrow: "SERIES A NARRATIVE · 10 SLIDES",
-        title: "Clinical handoffs without the midnight paperwork",
-        subtitle:
-          "How Meridian structures shift notes, flags patient risk early, and returns time to care teams.",
-        notes: "Cover slide anchors the operational pain and outcome.",
-      },
-      {
-        index: 2,
-        role: "content",
-        layoutType: "problem-split",
-        eyebrow: "01 · THE BOTTLENECK",
-        title: "Shift transitions drop critical context across fragmented tools",
-        columns: [
-          {
-            heading: "Manual handoff reality",
-            tag: "Status quo",
-            points: [
-              "Clinicians re-read three disconnected chart tabs",
-              "Verbal updates omit overnight medication changes",
-              "Documentation spills 90 minutes past shift end",
-            ],
-          },
-          {
-            heading: "Structured AI synthesis",
-            tag: "Meridian",
-            points: [
-              "Distills EHR timeline into one prioritized brief",
-              "Highlights unresolved escalations at the top",
-              "Keeps clinician sign-off fast and auditable",
-            ],
-          },
-        ],
-        takeaway: "Clarity at shift change reduces cognitive load before care begins.",
-        notes: "Two-column tension framing.",
-      },
-      {
-        index: 3,
-        role: "content",
-        layoutType: "metrics-chart",
-        eyebrow: "02 · PILOT OUTCOME MODEL",
-        title: "Illustrative handoff speed across four inpatient wards",
-        kpis: [
-          { label: "Handoff Prep", value: "-41%", delta: "Sample pilot" },
-          { label: "Audit Coverage", value: "98%", delta: "Checklist" },
-          { label: "Rollout Window", value: "3 wks", delta: "Per site" },
-        ],
-        bars: [
-          { label: "Ward A", value: 46, unit: "idx" },
-          { label: "Ward B", value: 68, unit: "idx" },
-          { label: "Ward C", value: 84, unit: "idx" },
-          { label: "Ward D", value: 94, unit: "idx", highlight: true },
-        ],
-        takeaway: "Consistent templates accelerate cross-ward onboarding.",
-        notes: "Data visual slide with paired KPIs.",
-      },
-      {
-        index: 4,
-        role: "content",
-        layoutType: "architecture-flow",
-        eyebrow: "03 · DEPLOYMENT ARCHITECTURE",
-        title: "Four-step integration inside existing hospital systems",
-        steps: [
-          {
-            code: "01",
-            title: "Read-only sync",
-            detail: "Ingests structured FHIR events without manual entry",
-          },
-          {
-            code: "02",
-            title: "Risk ranking",
-            detail: "Surfaces open labs, vitals shifts, and pending orders",
-          },
-          {
-            code: "03",
-            title: "Brief review",
-            detail: "Outgoing nurse confirms summary in under two minutes",
-          },
-          {
-            code: "04",
-            title: "Write-back",
-            detail: "Logs signed handoff note back to the system of record",
-          },
-        ],
-        notes: "Clean four-node horizontal flow.",
-      },
-    ],
-  },
-  {
-    id: "marketing-strategy",
-    label: "Marketing strategy",
-    prompt:
-      "Build an 8-slide Q3 marketing strategy focused on product-led demand for a developer platform",
-    presentationType: "marketing-strategy",
-    visualStyle: "pastel-pop",
-    palettePreset: "pastel-confetti",
-    deckTitle: "Q3 Product-Led Growth Strategy",
-    agentSummary:
-      "Mapped buyer positioning, channel weightings, interactive content loops, and persona-specific proof points.",
-    slides: [
-      {
-        index: 1,
-        role: "cover",
-        layoutType: "cover",
-        dark: false,
-        eyebrow: "Q3 MARKETING STRATEGY · 8 SLIDES",
-        title: "Win developers with live proof, not static ad copy",
-        subtitle:
-          "Channel priorities, interactive storytelling loops, and launch milestones for Q3.",
-        notes: "Editorial warm cream cover.",
-      },
-      {
-        index: 2,
-        role: "content",
-        layoutType: "metrics-chart",
-        eyebrow: "01 · CHANNEL ALLOCATION",
-        title: "Rebalancing spend toward interactive technical workshops",
-        kpis: [
-          { label: "Core Plays", value: "4", delta: "Focused" },
-          { label: "Primary Hub", value: "Docs", delta: "Interactive" },
-          { label: "Cadence", value: "Bi-weekly", delta: "Releases" },
-        ],
-        bars: [
-          { label: "Interactive", value: 88, unit: "%", highlight: true },
-          { label: "Search", value: 72, unit: "%" },
-          { label: "Partner", value: 54, unit: "%" },
-          { label: "Paid", value: 31, unit: "%" },
-        ],
-        notes: "Channel weighting chart.",
-      },
-      {
-        index: 3,
-        role: "content",
-        layoutType: "comparison-table",
-        eyebrow: "02 · MESSAGE MATRIX",
-        title: "Aligning each campaign asset to the buyer's real question",
-        table: {
-          headers: ["Segment", "Core Friction", "Lead Asset"],
-          rows: [
-            ["Platform Eng", "Toolchain sprawl", "Live architecture benchmark"],
-            ["Startup CTO", "Time to first deploy", "5-minute interactive sandbox"],
-            ["Security Lead", "Audit traceability", "Compliance readiness brief"],
-          ],
-        },
-        notes: "Concise positioning table.",
-      },
-      {
-        index: 4,
-        role: "closing",
-        layoutType: "takeaways",
-        dark: false,
-        eyebrow: "03 · Q3 EXECUTION FOCUS",
-        title: "Ship three high-signal launches instead of twenty noisy campaigns",
-        columns: [
-          {
-            heading: "Content standard",
-            points: [
-              "Every landing page opens with a real product walkthrough",
-              "Retire unverified claims in favor of reproducible demos",
-            ],
-          },
-          {
-            heading: "Measurement discipline",
-            points: [
-              "Track interactive completion to qualified signup",
-              "Review messaging resonance every Friday",
-            ],
-          },
-        ],
-        notes: "Closing priorities.",
-      },
-    ],
-  },
-  {
-    id: "business-report",
-    label: "Business report",
-    prompt:
-      "Create a 10-slide quarterly business report summarizing regional performance, margin drivers, and Q4 priorities",
-    presentationType: "business-report",
-    visualStyle: "mission-brief",
+      "Use slide-generator with mission-brief to build a 12-slide 2027 Field Launch Plan and compile editable .pptx",
+    presentationType: "product-launch",
+    templateId: "mission-brief",
     palettePreset: "midnight-signal",
-    deckTitle: "Q3 Executive Operations Review",
+    deckTitle: "NORTHSTAR — 2027 Field Launch Plan",
+    slideTotal: 12,
+    layoutCountLabel: "13 layouts · borderless zebra tables & radial dials",
+    cliPreview: "npx tsx scripts/templates.ts css --template mission-brief",
     agentSummary:
-      "Distilled regional scorecards, delivery status matrix, operational risks, and Q4 executive approvals.",
+      "Validated 12-slide plan.json, rendered 1280×720 HTML with midnight-signal tokens, passed 2× Playwright QA (0 overflows), compiled 192 native OOXML elements.",
     slides: [
       {
         index: 1,
-        role: "cover",
-        layoutType: "cover",
-        dark: true,
-        eyebrow: "QUARTERLY BUSINESS REPORT · 10 SLIDES",
-        title: "Q3 Operations Readout & Q4 Readiness",
-        subtitle:
-          "Regional contribution, delivery variance, and capital allocation decisions for leadership.",
-        notes: "Midnight technical brief cover.",
+        src: "/slides/mission-brief-1.png",
+        alt: "Mission Brief cover slide with midnight orbital dial",
+        caption: "Dark orbital cover",
+        layoutTag: "orbital_cover",
       },
       {
         index: 2,
-        role: "content",
-        layoutType: "metrics-chart",
-        eyebrow: "01 · REGIONAL SCORECARD",
-        title: "APAC and North America lead quarterly plan attainment",
-        kpis: [
-          { label: "Plan Pace", value: "96%", delta: "Sample" },
-          { label: "Gross Margin", value: "+2.4pt", delta: "QoQ" },
-          { label: "Open Risks", value: "2", delta: "Mitigated" },
-        ],
-        bars: [
-          { label: "APAC", value: 94, unit: "%", highlight: true },
-          { label: "NA", value: 89, unit: "%" },
-          { label: "EMEA", value: 78, unit: "%" },
-          { label: "LATAM", value: 71, unit: "%" },
-        ],
-        notes: "Regional attainment view.",
+        src: "/slides/mission-brief-2.png",
+        alt: "Mission Brief dark anchor block and stacked KPIs",
+        caption: "Anchor KPI stack",
+        layoutTag: "anchor_kpi_stack",
       },
       {
         index: 3,
-        role: "content",
-        layoutType: "comparison-table",
-        eyebrow: "02 · WORKSTREAM HEALTH",
-        title: "Delivery checkpoints across four strategic initiatives",
-        table: {
-          headers: ["Initiative", "Owner", "Status", "Target"],
-          rows: [
-            ["Enterprise onboarding", "Ops", "On track", "Nov 15"],
-            ["Billing consolidation", "Finance", "On track", "Nov 30"],
-            ["Self-serve analytics", "Product", "In review", "Dec 10"],
-            ["Partner enablement", "GTM", "Watch", "Dec 18"],
-          ],
-        },
-        notes: "Structured operational status table.",
+        src: "/slides/mission-brief-4.png",
+        alt: "Mission Brief progressive quarter-dial timeline",
+        caption: "Quarter-dial timeline",
+        layoutTag: "dial_timeline",
       },
       {
         index: 4,
-        role: "content",
-        layoutType: "timeline",
-        eyebrow: "03 · Q4 ROADMAP",
-        title: "Three operating gates before fiscal year close",
-        steps: [
-          {
-            code: "Oct",
-            title: "Lock forecast",
-            detail: "Align regional headcount and renewal targets",
-          },
-          {
-            code: "Nov",
-            title: "Clear blockers",
-            detail: "Resolve onboarding lag in mid-market accounts",
-          },
-          {
-            code: "Dec",
-            title: "Annual plan",
-            detail: "Publish board-approved budget and OKRs",
-          },
-        ],
-        notes: "Quarterly milestone sequence.",
+        src: "/slides/mission-brief-5.png",
+        alt: "Mission Brief grouped vertical bar chart and KPI spotlight",
+        caption: "Grouped bar chart",
+        layoutTag: "grouped_bar_spotlight",
       },
     ],
   },
   {
-    id: "educational-presentation",
-    label: "Educational presentation",
+    id: "neo-tactile-seminar",
+    label: "Neo-Tactile · Seminar",
     prompt:
-      "Design an 8-slide educational seminar explaining how distributed consensus keeps cloud databases consistent",
+      "Use slide-generator with neo-tactile to create an 18-slide technical seminar on Observability for Microservices",
     presentationType: "educational",
-    visualStyle: "neo-tactile",
+    templateId: "neo-tactile",
     palettePreset: "indigo-orange",
-    deckTitle: "Distributed Consensus — Systems Seminar",
+    deckTitle: "Observability for Microservices",
+    slideTotal: 18,
+    layoutCountLabel: "27 layouts · dot grid, hard shadows & takeaway strips",
+    cliPreview: "npx tsx scripts/templates.ts css --template neo-tactile",
     agentSummary:
-      "Built a question-led lesson arc: core mental model, leader election steps, failure trade-offs, and seminar exercise.",
+      "Generated 18 bilingual seminar slides with question-led titles, dashed-boundary OpenTelemetry diagram, benchmark bar chart, and native hard-offset cards.",
     slides: [
       {
         index: 1,
-        role: "cover",
-        layoutType: "cover",
-        dark: true,
-        eyebrow: "SYSTEMS SEMINAR · 8 SLIDES",
-        title: "How do distributed nodes agree when networks fail?",
-        subtitle:
-          "A visual introduction to quorums, leader election, and replicated state machines.",
-        notes: "Question-led seminar title.",
+        src: "/slides/observability-microservices-1.png",
+        alt: "Neo-Tactile dark cover for Observability for Microservices",
+        caption: "Dark anchor cover",
+        layoutTag: "hero_cover",
       },
       {
         index: 2,
-        role: "content",
-        layoutType: "architecture-flow",
-        eyebrow: "01 · REPLICATION LOOP",
-        title: "How does a single client write commit across five replicas?",
-        steps: [
-          {
-            code: "01",
-            title: "Append",
-            detail: "Leader writes the entry to its local log",
-          },
-          {
-            code: "02",
-            title: "Replicate",
-            detail: "Followers persist entry and acknowledge term",
-          },
-          {
-            code: "03",
-            title: "Quorum",
-            detail: "Majority acknowledgement marks entry committed",
-          },
-          {
-            code: "04",
-            title: "Apply",
-            detail: "State machine advances and replies to client",
-          },
-        ],
-        takeaway: "A commit is durable once a strict majority agrees on log order.",
-        notes: "Step-by-step mental model.",
+        src: "/slides/observability-microservices-3.png",
+        alt: "Neo-Tactile OpenTelemetry dashed-boundary architecture diagram",
+        caption: "Architecture diagram",
+        layoutTag: "architecture_diagram",
       },
       {
         index: 3,
-        role: "content",
-        layoutType: "problem-split",
-        eyebrow: "02 · PARTITION BEHAVIOR",
-        title: "What happens when a network split isolates two nodes?",
-        columns: [
-          {
-            heading: "Minority side (2 of 5)",
-            tag: "Cannot commit",
-            points: [
-              "Lacks majority quorum to accept writes",
-              "Refuses stale commits to protect consistency",
-            ],
-          },
-          {
-            heading: "Majority side (3 of 5)",
-            tag: "Stays available",
-            points: [
-              "Elects a new leader in higher term",
-              "Reconciles minority log once link heals",
-            ],
-          },
-        ],
-        takeaway: "Intersecting majorities prevent split-brain divergence.",
-        notes: "Contrast minority vs majority behavior.",
+        src: "/slides/observability-microservices-4.png",
+        alt: "Neo-Tactile benchmark bar chart and KPI cards",
+        caption: "Benchmark bar chart",
+        layoutTag: "data_bar_chart",
       },
       {
         index: 4,
-        role: "closing",
-        layoutType: "takeaways",
-        dark: true,
-        eyebrow: "03 · SEMINAR RECAP",
-        title: "Key ideas to carry into Lab 4",
-        columns: [
-          {
-            heading: "Safety first",
-            points: [
-              "Never commit without a strict quorum",
-              "Terms monotonically fence stale leaders",
-            ],
-          },
-          {
-            heading: "Practical trade-off",
-            points: [
-              "Cross-region RTT sets write latency floor",
-              "Read leases optimize local read throughput",
-            ],
-          },
-        ],
-        notes: "Recap grid before Q&A.",
+        src: "/slides/observability-microservices-6.png",
+        alt: "Neo-Tactile dark 2x2 key takeaways grid",
+        caption: "Dark 2×2 takeaways",
+        layoutTag: "dark_takeaways_grid",
+      },
+    ],
+  },
+  {
+    id: "field-notes-research",
+    label: "Field Notes · Research",
+    prompt:
+      "Use slide-generator with field-notes to turn our usability interview notes into an 11-slide discovery readout",
+    presentationType: "business-report",
+    templateId: "field-notes",
+    palettePreset: "acid-lime",
+    deckTitle: "Field Discovery — Usability Readout",
+    slideTotal: 11,
+    layoutCountLabel: "13 layouts · warm paper, acid-lime marks & B&W photos",
+    cliPreview: "npx tsx scripts/templates.ts css --template field-notes",
+    agentSummary:
+      "Composed card-free editorial handbook on #F5F4EE matte paper with native inline <mark> highlights, -3deg rotated tape tags, and grayscale photography.",
+    slides: [
+      {
+        index: 1,
+        src: "/slides/field-notes-1.png",
+        alt: "Field Notes full-bleed monochrome photo cover with acid-lime mark",
+        caption: "Monochrome photo cover",
+        layoutTag: "photo_hero_cover",
+      },
+      {
+        index: 2,
+        src: "/slides/field-notes-2.png",
+        alt: "Field Notes asymmetric agenda with tilted tape tag",
+        caption: "Asymmetric agenda",
+        layoutTag: "asymmetric_agenda",
+      },
+      {
+        index: 3,
+        src: "/slides/field-notes-4.png",
+        alt: "Field Notes unboxed two-column contrast slide",
+        caption: "Two-column contrast",
+        layoutTag: "two_col_contrast",
+      },
+      {
+        index: 4,
+        src: "/slides/field-notes-5.png",
+        alt: "Field Notes single matte-charcoal interstitial statement",
+        caption: "Dark pause statement",
+        layoutTag: "dark_statement",
+      },
+    ],
+  },
+  {
+    id: "pastel-pop-strategy",
+    label: "Pastel Pop · Strategy",
+    prompt:
+      "Use slide-generator with pastel-pop to design a 13-slide Retail Growth Strategy deck for our Q3 kickoff",
+    presentationType: "marketing-strategy",
+    templateId: "pastel-pop",
+    palettePreset: "pastel-confetti",
+    deckTitle: "Sunbeam Roasters — Retail Growth Strategy",
+    slideTotal: 13,
+    layoutCountLabel: "13 layouts · pastel washes, pill meters & framed boxes",
+    cliPreview: "npx tsx scripts/templates.ts css --template pastel-pop",
+    agentSummary:
+      "Authored 13 color-blocked strategy slides with rotating full-bleed pastel washes, thick 4px ringed pills, horizontal pill meters, and bordered semantic risk table.",
+    slides: [
+      {
+        index: 1,
+        src: "/slides/pastel-pop-1.png",
+        alt: "Pastel Pop warm cream corner-collage cover",
+        caption: "Corner-collage cover",
+        layoutTag: "collage_cover",
+      },
+      {
+        index: 2,
+        src: "/slides/pastel-pop-3.png",
+        alt: "Pastel Pop snapshot pill meters and horizontal bar chart",
+        caption: "Pill meters & chart",
+        layoutTag: "snapshot_meters_chart",
+      },
+      {
+        index: 3,
+        src: "/slides/pastel-pop-4.png",
+        alt: "Pastel Pop three borderless rounded pastel pillar cards",
+        caption: "Three pastel pillars",
+        layoutTag: "three_pastel_cards",
+      },
+      {
+        index: 4,
+        src: "/slides/pastel-pop-6.png",
+        alt: "Pastel Pop sky-blue wash framed semantic risk table",
+        caption: "Framed risk table",
+        layoutTag: "pastel_data_table",
       },
     ],
   },
 ] as const;
 
 export const FINAL_CTA_CONTENT = {
-  headline: "Your next great presentation starts here.",
-  supportingCopy: "Go from a rough idea to a clear, compelling story.",
-  ctaLabel: "Create my presentation",
+  headline: "Give your coding agent deterministic slide craft.",
+  supportingCopy:
+    "Install slide-generator in under a minute. Design in 16:9 HTML/CSS, verify in Playwright, and export editable .pptx or Google Slides.",
+  primaryCtaLabel: "Install the skill",
+  secondaryCtaLabel: "View repository on GitHub",
 } as const;
 
 export const FOOTER_CONTENT = {
   navigation: [
-    { label: "Product", href: "#capabilities" },
-    { label: "How it works", href: "#how-it-works" },
+    { label: "6-Stage Pipeline", href: "#how-it-works" },
+    { label: "Capabilities", href: "#capabilities" },
     { label: "Templates", href: "#showcase" },
-    { label: "Interactive demo", href: "#demo" },
+    { label: "Interactive Demo", href: "#demo" },
+    { label: "Install", href: "#install" },
     { label: "FAQ", href: "#faq" },
   ] as readonly NavItem[],
-  productLinks: [
+  docsLinks: [
     {
-      label: "Slide Generator Repository",
+      label: "GitHub Repository",
       href: SITE_BRAND.repositoryUrl,
-      external: true,
+    },
+    {
+      label: "SKILL.md Workflow",
+      href: `${SITE_BRAND.repositoryUrl}/blob/main/SKILL.md`,
     },
     {
       label: "Template Architecture",
       href: `${SITE_BRAND.repositoryUrl}/blob/main/templates/README.md`,
-      external: true,
     },
     {
-      label: "Workflow Specification",
-      href: `${SITE_BRAND.repositoryUrl}/blob/main/SKILL.md`,
-      external: true,
+      label: "Design System & Palettes",
+      href: `${SITE_BRAND.repositoryUrl}/blob/main/references/design-system.md`,
+    },
+    {
+      label: "Local Custom Templates",
+      href: `${SITE_BRAND.repositoryUrl}/blob/main/references/local-templates.md`,
     },
   ] as const,
 } as const;

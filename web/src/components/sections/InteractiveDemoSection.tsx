@@ -38,6 +38,7 @@ import {
   type SlideCountOption,
   type VisualStyleId,
 } from "@/lib/generation/types";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { RevealSection } from "@/components/ui/MotionPrimitives";
 import { SlideFrame16x9 } from "@/components/ui/SlideFrame16x9";
 
@@ -215,13 +216,13 @@ export function InteractiveDemoSection({
       <div className="mx-auto max-w-[1176px] px-5 sm:px-6 lg:px-8">
         <RevealSection className="mx-auto max-w-[680px] text-center">
           <p className="font-mono text-[12px] font-semibold uppercase tracking-[0.12em] text-accent">
-            INTERACTIVE DEMO
+            INTERACTIVE WORKFLOW SIMULATOR
           </p>
           <h2 className="mt-3 font-display text-[2rem] leading-[1.08] font-extrabold tracking-[-0.03em] text-ink sm:text-[2.75rem]">
-            Experience the workflow in action.
+            Inspect how slide-generator builds a validated plan.json.
           </h2>
           <p className="mt-4 text-[16px] leading-[1.6] text-ink-secondary sm:text-[17px]">
-            Configure a topic, presentation type, style, and target length to walk through each stage and inspect a sample 16:9 deck preview.
+            Choose a topic, presentation type, shipped structural template, and slide count to walk through the stages and inspect a real DeckPlanSchema-valid plan.json.
           </p>
         </RevealSection>
 
@@ -236,11 +237,15 @@ export function InteractiveDemoSection({
               <strong className="font-semibold text-ink">
                 Front-end preview simulation:
               </strong>{" "}
-              This demo uses mock data locally to preview the SlideFlow AI workflow and does not call a live AI backend yet. It is wired through{" "}
+              This browser preview simulates the slide-generator workflow with local mock data and does not run a server LLM or compile .pptx here. It produces valid Stage 1{" "}
+              <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11.5px] text-ink">
+                plan.json
+              </code>{" "}
+              output and wires through{" "}
               <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11.5px] text-ink">
                 SlideGenerationProvider
               </code>{" "}
-              so the real Slide Generator skill pipeline can connect directly later.
+              so a live skill API can attach directly.
             </p>
           </div>
         ) : null}
@@ -447,9 +452,9 @@ export function InteractiveDemoSection({
                       Configure your brief and press Generate
                     </h3>
                     <p className="mt-2 max-w-[460px] text-[14.5px] leading-[1.6] text-ink-secondary">
-                      Watch SlideFlow AI walk through all four workflow stages and assemble a navigable 16:9{" "}
+                      Watch slide-generator walk through all four workflow stages and assemble a navigable 16:9{" "}
                       {isSimulationProvider ? "sample presentation" : "presentation"}{" "}
-                      plus its matching skill{" "}
+                      plus its real Stage 1{" "}
                       <code className="font-mono text-[12.5px] text-ink">
                         plan.json
                       </code>
@@ -830,13 +835,19 @@ export function InteractiveDemoSection({
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      <p className="text-[13px] text-ink-secondary">
-                        Structured contract compatible with Stage 1 of the Slide Generator skill (
-                        <code className="font-mono text-[12px] text-ink">
-                          scripts/templates.ts validate
-                        </code>
-                        ).
-                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-[13px] text-ink-secondary">
+                          Valid Stage 1 contract accepted by{" "}
+                          <code className="font-mono text-[12px] text-ink">
+                            npx tsx scripts/templates.ts validate
+                          </code>
+                          .
+                        </p>
+                        <CopyButton
+                          text={JSON.stringify(state.deck.planPreview, null, 2)}
+                          label="Copy plan.json"
+                        />
+                      </div>
                       <pre className="max-h-[340px] overflow-auto rounded-xl bg-[#141519] p-4 font-mono text-[11.5px] leading-[1.6] text-[#E4E4E7]">
                         {JSON.stringify(state.deck.planPreview, null, 2)}
                       </pre>

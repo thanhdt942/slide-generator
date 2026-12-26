@@ -1,111 +1,126 @@
-import type { SlideModel } from "../lib/generation/types";
-
 export interface WorkflowStepContent {
   readonly number: "01" | "02" | "03" | "04";
-  readonly id: "describe" | "story" | "design" | "export";
+  readonly id: "plan" | "author" | "qa" | "compile";
   readonly title: string;
   readonly summary: string;
   readonly detailTag: string;
+  readonly stagesLabel: string;
 }
 
 export const HOW_IT_WORKS_HEADER = {
-  eyebrow: "HOW IT WORKS",
-  headline: "From rough brief to finished deck in four deliberate stages.",
+  eyebrow: "6-STAGE DETERMINISTIC PIPELINE",
+  headline: "Browser-grade layout precision. Native editable slides.",
   subheadline:
-    "SlideFlow AI separates thinking from formatting so every slide earns its place before layout begins.",
+    "Most AI slide generators emit fragile raw XML or flatten slides into uneditable PNGs. slide-generator uses Chromium as a deterministic layout engine, verifies every slide visually, and compiles exact DOM geometry into real presentation primitives.",
 } as const;
 
 export const WORKFLOW_STEPS: readonly WorkflowStepContent[] = [
   {
     number: "01",
-    id: "describe",
-    title: "Describe your idea",
+    id: "plan",
+    title: "Plan outline & verify assets",
     summary:
-      "Enter a topic, presentation goal, target audience, or source notes. SlideFlow AI captures the core message and constraints before designing a single slide.",
-    detailTag: "Brief & source material",
+      "The agent reads SKILL.md and the chosen template GUIDE.md, writes a Zod-validated plan.json (enforcing non-consecutive layout variety), validates via templates.ts, and HTTP-verifies image slots with fetch-assets.ts.",
+    detailTag: "plan.json · assets.json",
+    stagesLabel: "Stages 1–2",
   },
   {
     number: "02",
-    id: "story",
-    title: "Build the story",
+    id: "author",
+    title: "Author fixed 16:9 HTML/CSS",
     summary:
-      "The workflow organizes raw points into a cohesive narrative arc and structured slide outline — pairing each argument with a distinct layout role.",
-    detailTag: "Validated narrative plan",
+      "scripts/templates.ts css resolves 7 core palette tokens plus derived WCAG 2.1 contrast roles into CSS custom properties. The agent composes a single-file 1280×720px deck.html with exact flexbox, grid, tables, and inline SVG diagrams.",
+    detailTag: "template.css · deck.html",
+    stagesLabel: "Stage 3",
   },
   {
     number: "03",
-    id: "design",
-    title: "Design every slide",
+    id: "qa",
+    title: "Run Playwright 2× Visual QA",
     summary:
-      "Every 16:9 canvas is composed with clean visual hierarchy, crisp diagrams, charts, and role-based color tokens — never repeating the same layout back to back.",
-    detailTag: "16:9 visual composition",
+      "scripts/qa-screenshot.ts renders every slide at 2× Retina in headless Chromium and flags vertical or horizontal DOM overflow in qa_report.json so the agent repairs clipping before export.",
+    detailTag: "qa_report.json · 2× PNGs",
+    stagesLabel: "Stage 4",
   },
   {
     number: "04",
-    id: "export",
-    title: "Refine and export",
+    id: "compile",
+    title: "Extract LayoutIR & compile natively",
     summary:
-      "Automated visual QA checks overflow and alignment before you adjust details and export natively editable PowerPoint (.pptx) or Google Slides.",
-    detailTag: "QA verified & editable",
+      "scripts/extract-dom.ts extracts paint-order bounding boxes, text runs, borders, rotations, and isolated SVG rasters into layout_ir.json — then compiles editable PowerPoint (.pptx) offline or Google Slides via batch API.",
+    detailTag: "layout_ir.json · .pptx / Slides",
+    stagesLabel: "Stages 5–6",
   },
 ] as const;
 
 export const WORKFLOW_MOCKUP_DATA = {
-  brief: {
-    prompt:
-      "Prepare a 10-slide Series A pitch deck for our warehouse robotics platform targeting industrial logistics funds.",
-    audience: "Institutional B2B investors",
-    goal: "Show operational ROI and technical defensibility",
-    attachments: [
-      { name: "q3-pilot-notes.md", meta: "Source brief · 4.2 KB" },
-      { name: "unit-economics.csv", meta: "Metrics summary · 1.8 KB" },
-    ],
+  plan: {
+    command:
+      "npx tsx scripts/templates.ts validate --plan ./workspace/launch/plan.json",
+    validationBadge: "valid: true · 0 errors · 0 warnings",
+    outline: [
+      { slide: "01", role: "cover", title: "2027 Field Launch Plan", layout: "orbital_cover" },
+      { slide: "02", role: "content", title: "Dispatch coverage & stacked KPIs", layout: "anchor_kpi_stack" },
+      { slide: "03", role: "content", title: "2x2 regional readiness positioning", layout: "positioning_matrix_2x2" },
+      { slide: "04", role: "content", title: "Progressive quarter-dial rollout", layout: "dial_timeline" },
+      { slide: "05", role: "content", title: "Grouped benchmark bars & spotlight", layout: "grouped_bar_spotlight" },
+      { slide: "06", role: "closing", title: "Final HOLD / GO decision gate", layout: "decision_gate_closing" },
+    ] as const,
   },
-  outline: [
-    { slide: "01", role: "Cover", title: "Autonomous Pallet Orchestration", layout: "cover" },
-    { slide: "02", role: "Tension", title: "Why legacy sorting stalls at peak volume", layout: "problem-split" },
-    { slide: "03", role: "System", title: "Four-stage fleet routing architecture", layout: "architecture-flow" },
-    { slide: "04", role: "Evidence", title: "Throughput gain across three fulfillment sites", layout: "metrics-chart" },
-    { slide: "05", role: "Moat", title: "Hardware-agnostic orchestration comparison", layout: "comparison-table" },
-    { slide: "06", role: "Next", title: "12-month deployment roadmap & milestones", layout: "timeline" },
-  ] as const,
-  qaChecks: [
-    { slide: "Slide 01 · Cover", check: "1280×720 bounds & contrast", status: "Passed" },
-    { slide: "Slide 02 · Split", check: "Zero vertical text overflow", status: "Passed" },
-    { slide: "Slide 03 · Diagram", check: "Vector alignment & spacing", status: "Passed" },
-    { slide: "Slide 04 · Metrics", check: "Native chart bars & labels", status: "Passed" },
-  ] as const,
-  exports: [
-    {
-      format: "PowerPoint (.pptx)",
-      detail: "100% offline compilation · Editable text, shapes, and tables",
-      badge: "Primary",
-    },
-    {
-      format: "Google Slides",
-      detail: "Native Slides API export when credentials are connected",
-      badge: "Supported",
-    },
-    {
-      format: "16:9 HTML Deck",
-      detail: "Inspectable source deck verified in headless Chromium",
-      badge: "Source",
-    },
-  ] as const,
+  author: {
+    command:
+      "npx tsx scripts/templates.ts css --plan ./workspace/launch/plan.json --out template.css",
+    cssSnippet: `:root {
+  --sg-ground: #F4F6FA;
+  --sg-dark-ground: #0E1626;
+  --sg-primary: #1E3A63;
+  --sg-accent: #E84B1C;
+  --sg-accent-on-dark: #E84B1C;  /* WCAG 4.70:1 */
+  --sg-accent-on-light: #E84B1C; /* WCAG 3.56:1 */
+}`,
+    frameRules: [
+      { label: "Canvas lock", value: "1280×720px · overflow: hidden" },
+      { label: "Token purity", value: "Zero hardcoded hex in template CSS" },
+      { label: "SVG guard", value: "No <text> inside <svg> · editable HTML labels" },
+    ] as const,
+  },
+  qa: {
+    command:
+      "npx tsx scripts/qa-screenshot.ts --html ./workspace/launch/deck.html --out ./workspace/launch/qa",
+    screenshotSrc: "/slides/mission-brief-5.png",
+    screenshotAlt: "Playwright 2x Retina QA screenshot of Mission Brief grouped bar chart slide",
+    reportJson: `{
+  "total_slides": 12,
+  "overflow_slides": [],
+  "scale": 2,
+  "viewport": "1280x720"
+}`,
+    checks: [
+      { slide: "Horizontal & vertical overflow", status: "0 clipped slides" },
+      { slide: "Retina PNG inspection", status: "2560×1440 captured" },
+      { slide: "Auto-repair loop", status: "Up to 2 targeted fixes" },
+    ] as const,
+  },
+  compile: {
+    command:
+      "npx tsx scripts/extract-dom.ts --html deck.html && npx tsx scripts/compile-pptx.ts --ir layout_ir.json --out deck.pptx",
+    primitives: [
+      { label: "Text boxes & inline runs", detail: "Exact font, size, color, bold/italic & rotation" },
+      { label: "Vector shapes & offset shadows", detail: "Native rounded rects, ellipses & hard shadows" },
+      { label: "Native tables", detail: "Column widths, row heights, borders & cell padding" },
+      { label: "Isolated SVG rasters", detail: "Charts & dials captured cleanly without label bleed" },
+    ] as const,
+    exports: [
+      {
+        format: "PowerPoint (.pptx)",
+        detail: "100% offline LAYOUT_WIDE OOXML via PptxGenJS",
+        badge: "Default · Offline",
+      },
+      {
+        format: "Google Slides",
+        detail: "EMU-scaled batch API (<=300 req/batch) + temp Drive cleanup",
+        badge: "Optional API",
+      },
+    ] as const,
+  },
 } as const;
-
-export const WORKFLOW_STEP_3_SAMPLE_SLIDE: SlideModel = {
-  index: 3,
-  role: "content",
-  layoutType: "architecture-flow",
-  eyebrow: "03 · FLEET ROUTING ARCHITECTURE",
-  title: "Four-stage orchestration from dock scan to autonomous dispatch",
-  steps: [
-    { code: "01", title: "Scan", detail: "Capture pallet dimensions at inbound bay" },
-    { code: "02", title: "Route", detail: "Assign lowest-congestion aisle path" },
-    { code: "03", title: "Balance", detail: "Re-allocate robots during peak surges" },
-    { code: "04", title: "Confirm", detail: "Sync slot completion back to WMS" },
-  ],
-  takeaway: "Each slide gets a layout matched to its structural argument.",
-  notes: "Step 03 design preview.",
-};

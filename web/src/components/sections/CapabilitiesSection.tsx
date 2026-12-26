@@ -1,15 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowRight,
   BarChart3,
   Check,
-  FileText,
+  Layers,
   LayoutGrid,
   Palette,
-  Sparkles,
   Type,
 } from "lucide-react";
 import {
@@ -17,91 +16,60 @@ import {
   BRAND_THEME_OPTIONS,
   CAPABILITIES_HEADER,
   CAPABILITY_CHAPTERS,
-  DATA_VIZ_SCENARIOS,
   LAYOUT_SWITCHER_VARIANTS,
-  RESEARCH_SYNTHESIS_DEMO,
+  NATIVE_EXTRACTION_DEMO,
+  REAL_DATA_SLIDE_SHOWCASES,
 } from "@/content/capabilities";
 import { RevealSection } from "@/components/ui/MotionPrimitives";
 import { SlideFrame16x9 } from "@/components/ui/SlideFrame16x9";
 
-function ResearchMockup() {
+function NativeOutputVisual() {
   return (
     <div className="rounded-[24px] border border-ink/[0.08] bg-white p-4 shadow-studio sm:p-6">
-      <div className="flex items-center justify-between border-b border-ink/[0.07] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.07] pb-3">
         <div className="flex items-center gap-2">
-          <FileText className="h-4 w-4 text-accent" aria-hidden="true" />
-          <span className="text-[13px] font-semibold text-ink">
-            {RESEARCH_SYNTHESIS_DEMO.sourceLabel}
+          <Layers className="h-4 w-4 text-accent" aria-hidden="true" />
+          <span className="font-mono text-[12px] font-semibold text-ink">
+            {NATIVE_EXTRACTION_DEMO.sourceSummary}
           </span>
         </div>
-        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200/80">
-          {RESEARCH_SYNTHESIS_DEMO.wordBudget}
+        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-emerald-700 ring-1 ring-emerald-200/80">
+          {NATIVE_EXTRACTION_DEMO.slideBadge}
         </span>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-12">
-        {/* Raw Notes */}
-        <div className="space-y-2.5 rounded-2xl border border-ink/[0.07] bg-surface-subtle/60 p-4 sm:col-span-5">
-          <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
-            Raw Input Notes
-          </p>
-          <ul className="space-y-2.5">
-            {RESEARCH_SYNTHESIS_DEMO.rawNotes.map((note) => (
-              <li
-                key={note}
-                className="rounded-xl bg-white p-2.5 text-[12px] leading-[1.5] text-ink-secondary ring-1 ring-ink/[0.06]"
-              >
-                {note}
-              </li>
-            ))}
-          </ul>
+      <div className="mt-4 overflow-hidden rounded-xl border border-ink/[0.09] shadow-card">
+        <div className="relative aspect-[16/9] w-full">
+          <Image
+            src={NATIVE_EXTRACTION_DEMO.previewSrc}
+            alt={NATIVE_EXTRACTION_DEMO.previewAlt}
+            fill
+            sizes="(max-width: 1024px) 100vw, 620px"
+            className="object-cover"
+          />
         </div>
+      </div>
 
-        {/* Synthesized Slide Copy */}
-        <div className="flex flex-col justify-between rounded-2xl border border-accent/20 bg-white p-4 shadow-[0_8px_24px_-12px_rgba(79,70,229,0.16)] sm:col-span-7">
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1 font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-accent">
-                <Sparkles className="h-3 w-3" aria-hidden="true" />
-                <span>Slide-Ready Synthesis</span>
-              </span>
-              <ArrowRight
-                className="h-3.5 w-3.5 text-ink-muted"
-                aria-hidden="true"
-              />
-            </div>
-
-            <p className="mt-2 font-display text-[16px] leading-[1.25] font-bold tracking-[-0.02em] text-ink">
-              {RESEARCH_SYNTHESIS_DEMO.extractedTitle}
+      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {NATIVE_EXTRACTION_DEMO.extractedNodes.map((node) => (
+          <div
+            key={node.type}
+            className="rounded-xl border border-ink/[0.07] bg-surface-subtle/55 p-3"
+          >
+            <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.06em] text-accent">
+              LayoutIR · {node.type}
+            </span>
+            <p className="mt-1 text-[12px] leading-[1.45] text-ink-secondary">
+              {node.detail}
             </p>
-
-            <div className="mt-3.5 space-y-2">
-              {RESEARCH_SYNTHESIS_DEMO.extractedPoints.map((pt) => (
-                <div
-                  key={pt.tag}
-                  className="rounded-xl border border-ink/[0.07] bg-surface-subtle/45 px-3 py-2"
-                >
-                  <span className="font-mono text-[10.5px] font-semibold text-accent">
-                    {pt.tag}
-                  </span>
-                  <p className="mt-0.5 text-[12.5px] leading-[1.45] text-ink-secondary">
-                    {pt.copy}
-                  </p>
-                </div>
-              ))}
-            </div>
           </div>
-
-          <div className="mt-4 rounded-xl bg-accent-soft/65 px-3 py-2 text-[12px] font-medium text-accent-hover">
-            Takeaway: {RESEARCH_SYNTHESIS_DEMO.takeaway}
-          </div>
-        </div>
+        ))}
       </div>
     </div>
   );
 }
 
-function IntelligentDesignMockup() {
+function DecoupledLayoutVisual() {
   const [activeVariantIndex, setActiveVariantIndex] = useState(0);
   const currentVariant =
     LAYOUT_SWITCHER_VARIANTS[activeVariantIndex] ?? LAYOUT_SWITCHER_VARIANTS[0];
@@ -111,7 +79,7 @@ function IntelligentDesignMockup() {
       <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
         <div className="flex items-center gap-1.5 text-[12px] font-semibold text-ink">
           <LayoutGrid className="h-4 w-4 text-accent" aria-hidden="true" />
-          <span>Same content · 4 layouts</span>
+          <span>Same message · 4 layout_type values</span>
         </div>
 
         <div
@@ -127,7 +95,7 @@ function IntelligentDesignMockup() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setActiveVariantIndex(idx)}
-                className={`rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${
+                className={`rounded-full px-3 py-1 font-mono text-[11.5px] font-medium transition-colors ${
                   active
                     ? "bg-ink text-white"
                     : "bg-surface-subtle text-ink-secondary hover:bg-surface-muted hover:text-ink"
@@ -147,7 +115,7 @@ function IntelligentDesignMockup() {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.22 }}
+            transition={{ duration: 0.2 }}
           >
             <SlideFrame16x9
               slide={currentVariant.slide}
@@ -162,83 +130,84 @@ function IntelligentDesignMockup() {
       <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-subtle/70 px-3.5 py-2.5 text-[12.5px] text-ink-secondary">
         <span>{currentVariant.rationale}</span>
         <span className="font-mono text-[11px] font-semibold text-accent">
-          {currentVariant.id}
+          {currentVariant.label}
         </span>
       </div>
     </div>
   );
 }
 
-function DataVisualizationMockup() {
-  const [scenarioIdx, setScenarioIdx] = useState(0);
-  const activeScenario =
-    DATA_VIZ_SCENARIOS[scenarioIdx] ?? DATA_VIZ_SCENARIOS[0];
+function RealDataVizVisual() {
+  const [activeIdx, setActiveIdx] = useState(0);
+  const activeSlide =
+    REAL_DATA_SLIDE_SHOWCASES[activeIdx] ?? REAL_DATA_SLIDE_SHOWCASES[0];
 
   return (
     <div className="rounded-[24px] border border-ink/[0.08] bg-white p-4 shadow-studio sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
         <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink">
           <BarChart3 className="h-4 w-4 text-accent" aria-hidden="true" />
-          <span>Native charts & structured tables</span>
+          <span>Real QA-verified charts &amp; tables</span>
         </div>
 
         <div
           role="group"
-          aria-label="Data visualization views"
-          className="inline-flex rounded-full bg-surface-subtle p-1"
+          aria-label="Real rendered data slide examples"
+          className="flex flex-wrap gap-1 rounded-full bg-surface-subtle p-1"
         >
-          {DATA_VIZ_SCENARIOS.map((scenario, idx) => {
-            const active = idx === scenarioIdx;
+          {REAL_DATA_SLIDE_SHOWCASES.map((item, idx) => {
+            const active = idx === activeIdx;
             return (
               <button
-                key={scenario.id}
+                key={item.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setScenarioIdx(idx)}
-                className={`rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${
+                onClick={() => setActiveIdx(idx)}
+                className={`rounded-full px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
                   active
                     ? "bg-white text-ink shadow-[0_1px_2px_rgba(20,21,25,0.08)]"
                     : "text-ink-secondary hover:text-ink"
                 }`}
               >
-                {scenario.label}
+                {item.label}
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl shadow-[0_12px_28px_-12px_rgba(20,21,25,0.16),0_0_0_1px_rgba(20,21,25,0.08)]">
+      <div className="overflow-hidden rounded-xl border border-ink/[0.09] shadow-card">
         <AnimatePresence mode="wait">
           <motion.div
-            key={activeScenario.id}
+            key={activeSlide.id}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.22 }}
+            transition={{ duration: 0.2 }}
+            className="relative aspect-[16/9] w-full"
           >
-            <SlideFrame16x9
-              slide={activeScenario.slide}
-              visualStyle="mission-brief"
-              palettePreset="midnight-signal"
-              totalSlides={10}
-              size="stage"
+            <Image
+              src={activeSlide.src}
+              alt={activeSlide.alt}
+              fill
+              sizes="(max-width: 1024px) 100vw, 620px"
+              className="object-cover"
             />
           </motion.div>
         </AnimatePresence>
       </div>
 
-      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-muted">
-        <span>Sample figures illustrate layout structure — compiled as editable vectors & cells.</span>
-        <span className="font-mono text-[11px] font-semibold text-ink">
-          Native PPTX / Slides
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-subtle/70 px-3.5 py-2.5 text-[12px] text-ink-secondary">
+        <span>{activeSlide.caption}</span>
+        <span className="font-mono text-[11px] font-semibold text-accent">
+          {activeSlide.templateTag}
         </span>
       </div>
     </div>
   );
 }
 
-function BrandConsistencyMockup() {
+function BrandAndLocalVisual() {
   const [selectedThemeId, setSelectedThemeId] = useState<string>(
     BRAND_THEME_OPTIONS[0].id
   );
@@ -253,7 +222,7 @@ function BrandConsistencyMockup() {
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
         <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink">
           <Palette className="h-4 w-4 text-accent" aria-hidden="true" />
-          <span>Live brand system preview</span>
+          <span>Live 7-role palette &amp; typography swap</span>
         </div>
 
         <div className="inline-flex items-center gap-1 rounded-full bg-surface-subtle p-1">
@@ -296,7 +265,6 @@ function BrandConsistencyMockup() {
         />
       </div>
 
-      {/* Clickable Brand Theme Swatches */}
       <div
         role="group"
         aria-label="Select brand identity theme"
@@ -343,10 +311,10 @@ function BrandConsistencyMockup() {
 
 export function CapabilitiesSection() {
   const visualMap = {
-    research: <ResearchMockup />,
-    design: <IntelligentDesignMockup />,
-    data: <DataVisualizationMockup />,
-    brand: <BrandConsistencyMockup />,
+    native: <NativeOutputVisual />,
+    decoupled: <DecoupledLayoutVisual />,
+    "qa-data": <RealDataVizVisual />,
+    "brand-local": <BrandAndLocalVisual />,
   } as const;
 
   return (
@@ -355,7 +323,7 @@ export function CapabilitiesSection() {
       className="scroll-mt-20 border-t border-ink/[0.07] bg-canvas py-20 sm:py-28"
     >
       <div className="mx-auto max-w-[1176px] px-5 sm:px-6 lg:px-8">
-        <RevealSection className="mx-auto max-w-[660px] text-center">
+        <RevealSection className="mx-auto max-w-[700px] text-center">
           <p className="font-mono text-[12px] font-semibold uppercase tracking-[0.12em] text-accent">
             {CAPABILITIES_HEADER.eyebrow}
           </p>
@@ -404,7 +372,7 @@ export function CapabilitiesSection() {
                     </ul>
                   </div>
 
-                  {/* Interactive Product Visual Column */}
+                  {/* Product Visual Column */}
                   <div
                     className={`lg:col-span-7 ${
                       reverseDesktop ? "lg:order-1" : "lg:order-2"

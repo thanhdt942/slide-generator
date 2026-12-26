@@ -1,12 +1,12 @@
-# SlideFlow AI Landing Page Specification
+# Slide Generator Agent Skill Landing Page Specification
 
-**Status:** Draft
+**Status:** Draft (Rev 2 — Refocused directly on the open `slide-generator` Agent Skill)
 **Last updated:** 2026-12-26
 **Related:** [ADR-0001](../decisions/0001-separate-templates-from-palettes.md), [ADR-0002](../decisions/0002-layered-local-template-registry.md), [ADR-0003](../decisions/0003-isolated-nextjs-landing-page-workspace.md), [SKILL.md](../../../SKILL.md), [README.md](../../../README.md)
 
 ## 1. Overview
 
-Build a modern, product-led SaaS landing page for the AI-powered Slide Generator skill (presented under the product placeholder name **SlideFlow AI**). The page demonstrates how the workflow turns a topic, brief, or source material into a clear narrative structure and professionally designed 16:9 presentation, adapting the visual rhythm, spacing, typography discipline, and live product-mockup storytelling of `https://myclaw.ai/features/ai-website-builder` into a warm off-white, electric-indigo presentation SaaS aesthetic.
+Build a modern, product-led landing page introducing the open **`slide-generator` Agent Skill** (**Slide Generator** — *"Design in HTML/CSS. Verify in Playwright. Ship Editable Slides."*). Adapts the visual rhythm, spacing, typography discipline, and interactive product storytelling of `https://myclaw.ai/features/ai-website-builder` into a warm off-white, dark charcoal, and electric-indigo showcase featuring the skill's real logo, real 2× Retina rendered slide PNG outputs, copyable Quick Start installation commands, interactive template/brand playgrounds, and a cleanly decoupled simulated workflow demo.
 
 ## 2. Problem & Context
 
@@ -23,16 +23,16 @@ The `slide-generator` repository currently exposes its 6-stage pipeline (`plan.j
 
 ### In Scope
 - Isolated Next.js (App Router), React, TypeScript, Tailwind CSS, and Framer Motion web application under `web/`.
-- Complete 9-section landing page:
-  1. Sticky minimal navigation bar (`SlideFlow AI`, `Product`, `How it works`, `Templates`, `FAQ`, primary CTA `Create a presentation`) with accessible mobile menu.
-  2. Hero section (`Turn your ideas into stunning slides.`, interactive prompt composer with cycling placeholder and `Generate presentation` CTA, 4 animated quick prompt suggestions, and an interactive 3-pane SlideFlow AI Studio product preview).
-  3. Interactive 4-step `How it works` section (`Step 01` through `Step 04`) with clickable hairline step selector and 4 synchronized realistic UI mockups.
-  4. Four alternating `AI capabilities` chapters (`AI research and content generation`, `Intelligent slide design`, `Data visualization`, `Brand consistency`) with interactive product interfaces.
-  5. Filterable `Presentation showcase` gallery across 6 categories (`Pitch decks`, `Business presentations`, `Marketing strategies`, `Educational slides`, `Reports`, `Product launches`) displaying realistic 16:9 slide previews with interactive deck inspection.
-  6. Front-end `Interactive demo` supporting topic entry, presentation type, visual style, and slide count selection, running a typed 4-stage simulated generation workflow (`Understanding your brief`, `Creating the outline`, `Designing slides`, `Preparing your presentation`) with explicit simulation disclosure, cancellation/reset support, and a multi-slide interactive preview + `plan.json` contract inspector.
-  7. Asymmetric 2-column `FAQ` accordion covering the 5 product-truthful questions.
-  8. High-impact `Final CTA` (`Your next great presentation starts here.`).
-  9. Minimal `Footer` with navigation, truthful product info, and contact/repository links.
+- Complete landing page dedicated to the `slide-generator` Agent Skill:
+  1. Sticky minimal navigation bar (`Slide Generator` with official `assets/logo.svg`, `Pipeline`, `Capabilities`, `Templates`, `Install`, `FAQ`, GitHub link, and primary CTA `Install skill`) with accessible mobile menu.
+  2. Hero section (*"Design in HTML/CSS. Ship editable slides."*, concise Agent Skill value proposition, interactive agent prompt composer, 4 quick skill prompts, 1-line copyable install snippet, and a live 3-pane Agent Studio preview displaying real rendered PNG slides from `web/public/slides/` paired with live CLI stage telemetry).
+  3. Interactive 4-step `How it works` section mapping the real 6-stage `SKILL.md` pipeline (`01 Plan & fetch assets`, `02 Author 16:9 HTML/CSS`, `03 Playwright 2× Visual QA`, `04 Extract IR & export natively`).
+  4. Four alternating `Capabilities` chapters (`HTML/CSS first, editable native output`, `Decoupled templates & palettes`, `Visual QA & native charts/tables` using real rendered PNGs, `Brand consistency & local custom templates` with live interactive theme studio + `extract-pptx` workflow).
+  5. Filterable `Template & Deck Showcase` gallery displaying the real 2× Retina rendered slide PNGs across all shipped styles (`Neo-Tactile`, `Field Notes`, `Mission Brief`, `Pastel Pop`, and `Clean Minimal` presets) with multi-slide lightbox inspection and copyable CLI inspect command.
+  6. Front-end `Interactive Demo` simulating the skill's planning and visual composition stages with explicit simulation disclosure, cancellation/reset support, navigable 16:9 preview, and real `DeckPlanSchema`-valid `plan.json` + CLI run command inspector.
+  7. `Quick Start & Installation` section (`#install`) with copyable setup commands (`git clone`, `npm run install:skill`, `templates.ts` local custom templates) and optional `.env` configuration table.
+  8. Asymmetric 2-column `FAQ` accordion covering 5 truthful questions about `slide-generator`.
+  9. High-impact `Final CTA` and minimal `Footer` linking directly to the repository, `SKILL.md`, `templates/README.md`, and guides (zero fictional emails or placeholder brand names).
 - Strict separation of marketing copy/content (`web/src/content/`) from generation logic (`web/src/lib/generation/`) and React UI components (`web/src/components/`).
 - Automated unit tests for generation domain contracts, state machine, mock provider, and content honesty invariants, plus Playwright live browser verification across desktop, tablet, mobile, and `prefers-reduced-motion`.
 

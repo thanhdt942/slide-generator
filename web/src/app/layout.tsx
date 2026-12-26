@@ -24,21 +24,22 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SlideFlow AI — Turn your ideas into stunning slides",
+  title: "Slide Generator — Agent Skill for Visually Verified Editable Slides",
   description:
-    "Describe your topic. SlideFlow AI researches, structures your narrative, designs every 16:9 slide with visual QA, and exports editable PowerPoint and Google Slides.",
+    "Design in HTML/CSS. Verify in Playwright. Ship editable slides. An open Agent Skill that turns prompts and documents into 16:9 HTML/CSS decks and compiles native PowerPoint (.pptx) or Google Slides.",
   keywords: [
+    "slide-generator",
+    "Agent Skill",
     "AI slide generator",
-    "AI presentation maker",
-    "pitch deck generator",
-    "editable PowerPoint export",
-    "Google Slides AI",
-    "SlideFlow AI",
+    "Playwright visual QA",
+    "HTML to PPTX",
+    "editable PowerPoint",
+    "Google Slides API",
   ],
   openGraph: {
-    title: "SlideFlow AI — Turn your ideas into stunning slides",
+    title: "Slide Generator — Agent Skill for Visually Verified Editable Slides",
     description:
-      "Transform a rough idea or source material into a clear story and a professionally designed, editable presentation.",
+      "Design in HTML/CSS, verify at 2x Retina in Playwright, and compile every element into natively editable PowerPoint (.pptx) or Google Slides.",
     type: "website",
   },
   robots: {

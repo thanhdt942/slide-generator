@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   FINAL_CTA_CONTENT,
   FOOTER_CONTENT,
   HERO_CONTENT,
-  HERO_QUICK_PROMPTS,
+  HERO_SKILL_PRESETS,
   NAV_ITEMS,
   SITE_BRAND,
 } from "../site";
@@ -12,114 +15,114 @@ import {
   HOW_IT_WORKS_HEADER,
   WORKFLOW_MOCKUP_DATA,
   WORKFLOW_STEPS,
-  WORKFLOW_STEP_3_SAMPLE_SLIDE,
 } from "../workflow";
 import {
   BRAND_PREVIEW_SLIDE,
   BRAND_THEME_OPTIONS,
   CAPABILITIES_HEADER,
   CAPABILITY_CHAPTERS,
-  DATA_VIZ_SCENARIOS,
   LAYOUT_SWITCHER_VARIANTS,
-  RESEARCH_SYNTHESIS_DEMO,
+  NATIVE_EXTRACTION_DEMO,
+  REAL_DATA_SLIDE_SHOWCASES,
 } from "../capabilities";
 import {
   SHOWCASE_CATEGORIES,
   SHOWCASE_DECKS,
   SHOWCASE_HEADER,
 } from "../showcase";
+import {
+  INSTALL_HEADER,
+  INSTALL_STEPS,
+  OPTIONAL_ENV_VARS,
+} from "../install";
 import { FAQ_HEADER, FAQ_ITEMS } from "../faq";
 
-test("all required landing sections and categories are populated completely", () => {
-  assert.equal(SITE_BRAND.name, "SlideFlow AI");
-  assert.deepEqual(
-    NAV_ITEMS.map((item) => item.label),
-    ["Product", "How it works", "Templates", "FAQ"]
-  );
-  assert.equal(HERO_CONTENT.headline, "Turn your ideas into stunning slides.");
-  assert.deepEqual(
-    HERO_QUICK_PROMPTS.map((item) => item.label),
-    [
-      "Startup pitch deck",
-      "Marketing strategy",
-      "Business report",
-      "Educational presentation",
-    ]
-  );
-  assert.deepEqual(
-    WORKFLOW_STEPS.map((step) => `${step.number} ${step.title}`),
-    [
-      "01 Describe your idea",
-      "02 Build the story",
-      "03 Design every slide",
-      "04 Refine and export",
-    ]
-  );
-  assert.equal(CAPABILITY_CHAPTERS.length, 4);
-  assert.ok(LAYOUT_SWITCHER_VARIANTS.length >= 4);
-  assert.ok(DATA_VIZ_SCENARIOS.length >= 2);
-  assert.ok(BRAND_THEME_OPTIONS.length >= 4);
+const webPublicDir = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../../public"
+);
 
-  const expectedCategories = [
-    "Pitch decks",
-    "Business presentations",
-    "Marketing strategies",
-    "Educational slides",
-    "Reports",
-    "Product launches",
+test("all slide-generator landing sections, templates, and real PNG asset paths resolve on disk", () => {
+  assert.equal(SITE_BRAND.name, "Slide Generator");
+  assert.equal(SITE_BRAND.skillSlug, "slide-generator");
+  assert.ok(
+    fs.existsSync(path.join(webPublicDir, SITE_BRAND.logoSrc)),
+    `Missing logo asset: ${SITE_BRAND.logoSrc}`
+  );
+
+  assert.ok(NAV_ITEMS.some((item) => item.href === "#install"));
+  assert.equal(HERO_SKILL_PRESETS.length, 4);
+  assert.equal(WORKFLOW_STEPS.length, 4);
+  assert.equal(CAPABILITY_CHAPTERS.length, 4);
+  assert.equal(INSTALL_STEPS.length, 3);
+  assert.equal(OPTIONAL_ENV_VARS.length, 3);
+  assert.equal(FAQ_ITEMS.length, 5);
+
+  // Every real PNG referenced across Hero, Workflow QA, Capabilities, and Showcase must exist in web/public
+  const referencedImages: string[] = [
+    WORKFLOW_MOCKUP_DATA.qa.screenshotSrc,
+    NATIVE_EXTRACTION_DEMO.previewSrc,
+    ...REAL_DATA_SLIDE_SHOWCASES.map((item) => item.src),
+    ...HERO_SKILL_PRESETS.flatMap((preset) => preset.slides.map((s) => s.src)),
+    ...SHOWCASE_DECKS.flatMap((deck) => deck.slides.map((s) => s.src)),
   ];
-  for (const category of expectedCategories) {
-    assert.equal(SHOWCASE_CATEGORIES.includes(category as never), true);
-    const matching = SHOWCASE_DECKS.filter((deck) => deck.category === category);
-    assert.ok(matching.length >= 1, `Missing showcase deck for category: ${category}`);
-    for (const deck of matching) {
-      assert.ok(deck.demoPrompt.length > 15, `Missing demoPrompt on ${deck.id}`);
-      assert.equal(/presentations presentation|reports presentation/i.test(deck.demoPrompt), false);
-    }
+
+  assert.ok(referencedImages.length >= 40);
+  for (const relPath of referencedImages) {
+    assert.ok(relPath.startsWith("/slides/"), `Unexpected asset path: ${relPath}`);
+    const fullPath = path.join(webPublicDir, relPath);
+    assert.equal(
+      fs.existsSync(fullPath),
+      true,
+      `Missing real slide PNG in web/public: ${relPath}`
+    );
   }
 
-  assert.deepEqual(
-    FAQ_ITEMS.map((item) => item.question),
-    [
-      "How does AI Slide Generator work?",
-      "Can I upload my own documents?",
-      "Can I edit the generated slides?",
-      "What presentation formats are supported?",
-      "Can I use my own brand style?",
-    ]
-  );
-  assert.equal(
-    FINAL_CTA_CONTENT.headline,
-    "Your next great presentation starts here."
-  );
-  assert.ok(FOOTER_CONTENT.navigation.length >= 4);
+  // All 5 built-in templates represented in showcase categories
+  for (const cat of [
+    "Neo-Tactile",
+    "Field Notes",
+    "Mission Brief",
+    "Pastel Pop",
+    "Clean Minimal",
+  ] as const) {
+    assert.equal(SHOWCASE_CATEGORIES.includes(cat), true);
+    assert.ok(
+      SHOWCASE_DECKS.some((deck) => deck.category === cat),
+      `Missing showcase deck for template category: ${cat}`
+    );
+  }
 });
 
-test("all exported marketing and mockup copy contains zero lorem ipsum, fake claims, or unsupported formats", () => {
+test("all exported skill landing copy contains zero placeholder brand leaks, lorem ipsum, or fake claims", () => {
   const serialized = JSON.stringify({
     SITE_BRAND,
     NAV_ITEMS,
     HERO_CONTENT,
-    HERO_QUICK_PROMPTS,
+    HERO_SKILL_PRESETS,
     HOW_IT_WORKS_HEADER,
     WORKFLOW_STEPS,
     WORKFLOW_MOCKUP_DATA,
-    WORKFLOW_STEP_3_SAMPLE_SLIDE,
     CAPABILITIES_HEADER,
     CAPABILITY_CHAPTERS,
-    RESEARCH_SYNTHESIS_DEMO,
+    NATIVE_EXTRACTION_DEMO,
     LAYOUT_SWITCHER_VARIANTS,
-    DATA_VIZ_SCENARIOS,
+    REAL_DATA_SLIDE_SHOWCASES,
     BRAND_THEME_OPTIONS,
     BRAND_PREVIEW_SLIDE,
     SHOWCASE_HEADER,
     SHOWCASE_DECKS,
+    INSTALL_HEADER,
+    INSTALL_STEPS,
+    OPTIONAL_ENV_VARS,
     FAQ_HEADER,
     FAQ_ITEMS,
     FINAL_CTA_CONTENT,
     FOOTER_CONTENT,
   });
 
+  // Zero placeholder SaaS brand or fake email leaks
+  assert.equal(/slideflow|slideflow-ai\.example/i.test(serialized), false);
   // Zero lorem ipsum
   assert.equal(/lorem\s+ipsum|dolor\s+sit\s+amet/i.test(serialized), false);
   // Zero pricing tiers or dollar-per-month claims
@@ -134,7 +137,7 @@ test("all exported marketing and mockup copy contains zero lorem ipsum, fake cla
     ),
     false
   );
-  // Truthful export formats in FAQ (PowerPoint .pptx and Google Slides; no unsupported Keynote/Figma)
+  // Truthful export formats in FAQ (.pptx offline + Google Slides; no unsupported Keynote/Figma)
   const formatFaq = FAQ_ITEMS.find((item) => item.id === "supported-formats");
   assert.ok(formatFaq);
   assert.match(formatFaq.answer, /\.pptx/i);

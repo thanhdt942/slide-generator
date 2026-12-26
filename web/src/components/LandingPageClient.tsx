@@ -11,6 +11,7 @@ import {
   InteractiveDemoSection,
   type DemoIncomingTrigger,
 } from "@/components/sections/InteractiveDemoSection";
+import { InstallSection } from "@/components/sections/InstallSection";
 import { FaqSection } from "@/components/sections/FaqSection";
 import { FinalCtaSection } from "@/components/sections/FinalCtaSection";
 import { Footer } from "@/components/sections/Footer";
@@ -22,8 +23,8 @@ export function LandingPageClient() {
     null
   );
 
-  const scrollToDemo = useCallback((focusInput: boolean) => {
-    const el = document.getElementById("demo");
+  const scrollToSection = useCallback((sectionId: string, focusDemoInput = false) => {
+    const el = document.getElementById(sectionId);
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
@@ -31,7 +32,7 @@ export function LandingPageClient() {
       behavior: prefersReduced ? "auto" : "smooth",
       block: "start",
     });
-    if (focusInput) {
+    if (focusDemoInput) {
       window.setTimeout(
         () => {
           demoTopicInputRef.current?.focus({ preventScroll: true });
@@ -54,9 +55,9 @@ export function LandingPageClient() {
         visualStyle: payload.visualStyle,
         autoRun: true,
       });
-      scrollToDemo(false);
+      scrollToSection("demo", false);
     },
-    [scrollToDemo]
+    [scrollToSection]
   );
 
   const handleTryShowcaseStyle = useCallback(
@@ -72,9 +73,9 @@ export function LandingPageClient() {
         visualStyle: payload.visualStyle,
         autoRun: true,
       });
-      scrollToDemo(false);
+      scrollToSection("demo", false);
     },
-    [scrollToDemo]
+    [scrollToSection]
   );
 
   return (
@@ -86,7 +87,7 @@ export function LandingPageClient() {
         Skip to main content
       </a>
 
-      <Navbar onCreatePresentation={() => scrollToDemo(true)} />
+      <Navbar onInstallClick={() => scrollToSection("install")} />
 
       <main id="main-content">
         <HeroSection onSubmitPrompt={handleHeroSubmit} />
@@ -97,8 +98,9 @@ export function LandingPageClient() {
           incomingTrigger={demoTrigger}
           topicInputRef={demoTopicInputRef}
         />
+        <InstallSection />
         <FaqSection />
-        <FinalCtaSection onCreatePresentation={() => scrollToDemo(true)} />
+        <FinalCtaSection onInstallClick={() => scrollToSection("install")} />
       </main>
 
       <Footer />
