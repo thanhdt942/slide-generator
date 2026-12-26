@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   GENERATION_STAGES,
   TEMPLATE_LAYOUT_MAP,
@@ -186,17 +187,25 @@ test("MockSlideGenerationProvider produces valid DeckPlanSchema layouts across a
   ];
   const counts: readonly SlideCountOption[] = [6, 8, 10, 12];
 
-  // Verify mapped layout IDs exist verbatim in root repo templates/<id>/template.json
-  const repoRoot = path.resolve(process.cwd(), "..");
+  // Verify mapped layout IDs exist verbatim in root repo templates/<id>/template.json with role parity
+  const repoRoot = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../../../../.."
+  );
+  const templateRolesByStyle = new Map<
+    VisualStyleId,
+    Map<string, readonly string[] | undefined>
+  >();
   for (const style of styles) {
     const manifestPath = path.join(repoRoot, "templates", style, "template.json");
     const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8")) as {
-      layouts: { id: string }[];
+      layouts: { id: string; roles?: string[] }[];
     };
-    const validIds = new Set(manifest.layouts.map((layout) => layout.id));
+    const roleMap = new Map(manifest.layouts.map((layout) => [layout.id, layout.roles]));
+    templateRolesByStyle.set(style, roleMap);
     for (const mappedId of Object.values(TEMPLATE_LAYOUT_MAP[style])) {
       assert.equal(
-        validIds.has(mappedId),
+        roleMap.has(mappedId),
         true,
         `Mapped layout "${mappedId}" missing from templates/${style}/template.json`
       );
@@ -226,15 +235,24 @@ test("MockSlideGenerationProvider produces valid DeckPlanSchema layouts across a
         "Preparing your presentation",
       ]);
       assert.equal(deck.mode, "simulation");
-      assert.match(deck.simulationNotice, /simulat/i);
+      assert.match(deck.simulationNotice ?? "", /simulat/i);
       assert.equal(deck.planPreview.meta.total_slides, deck.slides.length);
       assert.equal(deck.planPreview.design_system.template, style);
 
-      // Verify sequential numbering and non-consecutive duplicate layout_type
+      // Verify sequential numbering, role-layout alignment, and non-consecutive duplicate layout_type
+      const roleMap = templateRolesByStyle.get(style)!;
       for (let i = 0; i < deck.slides.length; i++) {
         assert.equal(deck.slides[i].index, i + 1);
         assert.equal(deck.planPreview.slides[i].index, i + 1);
         assert.equal(deck.planPreview.slides[i].role, deck.slides[i].role);
+        const allowedRoles = roleMap.get(deck.planPreview.slides[i].layout_type);
+        if (allowedRoles && allowedRoles.length > 0) {
+          assert.equal(
+            allowedRoles.includes(deck.planPreview.slides[i].role),
+            true,
+            `${style}: layout "${deck.planPreview.slides[i].layout_type}" does not support role "${deck.planPreview.slides[i].role}"`
+          );
+        }
         if (i > 0) {
           assert.notEqual(
             deck.slides[i].layoutType,

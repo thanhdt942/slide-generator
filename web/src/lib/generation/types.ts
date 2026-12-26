@@ -164,7 +164,7 @@ export interface SkillPlanPreview {
 export interface GeneratedDeck {
   readonly id: string;
   readonly mode: "simulation" | "live";
-  readonly simulationNotice: string;
+  readonly simulationNotice?: string;
   readonly topic: string;
   readonly title: string;
   readonly presentationType: PresentationType;
@@ -216,7 +216,7 @@ export const TEMPLATE_LAYOUT_MAP: Readonly<
     "architecture-flow": "three_card_grid",
     "comparison-table": "structured_table",
     timeline: "horizontal_timeline",
-    takeaways: "quote_callout",
+    takeaways: "hero_cover",
   },
   "field-notes": {
     cover: "photo_hero_cover",
@@ -243,7 +243,7 @@ export const TEMPLATE_LAYOUT_MAP: Readonly<
     "architecture-flow": "architecture_diagram",
     "comparison-table": "structured_table",
     timeline: "progression_curve",
-    takeaways: "dark_takeaways_grid",
+    takeaways: "hero_cover",
   },
   "pastel-pop": {
     cover: "collage_cover",

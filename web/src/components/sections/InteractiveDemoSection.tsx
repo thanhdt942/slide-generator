@@ -447,7 +447,9 @@ export function InteractiveDemoSection({
                       Configure your brief and press Generate
                     </h3>
                     <p className="mt-2 max-w-[460px] text-[14.5px] leading-[1.6] text-ink-secondary">
-                      Watch SlideFlow AI walk through all four workflow stages and assemble a navigable 16:9 sample presentation plus its matching skill{" "}
+                      Watch SlideFlow AI walk through all four workflow stages and assemble a navigable 16:9{" "}
+                      {isSimulationProvider ? "sample presentation" : "presentation"}{" "}
+                      plus its matching skill{" "}
                       <code className="font-mono text-[12.5px] text-ink">
                         plan.json
                       </code>
@@ -582,7 +584,9 @@ export function InteractiveDemoSection({
                       : "Generation cancelled"}
                   </span>
                   <h3 className="mt-3 font-display text-[20px] font-bold text-ink">
-                    Preview run stopped cleanly
+                    {isSimulationProvider
+                      ? "Preview run stopped cleanly"
+                      : "Generation stopped cleanly"}
                   </h3>
                   <p className="mt-2 max-w-[440px] text-[14.5px] leading-[1.6] text-ink-secondary">
                     Adjust your topic, presentation type, or visual style on the left, then click Generate whenever you are ready.
@@ -621,7 +625,9 @@ export function InteractiveDemoSection({
                 >
                   <AlertCircle className="h-6 w-6 text-red-600" aria-hidden="true" />
                   <h3 className="mt-3 font-display text-[20px] font-bold text-ink">
-                    Could not prepare preview
+                    {isSimulationProvider
+                      ? "Could not prepare preview"
+                      : "Could not generate presentation"}
                   </h3>
                   <p className="mt-1.5 text-[14px] text-ink-secondary">
                     {state.message}
@@ -708,6 +714,7 @@ export function InteractiveDemoSection({
 
                   {previewTab === "slides" ? (
                     <div
+                      role="region"
                       tabIndex={0}
                       aria-label="Generated presentation preview. Use Left and Right arrow keys to switch slides."
                       onKeyDown={(e) => {
@@ -811,7 +818,8 @@ export function InteractiveDemoSection({
                         })}
                       </div>
 
-                      {state.deck.mode === "simulation" ? (
+                      {state.deck.mode === "simulation" &&
+                      state.deck.simulationNotice ? (
                         <p className="rounded-xl bg-surface-subtle/75 px-3.5 py-2.5 text-[12px] leading-[1.55] text-ink-secondary">
                           <strong className="font-semibold text-ink">
                             Simulation notice:

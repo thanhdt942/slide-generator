@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { HERO_CONTENT, NAV_ITEMS, SITE_BRAND } from "@/content/site";
 import { LogoMark } from "@/components/ui/LogoMark";
@@ -12,6 +12,7 @@ interface NavbarProps {
 export function Navbar({ onCreatePresentation }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileToggleRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const onScroll = () => {
@@ -27,6 +28,9 @@ export function Navbar({ onCreatePresentation }: NavbarProps) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMobileOpen(false);
+        window.requestAnimationFrame(() => {
+          mobileToggleRef.current?.focus();
+        });
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -86,6 +90,7 @@ export function Navbar({ onCreatePresentation }: NavbarProps) {
           </button>
 
           <button
+            ref={mobileToggleRef}
             type="button"
             onClick={() => setMobileOpen((open) => !open)}
             aria-expanded={mobileOpen}

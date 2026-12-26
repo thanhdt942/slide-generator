@@ -226,6 +226,7 @@ export function HeroSection({ onSubmitPrompt }: HeroSectionProps) {
 
           {/* Animated Quick Prompt Suggestions */}
           <div
+            role="group"
             aria-label="Quick presentation prompt suggestions"
             className="mt-4 flex flex-wrap items-center justify-center gap-2"
           >

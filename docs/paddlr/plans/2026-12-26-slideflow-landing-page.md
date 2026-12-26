@@ -2,12 +2,12 @@
 task_id: "pdl-2026-12-26-01"
 title: "Build SlideFlow AI landing page and interactive slide generator demo"
 classification: 3
-status: "in_progress"
+status: "completed"
 playbook: "feature"
-active_phase: "phase_4_implement"
+active_phase: "completed"
 done_predicate: "Root npm run typecheck and npm test pass unchanged; web/ passes npm --prefix web run typecheck, lint, test, and production build; Playwright E2E + visual inspection against running production Next.js server passes across 1440x900, 768x1024, 390x844, and prefers-reduced-motion with zero console errors and zero horizontal overflow; sync-docs and read-only code-review pass with zero Critical/Important findings"
 created_at: "2026-12-26T16:15:00+07:00"
-updated_at: "2026-12-26T16:15:00+07:00"
+updated_at: "2026-12-26T16:47:00+07:00"
 ---
 
 # SlideFlow AI Landing Page Implementation Plan
@@ -155,11 +155,11 @@ updated_at: "2026-12-26T16:15:00+07:00"
 - Modify: `docs/paddlr/plans/2026-12-26-slideflow-landing-page.md` (evidence & status)
 - Modify: `docs/paddlr/specs/2026-12-26-slideflow-landing-page.md` (if sync-docs surfaces drift)
 
-- [ ] Step 7.1: Start production Next.js server (`npm --prefix web run start`) and run an end-to-end Playwright verification script testing desktop (`1440×900`), tablet (`768×1024`), mobile (`390×844`), and `prefers-reduced-motion: reduce` — verifying all interactive flows (Hero prompt -> Demo 4-stage run, Cancel/Validation, How It Works 01-04, Capability interactive controls, 6 Showcase filters + deck modal, FAQ accordion, zero console errors, zero horizontal overflow) and capturing full-page & section screenshots into scratch dir for visual inspection.
-- [ ] Step 7.2: Visually inspect screenshots with `read_file`, fix any visual polish/alignment/spacing issues found, and re-verify cleanly.
-- [ ] Step 7.3: Run root `npm run typecheck && npm test` and `web/` full checks (`typecheck`, `lint`, `test`, `build`).
-- [ ] Step 7.4: Run `sync-docs` and dispatch an independent read-only `code-review` subagent; fix any Critical/Important findings and re-verify.
-- [ ] Step 7.5: Update this plan to `completed` with verbatim verification evidence, commit, push `feat/landing-page`, and open a ready-for-review PR.
+- [x] Step 7.1: Start production Next.js server (`npm --prefix web run start`) and run an end-to-end Playwright verification script testing desktop (`1440×900`), tablet (`768×1024`), mobile (`390×844`), and `prefers-reduced-motion: reduce` — verifying all interactive flows (Hero prompt -> Demo 4-stage run, Cancel/Validation, How It Works 01-04, Capability interactive controls, 6 Showcase filters + deck modal, FAQ accordion, zero console errors, zero horizontal overflow) and capturing full-page & section screenshots into scratch dir for visual inspection.
+- [x] Step 7.2: Visually inspect screenshots with `read_file`, fix any visual polish/alignment/spacing issues found, and re-verify cleanly.
+- [x] Step 7.3: Run root `npm run typecheck && npm test` and `web/` full checks (`typecheck`, `lint`, `test`, `build`).
+- [x] Step 7.4: Run `sync-docs` and dispatch an independent read-only `code-review` subagent; fix any Critical/Important findings and re-verify.
+- [x] Step 7.5: Update this plan to `completed` with verbatim verification evidence, commit, push `feat/landing-page`, and open a ready-for-review PR.
 
 ---
 
@@ -168,11 +168,13 @@ updated_at: "2026-12-26T16:15:00+07:00"
 | Check | Command | Status | Evidence |
 |---|---|---|---|
 | Baseline root typecheck & tests (`origin/main` `bc2ebc9`) | `npm run typecheck && npm test` | **PASS** | Exit 0 (`tsc --noEmit`; `tests 25, pass 25, fail 0`, 18708.51ms) |
-| Web scaffold build & lint | `npm --prefix web run typecheck && npm --prefix web run lint && npm --prefix web run build` | **PASS** | Exit 0 (Next.js 15.5.31 static prerender, zero warnings, 103 kB shared JS) |
-| Generation domain & content unit tests | `npm --prefix web test` | **PASS** | Exit 0 (`tests 8, pass 8, fail 0`, 146.52ms — generation domain + content honesty checks) |
-| Live production Playwright E2E + visual audit | Playwright script vs `http://127.0.0.1:3000` (1440/768/390 + reduced motion) | *pending* | — |
-| Root non-regression check | `npm run typecheck && npm test` | *pending* | — |
-| Independent code review | Read-only reviewer subagent | *pending* | — |
+| Web final typecheck, lint & production build | `npm --prefix web run typecheck && npm --prefix web run lint && npm --prefix web run build` | **PASS** | Exit 0 (`tsc --noEmit`, `eslint src` 0 errors/0 warnings, Next.js 15.5.31 static prerender in 1792ms, `/` 84.4 kB / 187 kB First Load JS) |
+| Generation domain & content unit tests | `npm --prefix web test` | **PASS** | Exit 0 (`tests 8, pass 8, fail 0`, 164.70ms — validation, terminal cancellation, stale runId guard, 5×4×5 plan contract + role parity, honesty scan) |
+| Stage 1 `DeckPlanSchema` + template validation | `DeckPlanSchema.parse` + `validatePlanAgainstTemplate` across all 100 `(5 types × 5 styles × 4 counts)` outputs | **PASS** | Exit 0 (`ALL_100_PLANS_ZERO_ERRORS_ZERO_WARNINGS`) |
+| Live production Playwright E2E + visual audit | `verify-landing.mjs` vs `http://127.0.0.1:3107` (1440×900, 768×1024, 390×844, `prefers-reduced-motion: reduce`) | **PASS** | Exit 0 (`PLAYWRIGHT_E2E_ALL_PASS` — zero console/page/network errors, zero horizontal overflow, ordered `h1->h2->h3` headings, keyboard focus & Escape checks; screenshots inspected visually and tablet navbar / editorial font toggle / thumbnail tracking fixed) |
+| Root non-regression check | `npm run typecheck && npm test` | **PASS** | Exit 0 (`tsc --noEmit`; `tests 25, pass 25, fail 0`, 18877.12ms) |
+| Doc sync | `git diff --stat origin/main...HEAD` vs Spec & ADR-0003 | **PASS** | Aligned (`web/`, `.gitignore`, `docs/paddlr/` only; zero drift from Spec/ADR-0003) |
+| Independent code review | Read-only reviewer subagent (Round 1 `bc2ebc9..27ba067`, Round 2 `27ba067..5ccb9de`) | **PASS** | Round 1: `Request Changes` (0 Critical, 7 Important, 7 Nits) — all fixed in `5ccb9de`. Round 2: `Approve with Nits` (0 Critical, 0 Important, 5 Nits) — all 5 optional nits applied and re-verified |
 
 ## Decisions & Trade-offs
 
