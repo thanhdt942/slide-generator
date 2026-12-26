@@ -145,9 +145,9 @@ updated_at: "2026-12-26T16:15:00+07:00"
 - Consumes: All content modules, `MockSlideGenerationProvider`, `generationReducer`, `SlideFrame16x9`, and sections from Task 5.
 - Produces: Complete assembled landing page with Hero -> Demo handoff, 6-category filterable showcase with slide inspector modal, 4-stage interactive demo with cancellation and `plan.json` preview, accessible FAQ accordion, Final CTA, and minimal footer.
 
-- [ ] Step 6.1: Implement `ShowcaseSection.tsx`, `InteractiveDemoSection.tsx`, `FaqSection.tsx`, `FinalCtaSection.tsx`, `Footer.tsx`, and `LandingPageClient.tsx`.
-- [ ] Step 6.2: Wire `web/src/app/page.tsx` and `web/src/app/layout.tsx` with SEO metadata and semantic landmarks.
-- [ ] Step 6.3: Run `npm --prefix web run typecheck && npm --prefix web run lint && npm --prefix web test && npm --prefix web run build`; confirm PASS and commit Slice 6.
+- [x] Step 6.1: Implement `ShowcaseSection.tsx`, `InteractiveDemoSection.tsx`, `FaqSection.tsx`, `FinalCtaSection.tsx`, `Footer.tsx`, and `LandingPageClient.tsx`.
+- [x] Step 6.2: Wire `web/src/app/page.tsx` and `web/src/app/layout.tsx` with SEO metadata and semantic landmarks.
+- [x] Step 6.3: Run `npm --prefix web run typecheck && npm --prefix web run lint && npm --prefix web test && npm --prefix web run build`; confirm PASS and commit Slice 6.
 
 ### Task 7: Real-Surface Playwright Verification, Visual Polish, Doc Sync, Code Review & PR
 **Files:**
