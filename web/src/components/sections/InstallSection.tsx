@@ -58,7 +58,12 @@ export function InstallSection() {
                       <Terminal className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
                       <span>bash</span>
                     </span>
-                    <CopyButton text={step.command} variant="dark" label="Copy" />
+                    <CopyButton
+                      text={step.command}
+                      variant="dark"
+                      label="Copy"
+                      ariaLabel={`Copy Step ${step.number} ${step.title} commands`}
+                    />
                   </div>
                   <pre className="overflow-x-auto p-4 font-mono text-[12px] leading-[1.65] text-[#E4E4E7]">
                     <code>{step.command}</code>
@@ -81,12 +86,15 @@ export function InstallSection() {
               </span>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left">
+              <table
+                aria-label="Optional environment variables"
+                className="w-full border-collapse text-left"
+              >
                 <thead>
                   <tr className="border-b border-ink/[0.08] bg-surface-subtle/60 text-[12px] font-semibold text-ink">
-                    <th className="px-5 py-3">Variable</th>
-                    <th className="px-5 py-3">Used By</th>
-                    <th className="px-5 py-3">Behavior</th>
+                    <th scope="col" className="px-5 py-3">Variable</th>
+                    <th scope="col" className="px-5 py-3">Used By</th>
+                    <th scope="col" className="px-5 py-3">Behavior</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-ink/[0.07] text-[13px]">

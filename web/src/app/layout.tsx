@@ -25,6 +25,9 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "Slide Generator — Agent Skill for Visually Verified Editable Slides",
+  icons: {
+    icon: "/logo.svg",
+  },
   description:
     "Design in HTML/CSS. Verify in Playwright. Ship editable slides. An open Agent Skill that turns prompts and documents into 16:9 HTML/CSS decks and compiles native PowerPoint (.pptx) or Google Slides.",
   keywords: [

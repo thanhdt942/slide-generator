@@ -92,8 +92,11 @@ export const WORKFLOW_MOCKUP_DATA = {
     reportJson: `{
   "total_slides": 12,
   "overflow_slides": [],
-  "scale": 2,
-  "viewport": "1280x720"
+  "screenshots": [
+    "qa/slide_01.png",
+    "qa/slide_02.png",
+    "..."
+  ]
 }`,
     checks: [
       { slide: "Horizontal & vertical overflow", status: "0 clipped slides" },
@@ -103,7 +106,7 @@ export const WORKFLOW_MOCKUP_DATA = {
   },
   compile: {
     command:
-      "npx tsx scripts/extract-dom.ts --html deck.html && npx tsx scripts/compile-pptx.ts --ir layout_ir.json --out deck.pptx",
+      "npx tsx scripts/extract-dom.ts --html deck.html --out layout_ir.json --raster-dir raster && npx tsx scripts/compile-pptx.ts --ir layout_ir.json --out deck.pptx",
     primitives: [
       { label: "Text boxes & inline runs", detail: "Exact font, size, color, bold/italic & rotation" },
       { label: "Vector shapes & offset shadows", detail: "Native rounded rects, ellipses & hard shadows" },

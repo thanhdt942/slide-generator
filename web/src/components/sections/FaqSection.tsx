@@ -29,7 +29,7 @@ export function FaqSection() {
     >
       <div className="mx-auto max-w-[1176px] px-5 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
-          {/* Left Sticky Column (MyClaw asymmetric FAQ layout) */}
+          {/* Left Sticky Column */}
           <RevealSection className="lg:col-span-4 lg:sticky lg:top-28 lg:self-start">
             <p className="font-mono text-[12px] font-semibold uppercase tracking-[0.12em] text-accent">
               {FAQ_HEADER.eyebrow}

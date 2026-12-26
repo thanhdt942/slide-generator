@@ -45,9 +45,9 @@ export interface ShowcaseDeckExample {
 
 export const SHOWCASE_HEADER = {
   eyebrow: "REAL RENDERED GALLERY",
-  headline: "Actual 2× Retina slides compiled by slide-generator.",
+  headline: "Actual slides rendered and verified by slide-generator.",
   subheadline:
-    "Every preview below is an authentic PNG rendered through the skill's Playwright QA loop — covering all 5 structural templates and 9 curated cross-template palettes. Click any deck to inspect all slides.",
+    "Every preview below is an authentic PNG captured through the skill's Playwright QA loop — covering all 5 structural templates and 9 curated cross-template palettes. Click any deck to inspect all slides.",
 } as const;
 
 export const SHOWCASE_DECKS: readonly ShowcaseDeckExample[] = [
@@ -414,7 +414,7 @@ export const SHOWCASE_DECKS: readonly ShowcaseDeckExample[] = [
       "Bauhaus precision in pure white, stark black, and vermilion red for technical specifications, SLA reviews, and design critiques.",
     category: "Clean Minimal",
     templateId: "clean-minimal",
-    palettePreset: "strategic-indigo",
+    palettePreset: "swiss-modern",
     presentationType: "business-report",
     demoPrompt:
       "Create an 8-slide technical SLA review and specification deck in Swiss Modern style",

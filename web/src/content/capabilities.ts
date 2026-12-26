@@ -64,7 +64,7 @@ export const CAPABILITY_CHAPTERS: readonly CapabilityChapter[] = [
     description:
       "Supply 7 core color roles and resolvePalette() derives extended tints plus WCAG 2.1 contrast tokens automatically. Store private brand templates in ~/.slide-generator/templates/ safe across skill upgrades.",
     highlights: [
-      "9 curated cross-template palette presets plus 9 multilingual Google Fonts (Latin + Vietnamese)",
+      "9 curated cross-template palette presets plus 9 Google Fonts (8 of 9 with full Vietnamese diacritics)",
       "Inspect any reference .pptx with scripts/templates.ts extract-pptx to bootstrap a local template",
       "Validate contrast, forbidden CSS, and local assets automatically with templates.ts check",
     ],
@@ -80,7 +80,7 @@ export const NATIVE_EXTRACTION_DEMO = {
     { type: "shape", detail: "Dashed-boundary cards + 6px offset shadow rects behind host elements" },
     { type: "text", detail: "Editable title, pill eyebrows, inline styled runs & bottom takeaway banner" },
     { type: "image", detail: "Isolated SVG connector graphics rasterized without baking overlaid labels" },
-    { type: "background", detail: "24px dot-grid locked to slide master background (non-draggable in PPTX)" },
+    { type: "slide.background", detail: "24px dot-grid applied as slide-level background fill (non-draggable in PPTX)" },
   ] as const,
 } as const;
 
@@ -126,7 +126,7 @@ export const LAYOUT_SWITCHER_VARIANTS: readonly LayoutVariantDemo[] = [
   },
   {
     id: "architecture-flow",
-    label: "architecture_diagram",
+    label: "horizontal_timeline",
     rationale: "Maps an ordered multi-stage pipeline with clear input/output handoffs.",
     slide: {
       index: 1,
@@ -243,9 +243,7 @@ export interface BrandThemeOption {
   readonly name: string;
   readonly template: VisualStyleId;
   readonly palettePreset: PalettePresetId;
-  readonly fontLabel: string;
   readonly swatches: readonly [string, string, string];
-  readonly descriptor: string;
 }
 
 export const BRAND_THEME_OPTIONS: readonly BrandThemeOption[] = [
@@ -254,45 +252,35 @@ export const BRAND_THEME_OPTIONS: readonly BrandThemeOption[] = [
     name: "Strategic Indigo",
     template: "clean-minimal",
     palettePreset: "strategic-indigo",
-    fontLabel: "Plus Jakarta Sans + Inter",
     swatches: ["#F8FAFC", "#4F46E5", "#0F172A"],
-    descriptor: "clean-minimal · 10 layouts",
   },
   {
     id: "midnight-signal",
     name: "Midnight & Signal",
     template: "mission-brief",
     palettePreset: "midnight-signal",
-    fontLabel: "Be Vietnam Pro + Mono",
     swatches: ["#F4F6FA", "#E84B1C", "#0E1626"],
-    descriptor: "mission-brief · 13 layouts",
   },
   {
     id: "acid-lime",
     name: "Paper & Acid Lime",
     template: "field-notes",
     palettePreset: "acid-lime",
-    fontLabel: "Inter Editorial",
     swatches: ["#F5F4EE", "#D8FF3E", "#1A1E19"],
-    descriptor: "field-notes · 13 layouts",
   },
   {
     id: "indigo-orange",
     name: "Neo-Tactile",
     template: "neo-tactile",
     palettePreset: "indigo-orange",
-    fontLabel: "Montserrat + Mono",
     swatches: ["#FAF9FC", "#EE7621", "#1B144B"],
-    descriptor: "neo-tactile · 27 layouts",
   },
   {
     id: "pastel-confetti",
     name: "Pastel Studio",
     template: "pastel-pop",
     palettePreset: "pastel-confetti",
-    fontLabel: "Be Vietnam Pro",
     swatches: ["#FFFAF1", "#266DA8", "#F5C7E2"],
-    descriptor: "pastel-pop · 13 layouts",
   },
 ] as const;
 

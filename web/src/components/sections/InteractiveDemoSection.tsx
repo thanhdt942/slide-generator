@@ -687,7 +687,11 @@ export function InteractiveDemoSection({
                       </h3>
                     </div>
 
-                    <div className="inline-flex rounded-full bg-surface-subtle p-1">
+                    <div
+                      role="group"
+                      aria-label="Preview display mode"
+                      className="inline-flex rounded-full bg-surface-subtle p-1"
+                    >
                       <button
                         type="button"
                         onClick={() => setPreviewTab("slides")}
@@ -846,6 +850,7 @@ export function InteractiveDemoSection({
                         <CopyButton
                           text={JSON.stringify(state.deck.planPreview, null, 2)}
                           label="Copy plan.json"
+                          ariaLabel="Copy generated plan.json"
                         />
                       </div>
                       <pre className="max-h-[340px] overflow-auto rounded-xl bg-[#141519] p-4 font-mono text-[11.5px] leading-[1.6] text-[#E4E4E7]">

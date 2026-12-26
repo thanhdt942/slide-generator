@@ -43,7 +43,7 @@ export const SITE_BRAND = {
     "An open Agent Skill that turns ideas, prompts, and workspace documents into visually verified 16:9 HTML/CSS decks and compiles every element into natively editable PowerPoint (.pptx) or Google Slides.",
   repositoryUrl: "https://github.com/thanhdt942/slide-generator",
   quickInstallCommand:
-    "git clone https://github.com/thanhdt942/slide-generator.git && cd slide-generator && npm install && npm run install:skill",
+    "git clone https://github.com/thanhdt942/slide-generator.git && cd slide-generator && npm install && npx playwright install chromium && npm run install:skill",
 } as const;
 
 export const NAV_ITEMS: readonly NavItem[] = [
@@ -87,7 +87,7 @@ export const HERO_SKILL_PRESETS: readonly HeroSkillPreset[] = [
     layoutCountLabel: "13 layouts · borderless zebra tables & radial dials",
     cliPreview: "npx tsx scripts/templates.ts css --template mission-brief",
     agentSummary:
-      "Validated 12-slide plan.json, rendered 1280×720 HTML with midnight-signal tokens, passed 2× Playwright QA (0 overflows), compiled 192 native OOXML elements.",
+      "Validated 12-slide plan.json, rendered 1280×720 HTML with midnight-signal tokens, passed Playwright visual QA (0 overflows), and compiled native OOXML shapes, tables, and text boxes.",
     slides: [
       {
         index: 1,

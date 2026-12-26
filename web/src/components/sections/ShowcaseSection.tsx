@@ -215,6 +215,7 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
                   <button
                     type="button"
                     onClick={() => openInspector(deck)}
+                    aria-label={`Inspect ${deck.title}`}
                     className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-semibold text-accent transition-colors hover:text-accent-hover"
                   >
                     <span>Inspect</span>
@@ -294,7 +295,13 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
                 </div>
 
                 {/* Thumbnail Strip */}
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                <div
+                  className={`grid gap-2 ${
+                    inspectDeck.slides.length <= 3
+                      ? "grid-cols-3"
+                      : "grid-cols-3 sm:grid-cols-6"
+                  }`}
+                >
                   {inspectDeck.slides.map((slide, idx) => {
                     const active = idx === modalSlideIndex;
                     return (
@@ -338,6 +345,7 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
                     text={inspectDeck.cliInspectCommand}
                     variant="dark"
                     label="Copy CLI"
+                    ariaLabel={`Copy inspect command for ${inspectDeck.templateId}`}
                   />
                 </div>
 

@@ -225,7 +225,11 @@ function BrandAndLocalVisual() {
           <span>Live 7-role palette &amp; typography swap</span>
         </div>
 
-        <div className="inline-flex items-center gap-1 rounded-full bg-surface-subtle p-1">
+        <div
+          role="group"
+          aria-label="Slide typography style"
+          className="inline-flex items-center gap-1 rounded-full bg-surface-subtle p-1"
+        >
           <button
             type="button"
             onClick={() => setFontStyle("sans")}

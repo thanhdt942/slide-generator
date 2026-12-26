@@ -17,13 +17,12 @@ import { FinalCtaSection } from "@/components/sections/FinalCtaSection";
 import { Footer } from "@/components/sections/Footer";
 
 export function LandingPageClient() {
-  const demoTopicInputRef = useRef<HTMLTextAreaElement | null>(null);
   const triggerSeqRef = useRef(0);
   const [demoTrigger, setDemoTrigger] = useState<DemoIncomingTrigger | null>(
     null
   );
 
-  const scrollToSection = useCallback((sectionId: string, focusDemoInput = false) => {
+  const scrollToSection = useCallback((sectionId: string) => {
     const el = document.getElementById(sectionId);
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
@@ -32,14 +31,6 @@ export function LandingPageClient() {
       behavior: prefersReduced ? "auto" : "smooth",
       block: "start",
     });
-    if (focusDemoInput) {
-      window.setTimeout(
-        () => {
-          demoTopicInputRef.current?.focus({ preventScroll: true });
-        },
-        prefersReduced ? 0 : 360
-      );
-    }
   }, []);
 
   const handleHeroSubmit = useCallback(
@@ -55,7 +46,7 @@ export function LandingPageClient() {
         visualStyle: payload.visualStyle,
         autoRun: true,
       });
-      scrollToSection("demo", false);
+      scrollToSection("demo");
     },
     [scrollToSection]
   );
@@ -73,7 +64,7 @@ export function LandingPageClient() {
         visualStyle: payload.visualStyle,
         autoRun: true,
       });
-      scrollToSection("demo", false);
+      scrollToSection("demo");
     },
     [scrollToSection]
   );
@@ -94,10 +85,7 @@ export function LandingPageClient() {
         <HowItWorksSection />
         <CapabilitiesSection />
         <ShowcaseSection onTryStyleInDemo={handleTryShowcaseStyle} />
-        <InteractiveDemoSection
-          incomingTrigger={demoTrigger}
-          topicInputRef={demoTopicInputRef}
-        />
+        <InteractiveDemoSection incomingTrigger={demoTrigger} />
         <InstallSection />
         <FaqSection />
         <FinalCtaSection onInstallClick={() => scrollToSection("install")} />

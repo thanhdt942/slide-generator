@@ -139,6 +139,13 @@ function WorkflowMockupStage({
           </span>
         </div>
 
+        <div className="flex items-center gap-2 rounded-xl bg-[#141519] px-3.5 py-2.5 font-mono text-[11.5px] text-[#E4E4E7]">
+          <Terminal className="h-3.5 w-3.5 shrink-0 text-indigo-400" aria-hidden="true" />
+          <code className="overflow-x-auto whitespace-nowrap">
+            {WORKFLOW_MOCKUP_DATA.qa.command}
+          </code>
+        </div>
+
         <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-12">
           <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-ink/[0.1] bg-white shadow-card sm:col-span-7">
             <Image
@@ -188,6 +195,13 @@ function WorkflowMockupStage({
           <Layers className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Zod LayoutIR</span>
         </span>
+      </div>
+
+      <div className="flex items-center gap-2 rounded-xl bg-[#141519] px-3.5 py-2.5 font-mono text-[11.5px] text-[#E4E4E7]">
+        <Terminal className="h-3.5 w-3.5 shrink-0 text-indigo-400" aria-hidden="true" />
+        <code className="overflow-x-auto whitespace-nowrap">
+          {WORKFLOW_MOCKUP_DATA.compile.command}
+        </code>
       </div>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

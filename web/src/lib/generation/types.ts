@@ -20,6 +20,7 @@ export type PalettePresetId =
   | "acid-lime"
   | "broadside"
   | "cartesian"
+  | "swiss-modern"
   | "pastel-confetti";
 
 export type SlideCountOption = 6 | 8 | 10 | 12;

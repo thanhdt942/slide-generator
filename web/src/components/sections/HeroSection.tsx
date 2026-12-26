@@ -142,7 +142,7 @@ export function HeroSection({ onSubmitPrompt }: HeroSectionProps) {
             <div
               className={`rounded-2xl bg-white p-3 transition-shadow sm:p-3.5 ${
                 isFocused
-                  ? "shadow-composer ring-2 ring-accent/25"
+                  ? "shadow-composer ring-2 ring-accent/60"
                   : "shadow-composer"
               }`}
             >
@@ -232,7 +232,11 @@ export function HeroSection({ onSubmitPrompt }: HeroSectionProps) {
                 {SITE_BRAND.quickInstallCommand}
               </code>
             </div>
-            <CopyButton text={SITE_BRAND.quickInstallCommand} label="Copy" />
+            <CopyButton
+              text={SITE_BRAND.quickInstallCommand}
+              label="Copy"
+              ariaLabel="Copy quick install command"
+            />
           </div>
         </div>
 
@@ -331,11 +335,11 @@ export function HeroSection({ onSubmitPrompt }: HeroSectionProps) {
 
               {/* Center Pane: Real 2x Retina Rendered PNG Slide + Filmstrip */}
               <div className="flex flex-col justify-between gap-4 bg-[#F5F4F1] p-4 sm:p-6 lg:col-span-6">
-                <div className="flex items-center justify-between text-[12px] text-ink-muted">
-                  <span className="font-mono">
+                <div className="flex items-center justify-between gap-2 text-[12px] text-ink-muted">
+                  <span className="min-w-0 truncate font-mono">
                     {currentSlide.caption} · {currentSlide.layoutTag}
                   </span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() =>
@@ -364,8 +368,13 @@ export function HeroSection({ onSubmitPrompt }: HeroSectionProps) {
                 </div>
 
                 {/* Real 16:9 PNG Canvas */}
-                <div className="overflow-hidden rounded-xl bg-white shadow-[0_12px_32px_-12px_rgba(20,21,25,0.2),0_0_0_1px_rgba(20,21,25,0.08)]">
-                  <AnimatePresence mode="wait">
+                <div
+                  id="hero-slide-panel"
+                  role="tabpanel"
+                  aria-labelledby={`hero-slide-tab-${activeSlideIndex}`}
+                  className="overflow-hidden rounded-xl bg-white shadow-[0_12px_32px_-12px_rgba(20,21,25,0.2),0_0_0_1px_rgba(20,21,25,0.08)]"
+                >
+                  <AnimatePresence mode="wait" initial={false}>
                     <motion.div
                       key={`${activePreset.id}-${currentSlide.src}`}
                       initial={{ opacity: 0, y: 6 }}
@@ -397,6 +406,7 @@ export function HeroSection({ onSubmitPrompt }: HeroSectionProps) {
                     return (
                       <button
                         key={slide.src}
+                        id={`hero-slide-tab-${idx}`}
                         ref={(el) => {
                           thumbRefs.current[idx] = el;
                         }}
@@ -404,6 +414,7 @@ export function HeroSection({ onSubmitPrompt }: HeroSectionProps) {
                         role="tab"
                         tabIndex={isActive ? 0 : -1}
                         aria-selected={isActive}
+                        aria-controls="hero-slide-panel"
                         aria-label={`View slide ${idx + 1}: ${slide.caption}`}
                         onClick={() => setActiveSlideIndex(idx)}
                         onKeyDown={(e) => handleThumbKeyDown(e, idx)}
@@ -418,7 +429,7 @@ export function HeroSection({ onSubmitPrompt }: HeroSectionProps) {
                           alt=""
                           fill
                           aria-hidden="true"
-                          sizes="160px"
+                          sizes="(max-width: 1024px) 25vw, 140px"
                           className="object-cover"
                         />
                       </button>
