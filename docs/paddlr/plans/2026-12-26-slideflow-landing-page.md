@@ -111,10 +111,10 @@ updated_at: "2026-12-26T16:15:00+07:00"
 - Consumes: `VisualStyleId`, `PresentationType`, `SlideModel` types from `web/src/lib/generation/types.ts`.
 - Produces: Typed marketing/showcase/FAQ data modules + `SlideFrame16x9` rendering 5 distinct visual style grammars (`clean-minimal`, `neo-tactile`, `field-notes`, `mission-brief`, `pastel-pop`) and 7 rich slide archetypes (cover, metrics-chart, two-column, architecture-flow, timeline, comparison-table, takeaways) with crisp SVG data visuals.
 
-- [ ] Step 4.1: Author all 5 separated content modules (`site.ts`, `workflow.ts`, `capabilities.ts`, `showcase.ts`, `faq.ts`) with concise, human, truthful copy grounded in the real Slide Generator skill.
-- [ ] Step 4.2: Add content-integrity unit tests (`web/src/content/__tests__/content.test.ts`) verifying all 6 showcase categories, 4 workflow steps, 4 capabilities, 5 FAQ items, zero lorem ipsum, zero fake testimonials/pricing/vanity metrics, and truthful format claims (`.pptx` / Google Slides / HTML).
-- [ ] Step 4.3: Build `LogoMark.tsx`, `MotionPrimitives.tsx` (`MotionConfig reducedMotion="user"`), and `SlideFrame16x9.tsx`.
-- [ ] Step 4.4: Run `npm --prefix web run typecheck && npm --prefix web test`; confirm PASS and commit Slice 4.
+- [x] Step 4.1: Author all 5 separated content modules (`site.ts`, `workflow.ts`, `capabilities.ts`, `showcase.ts`, `faq.ts`) with concise, human, truthful copy grounded in the real Slide Generator skill.
+- [x] Step 4.2: Add content-integrity unit tests (`web/src/content/__tests__/content.test.ts`) verifying all 6 showcase categories, 4 workflow steps, 4 capabilities, 5 FAQ items, zero lorem ipsum, zero fake testimonials/pricing/vanity metrics, and truthful format claims (`.pptx` / Google Slides / HTML).
+- [x] Step 4.3: Build `LogoMark.tsx`, `MotionPrimitives.tsx` (`MotionConfig reducedMotion="user"`), and `SlideFrame16x9.tsx`.
+- [x] Step 4.4: Run `npm --prefix web run typecheck && npm --prefix web test`; confirm PASS and commit Slice 4.
 
 ### Task 5: Navigation, Hero Studio, How It Works & AI Capabilities
 **Files:**
@@ -169,7 +169,7 @@ updated_at: "2026-12-26T16:15:00+07:00"
 |---|---|---|---|
 | Baseline root typecheck & tests (`origin/main` `bc2ebc9`) | `npm run typecheck && npm test` | **PASS** | Exit 0 (`tsc --noEmit`; `tests 25, pass 25, fail 0`, 18708.51ms) |
 | Web scaffold build & lint | `npm --prefix web run typecheck && npm --prefix web run lint && npm --prefix web run build` | **PASS** | Exit 0 (Next.js 15.5.31 static prerender, zero warnings, 103 kB shared JS) |
-| Generation domain & content unit tests | `npm --prefix web test` | *pending* | — |
+| Generation domain & content unit tests | `npm --prefix web test` | **PASS** | Exit 0 (`tests 8, pass 8, fail 0`, 146.52ms — generation domain + content honesty checks) |
 | Live production Playwright E2E + visual audit | Playwright script vs `http://127.0.0.1:3000` (1440/768/390 + reduced motion) | *pending* | — |
 | Root non-regression check | `npm run typecheck && npm test` | *pending* | — |
 | Independent code review | Read-only reviewer subagent | *pending* | — |
