@@ -127,9 +127,9 @@ updated_at: "2026-12-26T16:15:00+07:00"
 - Consumes: `web/src/content/{site,workflow,capabilities}.ts`, `SlideFrame16x9`, `MotionPrimitives`, `LogoMark`.
 - Produces: Sticky 3-zone navigation, Hero composer + live 3-pane SlideFlow AI Studio preview, 4-step interactive workflow section (`01`–`04` with 4 distinct interactive UI mockups), and 4 alternating interactive capability chapters (Research -> Slides, Layout Switcher on same content, Data Visualization dashboard slide, Live Brand Consistency studio).
 
-- [ ] Step 5.1: Implement `Navbar.tsx` and `HeroSection.tsx` (typewriter cycling placeholder, animated quick prompt suggestions, interactive studio preview with slide switcher + live template/palette controls).
-- [ ] Step 5.2: Implement `HowItWorksSection.tsx` (clickable hairline accordion + keyboard arrows + 4 realistic animated UI mockups) and `CapabilitiesSection.tsx` (4 alternating interactive chapters).
-- [ ] Step 5.3: Run `npm --prefix web run typecheck && npm --prefix web run lint`; confirm PASS and commit Slice 5.
+- [x] Step 5.1: Implement `Navbar.tsx` and `HeroSection.tsx` (typewriter cycling placeholder, animated quick prompt suggestions, interactive studio preview with slide switcher + live template/palette controls).
+- [x] Step 5.2: Implement `HowItWorksSection.tsx` (clickable hairline accordion + keyboard arrows + 4 realistic animated UI mockups) and `CapabilitiesSection.tsx` (4 alternating interactive chapters).
+- [x] Step 5.3: Run `npm --prefix web run typecheck && npm --prefix web run lint`; confirm PASS and commit Slice 5.
 
 ### Task 6: Presentation Showcase, Interactive Demo, FAQ, Final CTA, Footer & Page Assembly
 **Files:**
