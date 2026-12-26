@@ -39,24 +39,24 @@ export function Navbar({ onCreatePresentation }: NavbarProps) {
         {/* Left: Brand */}
         <a
           href="#top"
-          className="flex items-center gap-2.5 rounded-lg py-1 text-ink transition-opacity hover:opacity-85"
+          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg py-1 text-ink transition-opacity hover:opacity-85"
         >
           <LogoMark className="h-7 w-7 shrink-0" />
-          <span className="font-display text-[17px] font-bold tracking-[-0.025em]">
+          <span className="font-display text-[16px] font-bold tracking-[-0.025em] lg:text-[17px]">
             {SITE_BRAND.name}
           </span>
         </a>
 
-        {/* Center: Floating pill nav (desktop) */}
+        {/* Center: Floating pill nav (desktop & tablet) */}
         <nav
           aria-label="Primary"
-          className="hidden items-center gap-1 rounded-full border border-ink/[0.08] bg-white/95 px-2 py-1.5 shadow-[0_1px_2px_rgba(20,21,25,0.04)] md:flex"
+          className="hidden items-center gap-0.5 rounded-full border border-ink/[0.08] bg-white/95 px-1.5 py-1.5 shadow-[0_1px_2px_rgba(20,21,25,0.04)] md:flex lg:gap-1 lg:px-2"
         >
           {NAV_ITEMS.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="rounded-full px-3.5 py-1.5 text-[14px] font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
+              className="whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink lg:px-3.5 lg:text-[14px]"
             >
               {item.label}
             </a>
@@ -64,14 +64,14 @@ export function Navbar({ onCreatePresentation }: NavbarProps) {
         </nav>
 
         {/* Right: Primary CTA + Mobile trigger */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2.5">
           <button
             type="button"
             onClick={handleCtaClick}
-            className="hidden items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[14px] font-medium text-white transition-colors hover:bg-accent sm:inline-flex"
+            className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-ink px-3.5 py-2 text-[13px] font-medium text-white transition-colors hover:bg-accent sm:inline-flex lg:px-4 lg:text-[14px]"
           >
             <span>{HERO_CONTENT.navCtaLabel}</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           </button>
 
           <button

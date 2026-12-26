@@ -65,7 +65,7 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
   return (
     <section
       id="showcase"
-      className="border-t border-ink/[0.07] bg-white py-20 sm:py-28"
+      className="scroll-mt-20 border-t border-ink/[0.07] bg-white py-20 sm:py-28"
     >
       <div className="mx-auto max-w-[1176px] px-5 sm:px-6 lg:px-8">
         <RevealSection className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
@@ -186,6 +186,7 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-xs sm:p-6"
             role="dialog"
             aria-modal="true"

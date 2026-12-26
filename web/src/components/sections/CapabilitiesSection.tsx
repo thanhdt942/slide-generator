@@ -355,7 +355,7 @@ export function CapabilitiesSection() {
   return (
     <section
       id="capabilities"
-      className="border-t border-ink/[0.07] bg-canvas py-20 sm:py-28"
+      className="scroll-mt-20 border-t border-ink/[0.07] bg-canvas py-20 sm:py-28"
     >
       <div className="mx-auto max-w-[1176px] px-5 sm:px-6 lg:px-8">
         <RevealSection className="mx-auto max-w-[660px] text-center">

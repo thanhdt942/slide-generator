@@ -317,7 +317,7 @@ export const BRAND_THEME_OPTIONS: readonly BrandThemeOption[] = [
   },
   {
     id: "indigo-orange",
-    name: "Neo-Tactile Blueprint",
+    name: "Neo-Tactile",
     template: "neo-tactile",
     palettePreset: "indigo-orange",
     fontLabel: "Montserrat + JetBrains Mono",

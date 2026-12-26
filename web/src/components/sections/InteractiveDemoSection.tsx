@@ -206,7 +206,7 @@ export function InteractiveDemoSection({
   return (
     <section
       id="demo"
-      className="border-t border-ink/[0.07] bg-canvas py-20 sm:py-28"
+      className="scroll-mt-20 border-t border-ink/[0.07] bg-canvas py-20 sm:py-28"
     >
       <div className="mx-auto max-w-[1176px] px-5 sm:px-6 lg:px-8">
         <RevealSection className="mx-auto max-w-[680px] text-center">
@@ -424,6 +424,7 @@ export function InteractiveDemoSection({
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
+                  transition={{ duration: 0.15 }}
                   className="flex min-h-[420px] flex-col justify-between rounded-2xl border border-dashed border-ink/[0.14] bg-canvas/70 p-6 sm:p-8"
                 >
                   <div>
@@ -467,6 +468,7 @@ export function InteractiveDemoSection({
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.15 }}
                   className="flex min-h-[420px] flex-col justify-between rounded-2xl bg-canvas p-6 sm:p-7"
                   aria-live="polite"
                 >
@@ -554,6 +556,7 @@ export function InteractiveDemoSection({
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
+                  transition={{ duration: 0.15 }}
                   className="flex min-h-[420px] flex-col items-start justify-center rounded-2xl border border-ink/[0.09] bg-canvas p-8"
                 >
                   <span className="rounded-full bg-surface-muted px-3 py-1 font-mono text-[11px] font-semibold text-ink-secondary">
@@ -589,6 +592,7 @@ export function InteractiveDemoSection({
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
+                  transition={{ duration: 0.15 }}
                   role="alert"
                   className="flex min-h-[420px] flex-col items-start justify-center rounded-2xl border border-red-200 bg-red-50/50 p-8"
                 >
@@ -623,6 +627,7 @@ export function InteractiveDemoSection({
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.15 }}
                   className="space-y-4"
                 >
                   {/* Top Bar: Simulation badge + Slides/Plan switch */}

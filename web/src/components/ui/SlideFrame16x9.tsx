@@ -264,12 +264,8 @@ export function SlideFrame16x9({
     };
   };
 
-  const fontClass =
-    fontFamily === "editorial"
-      ? "font-serif"
-      : fontFamily === "mono-accent"
-        ? "font-sans"
-        : "font-sans";
+  const headingFontClass =
+    fontFamily === "editorial" ? "font-serif" : "font-display";
 
   const padClass = isThumb
     ? "p-2"
@@ -278,13 +274,13 @@ export function SlideFrame16x9({
       : "p-4 sm:p-6 md:p-7";
 
   const titleClass = isThumb
-    ? "text-[7px] leading-[1.2] font-bold tracking-tight"
+    ? "text-[7px] leading-[1.22] font-bold tracking-normal"
     : isCard
       ? "text-[12px] sm:text-[13px] leading-[1.2] font-bold tracking-[-0.02em]"
       : "text-[15px] sm:text-[20px] md:text-[22px] leading-[1.14] font-bold tracking-[-0.025em]";
 
   const coverTitleClass = isThumb
-    ? "text-[8px] leading-[1.15] font-extrabold tracking-tight"
+    ? "text-[7.5px] leading-[1.18] font-bold tracking-normal"
     : isCard
       ? "text-[14px] sm:text-[16px] leading-[1.14] font-extrabold tracking-[-0.025em]"
       : "text-[18px] sm:text-[25px] md:text-[28px] leading-[1.08] font-extrabold tracking-[-0.03em]";
@@ -294,6 +290,8 @@ export function SlideFrame16x9({
     : isCard
       ? "text-[8px] font-semibold uppercase tracking-[0.1em]"
       : "text-[10px] font-semibold uppercase tracking-[0.11em]";
+
+  const fontClass = fontFamily === "editorial" ? "font-serif" : "font-sans";
 
   return (
     <div
@@ -354,7 +352,7 @@ export function SlideFrame16x9({
             </div>
 
             <div className="my-auto max-w-[88%] space-y-1.5 sm:space-y-2.5">
-              <h4 className={`font-display ${coverTitleClass}`}>{slide.title}</h4>
+              <h4 className={`${headingFontClass} ${coverTitleClass}`}>{slide.title}</h4>
               {slide.subtitle && !isThumb ? (
                 <p
                   className={
@@ -426,7 +424,7 @@ export function SlideFrame16x9({
                   </span>
                 ) : null}
               </div>
-              <h4 className={`font-display line-clamp-2 ${titleClass}`}>
+              <h4 className={`${headingFontClass} line-clamp-2 ${titleClass}`}>
                 {slide.title}
               </h4>
             </div>

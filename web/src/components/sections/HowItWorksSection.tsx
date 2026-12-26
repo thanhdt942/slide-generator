@@ -303,7 +303,7 @@ export function HowItWorksSection() {
   return (
     <section
       id="how-it-works"
-      className="border-t border-ink/[0.07] bg-white py-20 sm:py-28"
+      className="scroll-mt-20 border-t border-ink/[0.07] bg-white py-20 sm:py-28"
     >
       <div className="mx-auto max-w-[1176px] px-5 sm:px-6 lg:px-8">
         <RevealSection className="max-w-[660px]">

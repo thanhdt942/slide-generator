@@ -25,7 +25,7 @@ export function FaqSection() {
   return (
     <section
       id="faq"
-      className="border-t border-ink/[0.07] bg-white py-20 sm:py-28"
+      className="scroll-mt-20 border-t border-ink/[0.07] bg-white py-20 sm:py-28"
     >
       <div className="mx-auto max-w-[1176px] px-5 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
