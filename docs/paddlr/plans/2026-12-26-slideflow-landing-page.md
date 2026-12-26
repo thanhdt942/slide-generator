@@ -96,10 +96,10 @@ updated_at: "2026-12-26T16:15:00+07:00"
   - `generationReducer(state: GenerationState, action: GenerationAction): GenerationState`
   - `SlideGenerationProvider` interface & `MockSlideGenerationProvider` class + `inferPresentationTypeFromPrompt(prompt: string): PresentationType`
 
-- [ ] Step 3.1 (RED): Write failing tests in `web/src/lib/generation/__tests__/generation.test.ts` covering validation (empty/whitespace topic, boundary slide count, long topic clamping), state machine transitions (including stale `runId` rejection, cancellation, error recovery), `MockSlideGenerationProvider` 4-stage emission, `AbortSignal` abort handling, deterministic multi-slide synthesis with `mode: "simulation"`, and non-consecutive duplicate layout invariant.
-- [ ] Step 3.2: Run `npm --prefix web test` and confirm expected RED failure.
-- [ ] Step 3.3 (GREEN): Implement `types.ts`, `reducer.ts`, `provider.ts`, and `mock-provider.ts`.
-- [ ] Step 3.4: Run `npm --prefix web run typecheck && npm --prefix web test`; confirm PASS and commit Slice 3.
+- [x] Step 3.1 (RED): Write failing tests in `web/src/lib/generation/__tests__/generation.test.ts` covering validation (empty/whitespace topic, boundary slide count, long topic clamping), state machine transitions (including stale `runId` rejection, cancellation, error recovery), `MockSlideGenerationProvider` 4-stage emission, `AbortSignal` abort handling, deterministic multi-slide synthesis with `mode: "simulation"`, and non-consecutive duplicate layout invariant.
+- [x] Step 3.2: Run `npm --prefix web test` and confirm expected RED failure.
+- [x] Step 3.3 (GREEN): Implement `types.ts`, `reducer.ts`, `provider.ts`, and `mock-provider.ts`.
+- [x] Step 3.4: Run `npm --prefix web run typecheck && npm --prefix web test`; confirm PASS and commit Slice 3.
 
 ### Task 4: Separated Marketing Content & Reusable 16:9 Slide Primitives
 **Files:**
