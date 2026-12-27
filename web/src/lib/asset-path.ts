@@ -11,16 +11,16 @@ export function withBasePath(
     return assetPath;
   }
 
+  const normalizedAsset = assetPath.startsWith("/")
+    ? assetPath
+    : `/${assetPath}`;
+
   const base = normalizeBasePath(
     basePathOverride ?? process.env.NEXT_PUBLIC_BASE_PATH
   );
   if (!base) {
-    return assetPath;
+    return normalizedAsset;
   }
-
-  const normalizedAsset = assetPath.startsWith("/")
-    ? assetPath
-    : `/${assetPath}`;
 
   if (normalizedAsset === base || normalizedAsset.startsWith(`${base}/`)) {
     return normalizedAsset;

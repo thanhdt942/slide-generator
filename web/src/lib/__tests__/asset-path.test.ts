@@ -21,6 +21,7 @@ test("normalizeBasePath trims whitespace and slashes safely", () => {
 
 test("withBasePath prefixes local assets cleanly without double-prefixing or touching external URLs", () => {
   assert.equal(withBasePath("/logo.svg", ""), "/logo.svg");
+  assert.equal(withBasePath("slides/a.png", ""), "/slides/a.png");
   assert.equal(
     withBasePath("/logo.svg", "/slide-generator"),
     "/slide-generator/logo.svg"
@@ -41,9 +42,25 @@ test("withBasePath prefixes local assets cleanly without double-prefixing or tou
     withBasePath("data:image/png;base64,abc", "/slide-generator"),
     "data:image/png;base64,abc"
   );
+
+  // Exercise 1-arg production path reading NEXT_PUBLIC_BASE_PATH
+  const prev = process.env.NEXT_PUBLIC_BASE_PATH;
+  try {
+    process.env.NEXT_PUBLIC_BASE_PATH = "/slide-generator/";
+    assert.equal(withBasePath("/logo.svg"), "/slide-generator/logo.svg");
+    delete process.env.NEXT_PUBLIC_BASE_PATH;
+    assert.equal(withBasePath("/logo.svg"), "/logo.svg");
+  } finally {
+    if (prev === undefined) {
+      delete process.env.NEXT_PUBLIC_BASE_PATH;
+    } else {
+      process.env.NEXT_PUBLIC_BASE_PATH = prev;
+    }
+  }
+
   assert.equal(
     fs.existsSync(path.join(webPublicDir, ".nojekyll")),
     true,
-    "web/public/.nojekyll is required for GitHub Pages to serve _next/ assets"
+    "web/public/.nojekyll is kept as defensive marker for static Pages hosting"
   );
 });

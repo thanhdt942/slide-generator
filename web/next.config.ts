@@ -1,14 +1,9 @@
 import type { NextConfig } from "next";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { normalizeBasePath } from "./src/lib/asset-path";
 
 const webDir = path.dirname(fileURLToPath(import.meta.url));
-
-function normalizeBasePath(raw: string | undefined): string {
-  const trimmed = (raw ?? "").trim().replace(/^\/+|\/+$/g, "");
-  return trimmed ? `/${trimmed}` : "";
-}
-
 const basePath = normalizeBasePath(process.env.NEXT_PUBLIC_BASE_PATH);
 
 const nextConfig: NextConfig = {
