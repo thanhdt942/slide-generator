@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://thanhdt942.github.io/slide-generator/"><img src="https://img.shields.io/badge/Landing%20Page-Live%20Demo-4F46E5.svg" alt="Landing Page"></a>
   <a href="SKILL.md"><img src="https://img.shields.io/badge/Agent%20Skill-Progressive%20Disclosure-blue.svg" alt="Agent Skill"></a>
   <a href="scripts/__tests__/pipeline.test.ts"><img src="https://img.shields.io/badge/Tests-25%2F25%20PASS-brightgreen.svg" alt="Tests"></a>
   <a href="tsconfig.json"><img src="https://img.shields.io/badge/TypeScript-Strict%20ESM-3178C6.svg" alt="TypeScript"></a>
