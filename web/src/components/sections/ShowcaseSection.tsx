@@ -21,6 +21,7 @@ import {
 import type { PresentationType, VisualStyleId } from "@/lib/generation/types";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { RevealSection } from "@/components/ui/MotionPrimitives";
+import { withBasePath } from "@/lib/asset-path";
 
 interface ShowcaseSectionProps {
   readonly onTryStyleInDemo: (payload: {
@@ -176,7 +177,7 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
                 className="relative block aspect-[16/9] w-full overflow-hidden border-b border-ink/[0.07] bg-white text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
               >
                 <Image
-                  src={deck.slides[0].src}
+                  src={withBasePath(deck.slides[0].src)}
                   alt={deck.slides[0].alt}
                   fill
                   sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 376px"
@@ -286,7 +287,7 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
               <div className="space-y-4 bg-[#F5F4F1] p-4 sm:p-6">
                 <div className="relative aspect-[16/9] overflow-hidden rounded-xl bg-white shadow-[0_14px_34px_-12px_rgba(20,21,25,0.22),0_0_0_1px_rgba(20,21,25,0.08)]">
                   <Image
-                    src={activeModalSlide.src}
+                    src={withBasePath(activeModalSlide.src)}
                     alt={activeModalSlide.alt}
                     fill
                     sizes="(max-width: 960px) 100vw, 872px"
@@ -318,7 +319,7 @@ export function ShowcaseSection({ onTryStyleInDemo }: ShowcaseSectionProps) {
                         }`}
                       >
                         <Image
-                          src={slide.src}
+                          src={withBasePath(slide.src)}
                           alt=""
                           fill
                           aria-hidden="true"

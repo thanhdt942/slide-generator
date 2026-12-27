@@ -5,6 +5,7 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { HERO_CONTENT, HERO_TEMPLATE_OVERVIEW } from "@/content/site";
+import { withBasePath } from "@/lib/asset-path";
 
 export function HeroSection() {
   const [activeTemplateIdx, setActiveTemplateIdx] = useState(0);
@@ -143,7 +144,7 @@ export function HeroSection() {
                     >
                       <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-ink/[0.07] bg-white">
                         <Image
-                          src={tpl.coverSrc}
+                          src={withBasePath(tpl.coverSrc)}
                           alt=""
                           fill
                           aria-hidden="true"
@@ -199,7 +200,7 @@ export function HeroSection() {
                     className="relative aspect-[16/9] w-full"
                   >
                     <Image
-                      src={activeSlide.src}
+                      src={withBasePath(activeSlide.src)}
                       alt={activeSlide.alt}
                       fill
                       priority={activeTemplateIdx === 0 && activeSlideIdx === 0}

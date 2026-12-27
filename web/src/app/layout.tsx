@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { withBasePath } from "@/lib/asset-path";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -26,7 +27,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Slide Generator — Agent Skill for Visually Verified Editable Slides",
   icons: {
-    icon: "/logo.svg",
+    icon: withBasePath("/logo.svg"),
   },
   description:
     "Design in HTML/CSS. Verify in Playwright. Ship editable slides. An open Agent Skill that turns prompts and documents into 16:9 HTML/CSS decks and compiles native PowerPoint (.pptx) or Google Slides.",

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { SITE_BRAND } from "@/content/site";
+import { withBasePath } from "@/lib/asset-path";
 
 interface LogoMarkProps {
   readonly className?: string;
@@ -8,7 +9,7 @@ interface LogoMarkProps {
 export function LogoMark({ className = "h-8 w-8" }: LogoMarkProps) {
   return (
     <Image
-      src={SITE_BRAND.logoSrc}
+      src={withBasePath(SITE_BRAND.logoSrc)}
       alt=""
       width={36}
       height={36}

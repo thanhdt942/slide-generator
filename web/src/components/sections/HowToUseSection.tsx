@@ -23,6 +23,7 @@ import {
 } from "@/content/how-to-use";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { RevealSection } from "@/components/ui/MotionPrimitives";
+import { withBasePath } from "@/lib/asset-path";
 
 function workflowIcon(id: HowToUseWorkflowId) {
   switch (id) {
@@ -275,7 +276,7 @@ export function HowToUseSection() {
                     <div className="overflow-hidden rounded-xl border border-ink/[0.08] bg-white shadow-card">
                       <div className="relative aspect-[16/9] w-full">
                         <Image
-                          src={activeWay1Pick.previewSrc}
+                          src={withBasePath(activeWay1Pick.previewSrc)}
                           alt={activeWay1Pick.previewAlt}
                           fill
                           sizes="(max-width: 1024px) 100vw, 520px"
@@ -343,7 +344,7 @@ export function HowToUseSection() {
                     <div className="overflow-hidden rounded-xl border border-ink/[0.08] bg-white shadow-card">
                       <div className="relative aspect-[16/9] w-full">
                         <Image
-                          src={PPTX_MATCH_PREVIEW.resultSrc}
+                          src={withBasePath(PPTX_MATCH_PREVIEW.resultSrc)}
                           alt={PPTX_MATCH_PREVIEW.resultAlt}
                           fill
                           sizes="(max-width: 1024px) 100vw, 520px"
