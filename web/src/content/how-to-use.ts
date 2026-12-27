@@ -17,7 +17,6 @@ export interface HowToUseWorkflow {
   readonly examplePromptLabel: string;
   readonly examplePrompt: string;
   readonly copyAriaLabel: string;
-  readonly cliHint: string;
 }
 
 export interface Way1TemplatePick {
@@ -93,10 +92,9 @@ export const WAY1_TEMPLATE_PICKS: readonly Way1TemplatePick[] = [
 export const PPTX_MATCH_PREVIEW = {
   sourceFile: "decks/company-deck.pptx",
   sourceMeta: "Reference PowerPoint deck in your workspace",
-  extractCommand: "scripts/templates.ts extract-pptx --pptx decks/company-deck.pptx",
   extractedTokens: [
-    "16:9 (1280×720)",
-    "7 theme color roles",
+    "16:9 (13.33×7.5 in)",
+    "Theme & top hex colors",
     "Heading & body fonts",
     "Embedded logo PNG",
   ] as const,
@@ -109,7 +107,6 @@ export const PPTX_MATCH_PREVIEW = {
 } as const;
 
 export const LOCAL_TEMPLATE_PREVIEW = {
-  sourceFile: "decks/company-deck.pptx",
   folderPath: "~/.slide-generator/templates/acme-brand/",
   upgradeBadge: "Upgrade-safe across skill updates",
   files: [
@@ -131,7 +128,7 @@ export const LOCAL_TEMPLATE_PREVIEW = {
     },
   ] as const,
   checkCommand: "npx tsx scripts/templates.ts check --template acme-brand",
-  checkResult: "PASS · Manifest, contrast & CSS verified",
+  checkResult: "Checked · Manifest, CSS & WCAG contrast",
   reusePrompt:
     "Use slide-generator with acme-brand to create a 10-slide Q1 board update .pptx.",
 } as const;
@@ -155,7 +152,6 @@ export const HOW_TO_USE_WORKFLOWS: readonly HowToUseWorkflow[] = [
     examplePromptLabel: "Example prompt · Built-in template",
     examplePrompt: WAY1_TEMPLATE_PICKS[0].samplePrompt,
     copyAriaLabel: "Copy prompt for creating slides with a built-in template",
-    cliHint: "npx tsx scripts/templates.ts list",
   },
   {
     id: "copy-pptx",
@@ -174,10 +170,8 @@ export const HOW_TO_USE_WORKFLOWS: readonly HowToUseWorkflow[] = [
     ],
     examplePromptLabel: "Example prompt · Match style from .pptx",
     examplePrompt:
-      "Use slide-generator to inspect decks/company-deck.pptx, copy its visual style, color palette, and typography, and build a new 10-slide Q4 Product Review .pptx from docs/q4-notes.md.",
+      "Use slide-generator and run scripts/templates.ts extract-pptx on decks/company-deck.pptx to mirror its color palette, typography, and layout style, then build a new 10-slide Q4 Product Review .pptx from docs/q4-notes.md.",
     copyAriaLabel: "Copy prompt for matching an existing .pptx style",
-    cliHint:
-      "npx tsx scripts/templates.ts extract-pptx --pptx decks/company-deck.pptx --out-assets ./workspace/tmp-extract/media --out ./workspace/tmp-extract/report.json",
   },
   {
     id: "local-template",
@@ -188,17 +182,15 @@ export const HOW_TO_USE_WORKFLOWS: readonly HowToUseWorkflow[] = [
       "Convert a .pptx once into a private template in ~/.slide-generator/templates/ to reuse anytime.",
     headline: "Turn a .pptx into a reusable local template for every future deck.",
     description:
-      "When you reuse the same company or personal deck style repeatedly, ask your agent to extract the .pptx and save it as a local template under ~/.slide-generator/templates/<slug>/. It validates contrast and CSS automatically and stays untouched whenever you update slide-generator.",
+      "When you reuse the same company or personal deck style repeatedly, ask your agent to extract the .pptx and save it as a local template under ~/.slide-generator/templates/<slug>/. It checks manifest rules, forbidden CSS, and WCAG contrast automatically and stays untouched whenever you update slide-generator.",
     steps: [
       "Your agent extracts colors, fonts, and logos from the .pptx and runs scripts/templates.ts init --id <slug>.",
-      "It authors template.json, style.css, and GUIDE.md, then verifies WCAG contrast and CSS rules via templates.ts check.",
+      "It authors template.json, style.css, and GUIDE.md, then runs scripts/templates.ts check to audit CSS rules and WCAG contrast.",
       "Reuse your saved template by name in any workspace (\"with acme-brand\") without re-uploading the original .pptx.",
     ],
     examplePromptLabel: "Example prompt · Convert .pptx to local template",
     examplePrompt:
       "Convert decks/company-deck.pptx into a reusable local slide-generator template called acme-brand under ~/.slide-generator/templates/, validate it with scripts/templates.ts check, and smoke-test a 3-slide .pptx.",
     copyAriaLabel: "Copy prompt for converting a .pptx into a reusable local template",
-    cliHint:
-      "npx tsx scripts/templates.ts init --id acme-brand && npx tsx scripts/templates.ts check --template acme-brand",
   },
 ] as const;

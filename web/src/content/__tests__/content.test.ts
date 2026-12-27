@@ -80,7 +80,7 @@ test("all slide-generator landing sections, 5-template hero overview, 3-workflow
     ["mission-brief", "neo-tactile", "field-notes", "pastel-pop", "clean-minimal"]
   );
 
-  // How to Use covers all 3 practical workflows with accurate CLI/path references
+  // How to Use covers all 3 practical workflows with accurate rendered CLI/path references
   assert.deepEqual(
     HOW_TO_USE_WORKFLOWS.map((wf) => wf.id),
     ["choose-template", "copy-pptx", "local-template"]
@@ -90,11 +90,13 @@ test("all slide-generator landing sections, 5-template hero overview, 3-workflow
     ["mission-brief", "neo-tactile", "field-notes", "pastel-pop", "clean-minimal"]
   );
   const copyPptxWorkflow = HOW_TO_USE_WORKFLOWS.find((wf) => wf.id === "copy-pptx")!;
-  assert.match(copyPptxWorkflow.cliHint, /extract-pptx --pptx/);
+  assert.match(copyPptxWorkflow.examplePrompt, /scripts\/templates\.ts extract-pptx/);
+  assert.ok(copyPptxWorkflow.steps.some((step) => /extract-pptx/.test(step)));
   const localWorkflow = HOW_TO_USE_WORKFLOWS.find((wf) => wf.id === "local-template")!;
   assert.match(localWorkflow.description, /~\/\.slide-generator\/templates\//);
-  assert.match(localWorkflow.cliHint, /templates\.ts init/);
-  assert.match(localWorkflow.cliHint, /templates\.ts check/);
+  assert.ok(localWorkflow.steps.some((step) => /templates\.ts init/.test(step)));
+  assert.ok(localWorkflow.steps.some((step) => /templates\.ts check/.test(step)));
+  assert.match(LOCAL_TEMPLATE_PREVIEW.checkCommand, /scripts\/templates\.ts check --template/);
 
   // Install guides include Auto-Agent prompt (with repo URL), Claude Code, and Codex — runnable with target npm install & Chromium
   assert.deepEqual(

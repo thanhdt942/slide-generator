@@ -107,6 +107,8 @@ export function HowToUseSection() {
                 tabIndex={isActive ? 0 : -1}
                 aria-selected={isActive}
                 aria-controls="how-to-use-panel"
+                aria-labelledby={`how-to-use-tab-title-${wf.id}`}
+                aria-describedby={`how-to-use-tab-desc-${wf.id}`}
                 onClick={() => setActiveWorkflowIdx(idx)}
                 onKeyDown={(e) => handleTabKeyDown(e, idx)}
                 className={`rounded-2xl border p-4 text-left transition-all sm:p-5 ${
@@ -115,7 +117,7 @@ export function HowToUseSection() {
                     : "border-ink/[0.08] bg-white/75 hover:border-ink/20 hover:bg-white"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center justify-between gap-2">
                   <span
                     className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-mono text-[11.5px] font-bold ${
                       isActive ? "text-accent" : "text-ink-muted"
@@ -133,13 +135,19 @@ export function HowToUseSection() {
                   >
                     {wf.badge}
                   </span>
-                </div>
-                <p className="mt-2.5 font-display text-[17px] font-bold tracking-[-0.02em] text-ink">
+                </span>
+                <span
+                  id={`how-to-use-tab-title-${wf.id}`}
+                  className="mt-2.5 block font-display text-[17px] font-bold tracking-[-0.02em] text-ink"
+                >
                   {wf.shortTitle}
-                </p>
-                <p className="mt-1 text-[13.5px] leading-[1.55] text-ink-secondary">
+                </span>
+                <span
+                  id={`how-to-use-tab-desc-${wf.id}`}
+                  className="mt-1 block text-[13.5px] leading-[1.55] text-ink-secondary"
+                >
                   {wf.shortSummary}
-                </p>
+                </span>
               </button>
             );
           })}
@@ -149,7 +157,8 @@ export function HowToUseSection() {
         <div
           id="how-to-use-panel"
           role="tabpanel"
-          aria-labelledby={`how-to-use-tab-${activeWorkflow.id}`}
+          tabIndex={0}
+          aria-labelledby={`how-to-use-tab-title-${activeWorkflow.id}`}
           className="mt-5 rounded-[24px] border border-ink/[0.08] bg-white p-5 shadow-studio sm:p-7"
         >
           <AnimatePresence mode="wait" initial={false}>
@@ -203,7 +212,11 @@ export function HowToUseSection() {
                       text={activePrompt}
                       variant="dark"
                       label="Copy"
-                      ariaLabel={activeWorkflow.copyAriaLabel}
+                      ariaLabel={
+                        activeWorkflow.id === "choose-template"
+                          ? `Copy example prompt for ${activeWay1Pick.name}`
+                          : activeWorkflow.copyAriaLabel
+                      }
                     />
                   </div>
                   <pre className="whitespace-pre-wrap break-words p-4 font-mono text-[12.5px] leading-[1.65] text-[#F1F1F4]">
@@ -245,6 +258,7 @@ export function HowToUseSection() {
                             }`}
                           >
                             <span
+                              aria-hidden="true"
                               className="h-2 w-2 shrink-0 rounded-full"
                               style={{
                                 backgroundColor: isPicked
@@ -293,7 +307,10 @@ export function HowToUseSection() {
                             </p>
                           </div>
                         </div>
-                        <div className="flex shrink-0 items-center gap-1">
+                        <div
+                          aria-hidden="true"
+                          className="flex shrink-0 items-center gap-1"
+                        >
                           {PPTX_MATCH_PREVIEW.swatches.map((hex) => (
                             <span
                               key={hex}
@@ -350,7 +367,7 @@ export function HowToUseSection() {
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.07] pb-3">
                         <span className="inline-flex items-center gap-2 font-mono text-[12px] font-semibold text-ink">
                           <FolderOpen
-                            className="h-4 w-4 text-accent"
+                            className="h-4 w-4 shrink-0 text-accent"
                             aria-hidden="true"
                           />
                           <span className="break-all">
@@ -383,12 +400,12 @@ export function HowToUseSection() {
                       </ul>
 
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-subtle px-3 py-2 font-mono text-[11px]">
-                        <span className="truncate text-ink-secondary">
+                        <span className="min-w-0 break-all text-ink-secondary">
                           $ {LOCAL_TEMPLATE_PREVIEW.checkCommand}
                         </span>
                         <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-emerald-700">
                           <CheckCircle2
-                            className="h-3.5 w-3.5"
+                            className="h-3.5 w-3.5 shrink-0"
                             aria-hidden="true"
                           />
                           <span>{LOCAL_TEMPLATE_PREVIEW.checkResult}</span>
