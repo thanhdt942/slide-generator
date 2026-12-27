@@ -204,19 +204,19 @@ export function InstallSection() {
                 {/* Primary Copyable Prompt / Runnable Terminal Block */}
                 <div className="overflow-hidden rounded-2xl bg-[#141519] text-white">
                   <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
-                    <span className="inline-flex items-center gap-2 font-mono text-[11.5px] text-[#B6B9C5]">
+                    <span className="inline-flex min-w-0 items-center gap-2 font-mono text-[11.5px] text-[#B6B9C5]">
                       {activeMethod.primaryBlockLang === "prompt" ? (
                         <Sparkles
-                          className="h-3.5 w-3.5 text-indigo-400"
+                          className="h-3.5 w-3.5 shrink-0 text-indigo-400"
                           aria-hidden="true"
                         />
                       ) : (
                         <Terminal
-                          className="h-3.5 w-3.5 text-indigo-400"
+                          className="h-3.5 w-3.5 shrink-0 text-indigo-400"
                           aria-hidden="true"
                         />
                       )}
-                      <span>
+                      <span className="truncate">
                         {activeScope
                           ? `${activeMethod.primaryBlockTitle} · ${activeScope.label}`
                           : activeMethod.primaryBlockTitle}

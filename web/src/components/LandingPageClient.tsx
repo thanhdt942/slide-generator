@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import type { PresentationType, VisualStyleId } from "@/lib/generation/types";
 import { Navbar } from "@/components/sections/Navbar";
 import { HeroSection } from "@/components/sections/HeroSection";
-import { CapabilitiesSection } from "@/components/sections/CapabilitiesSection";
+import { HowToUseSection } from "@/components/sections/HowToUseSection";
 import { ShowcaseSection } from "@/components/sections/ShowcaseSection";
 import {
   InteractiveDemoSection,
@@ -63,7 +63,7 @@ export function LandingPageClient() {
 
       <main id="main-content">
         <HeroSection />
-        <CapabilitiesSection />
+        <HowToUseSection />
         <ShowcaseSection onTryStyleInDemo={handleTryShowcaseStyle} />
         <InteractiveDemoSection incomingTrigger={demoTrigger} />
         <InstallSection />

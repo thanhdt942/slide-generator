@@ -90,7 +90,7 @@ export function CopyButton({
         : (ariaLabel ?? label);
 
   return (
-    <span className="inline-flex items-center">
+    <span className="inline-flex shrink-0 items-center">
       <button
         type="button"
         onClick={() => void handleCopy()}

@@ -36,7 +36,7 @@ export const SITE_BRAND = {
 } as const;
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { label: "Capabilities", href: "#capabilities" },
+  { label: "How to use", href: "#how-to-use" },
   { label: "Templates", href: "#showcase" },
   { label: "Demo", href: "#demo" },
   { label: "Install", href: "#install" },
@@ -207,7 +207,7 @@ export const FINAL_CTA_CONTENT = {
 
 export const FOOTER_CONTENT = {
   navigation: [
-    { label: "Capabilities", href: "#capabilities" },
+    { label: "How to use", href: "#how-to-use" },
     { label: "Templates", href: "#showcase" },
     { label: "Interactive Demo", href: "#demo" },
     { label: "Install", href: "#install" },

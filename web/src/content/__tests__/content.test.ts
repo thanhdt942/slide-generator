@@ -12,14 +12,12 @@ import {
   SITE_BRAND,
 } from "../site";
 import {
-  BRAND_PREVIEW_SLIDE,
-  BRAND_THEME_OPTIONS,
-  CAPABILITIES_HEADER,
-  CAPABILITY_CHAPTERS,
-  LAYOUT_SWITCHER_VARIANTS,
-  NATIVE_EXTRACTION_DEMO,
-  REAL_DATA_SLIDE_SHOWCASES,
-} from "../capabilities";
+  HOW_TO_USE_HEADER,
+  HOW_TO_USE_WORKFLOWS,
+  LOCAL_TEMPLATE_PREVIEW,
+  PPTX_MATCH_PREVIEW,
+  WAY1_TEMPLATE_PICKS,
+} from "../how-to-use";
 import {
   SHOWCASE_CATEGORIES,
   SHOWCASE_DECKS,
@@ -52,7 +50,7 @@ function readTemplateManifest(templateId: string): {
   };
 }
 
-test("all slide-generator landing sections, 5-template hero overview, multi-agent install guides, and PNGs match disk with zero orphans", () => {
+test("all slide-generator landing sections, 5-template hero overview, 3-workflow guide, multi-agent install tabs, and PNGs match disk with zero orphans", () => {
   assert.equal(SITE_BRAND.name, "Slide Generator");
   assert.equal(SITE_BRAND.skillSlug, "slide-generator");
   assert.ok(
@@ -60,15 +58,20 @@ test("all slide-generator landing sections, 5-template hero overview, multi-agen
     `Missing logo asset: ${SITE_BRAND.logoSrc}`
   );
 
-  // Pipeline section removed from navigation and footer
-  assert.equal(
-    NAV_ITEMS.some((item) => item.href === "#how-it-works"),
-    false
-  );
-  assert.equal(
-    FOOTER_CONTENT.navigation.some((item) => item.href === "#how-it-works"),
-    false
-  );
+  // Removed sections stay out of navigation and footer; #how-to-use and #install present
+  for (const removedHref of ["#how-it-works", "#capabilities"]) {
+    assert.equal(
+      NAV_ITEMS.some((item) => item.href === removedHref),
+      false,
+      `Stale nav link: ${removedHref}`
+    );
+    assert.equal(
+      FOOTER_CONTENT.navigation.some((item) => item.href === removedHref),
+      false,
+      `Stale footer link: ${removedHref}`
+    );
+  }
+  assert.ok(NAV_ITEMS.some((item) => item.href === "#how-to-use"));
   assert.ok(NAV_ITEMS.some((item) => item.href === "#install"));
 
   // Hero overview covers all 5 shipped templates
@@ -76,6 +79,22 @@ test("all slide-generator landing sections, 5-template hero overview, multi-agen
     HERO_TEMPLATE_OVERVIEW.map((tpl) => tpl.id),
     ["mission-brief", "neo-tactile", "field-notes", "pastel-pop", "clean-minimal"]
   );
+
+  // How to Use covers all 3 practical workflows with accurate CLI/path references
+  assert.deepEqual(
+    HOW_TO_USE_WORKFLOWS.map((wf) => wf.id),
+    ["choose-template", "copy-pptx", "local-template"]
+  );
+  assert.deepEqual(
+    WAY1_TEMPLATE_PICKS.map((pick) => pick.id),
+    ["mission-brief", "neo-tactile", "field-notes", "pastel-pop", "clean-minimal"]
+  );
+  const copyPptxWorkflow = HOW_TO_USE_WORKFLOWS.find((wf) => wf.id === "copy-pptx")!;
+  assert.match(copyPptxWorkflow.cliHint, /extract-pptx --pptx/);
+  const localWorkflow = HOW_TO_USE_WORKFLOWS.find((wf) => wf.id === "local-template")!;
+  assert.match(localWorkflow.description, /~\/\.slide-generator\/templates\//);
+  assert.match(localWorkflow.cliHint, /templates\.ts init/);
+  assert.match(localWorkflow.cliHint, /templates\.ts check/);
 
   // Install guides include Auto-Agent prompt (with repo URL), Claude Code, and Codex — runnable with target npm install & Chromium
   assert.deepEqual(
@@ -106,13 +125,12 @@ test("all slide-generator landing sections, 5-template hero overview, multi-agen
   assert.match(codex.scopes![0].code, /\$HOME\/\.agents\/skills\/slide-generator/);
   assert.match(codex.scopes![1].code, /\$PWD\/\.agents\/skills\/slide-generator/);
 
-  assert.equal(CAPABILITY_CHAPTERS.length, 4);
   assert.equal(OPTIONAL_ENV_VARS.length, 3);
   assert.equal(FAQ_ITEMS.length, 5);
 
   const referencedImages = new Set<string>([
-    NATIVE_EXTRACTION_DEMO.previewSrc,
-    ...REAL_DATA_SLIDE_SHOWCASES.map((item) => item.src),
+    PPTX_MATCH_PREVIEW.resultSrc,
+    ...WAY1_TEMPLATE_PICKS.map((pick) => pick.previewSrc),
     ...HERO_TEMPLATE_OVERVIEW.flatMap((tpl) => [
       tpl.coverSrc,
       ...tpl.previewSlides.map((s) => s.src),
@@ -157,7 +175,7 @@ test("all slide-generator landing sections, 5-template hero overview, multi-agen
   }
 });
 
-test("all advertised template layout IDs, layout counts, and palette presets match real repo manifests", () => {
+test("all advertised template layout counts and palette presets match real repo manifests", () => {
   const templateIds = [
     "clean-minimal",
     "neo-tactile",
@@ -186,13 +204,9 @@ test("all advertised template layout IDs, layout counts, and palette presets mat
     assert.equal(allPalettePresets.has(tpl.palettePreset), true);
   }
 
-  const cleanLayouts = layoutsByTemplate.get("clean-minimal")!;
-  for (const variant of LAYOUT_SWITCHER_VARIANTS) {
-    assert.equal(
-      cleanLayouts.has(variant.label),
-      true,
-      `Layout switcher label "${variant.label}" missing in clean-minimal`
-    );
+  for (const pick of WAY1_TEMPLATE_PICKS) {
+    assert.equal(layoutsByTemplate.has(pick.id), true);
+    assert.equal(allPalettePresets.has(pick.palettePreset), true);
   }
 
   for (const deck of SHOWCASE_DECKS) {
@@ -210,13 +224,11 @@ test("all exported skill landing copy contains zero placeholder brand leaks, lor
     NAV_ITEMS,
     HERO_CONTENT,
     HERO_TEMPLATE_OVERVIEW,
-    CAPABILITIES_HEADER,
-    CAPABILITY_CHAPTERS,
-    NATIVE_EXTRACTION_DEMO,
-    LAYOUT_SWITCHER_VARIANTS,
-    REAL_DATA_SLIDE_SHOWCASES,
-    BRAND_THEME_OPTIONS,
-    BRAND_PREVIEW_SLIDE,
+    HOW_TO_USE_HEADER,
+    HOW_TO_USE_WORKFLOWS,
+    WAY1_TEMPLATE_PICKS,
+    PPTX_MATCH_PREVIEW,
+    LOCAL_TEMPLATE_PREVIEW,
     SHOWCASE_HEADER,
     SHOWCASE_DECKS,
     INSTALL_HEADER,
