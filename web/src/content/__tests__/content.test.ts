@@ -7,15 +7,10 @@ import {
   FINAL_CTA_CONTENT,
   FOOTER_CONTENT,
   HERO_CONTENT,
-  HERO_SKILL_PRESETS,
+  HERO_TEMPLATE_OVERVIEW,
   NAV_ITEMS,
   SITE_BRAND,
 } from "../site";
-import {
-  HOW_IT_WORKS_HEADER,
-  WORKFLOW_MOCKUP_DATA,
-  WORKFLOW_STEPS,
-} from "../workflow";
 import {
   BRAND_PREVIEW_SLIDE,
   BRAND_THEME_OPTIONS,
@@ -32,7 +27,7 @@ import {
 } from "../showcase";
 import {
   INSTALL_HEADER,
-  INSTALL_STEPS,
+  INSTALL_METHODS,
   OPTIONAL_ENV_VARS,
 } from "../install";
 import { FAQ_HEADER, FAQ_ITEMS } from "../faq";
@@ -57,28 +52,52 @@ function readTemplateManifest(templateId: string): {
   };
 }
 
-test("all slide-generator landing sections, templates, and real PNG assets match disk with zero orphans", () => {
+test("all slide-generator landing sections, 5-template hero overview, multi-agent install guides, and PNGs match disk with zero orphans", () => {
   assert.equal(SITE_BRAND.name, "Slide Generator");
   assert.equal(SITE_BRAND.skillSlug, "slide-generator");
-  assert.match(SITE_BRAND.quickInstallCommand, /npx playwright install chromium/);
   assert.ok(
     fs.existsSync(path.join(webPublicDir, SITE_BRAND.logoSrc)),
     `Missing logo asset: ${SITE_BRAND.logoSrc}`
   );
 
+  // Pipeline section removed from navigation
+  assert.equal(
+    NAV_ITEMS.some((item) => item.href === "#how-it-works"),
+    false
+  );
   assert.ok(NAV_ITEMS.some((item) => item.href === "#install"));
-  assert.equal(HERO_SKILL_PRESETS.length, 4);
-  assert.equal(WORKFLOW_STEPS.length, 4);
+
+  // Hero overview covers all 5 shipped templates
+  assert.deepEqual(
+    HERO_TEMPLATE_OVERVIEW.map((tpl) => tpl.id),
+    ["mission-brief", "neo-tactile", "field-notes", "pastel-pop", "clean-minimal"]
+  );
+
+  // Install guides include Auto-Agent prompt (with repo URL), Claude Code, and Codex — all including Playwright Chromium
+  assert.deepEqual(
+    INSTALL_METHODS.map((m) => m.id),
+    ["agent-prompt", "claude-code", "codex"]
+  );
+  for (const method of INSTALL_METHODS) {
+    assert.match(method.primaryCode, /thanhdt942\/slide-generator/);
+    assert.match(method.primaryCode, /npx playwright install chromium/);
+  }
+  const claude = INSTALL_METHODS.find((m) => m.id === "claude-code")!;
+  assert.match(claude.primaryCode, /\.claude\/skills\/slide-generator/);
+  const codex = INSTALL_METHODS.find((m) => m.id === "codex")!;
+  assert.match(codex.primaryCode, /\.agents\/skills\/slide-generator|npm run install:skill/);
+
   assert.equal(CAPABILITY_CHAPTERS.length, 4);
-  assert.equal(INSTALL_STEPS.length, 3);
   assert.equal(OPTIONAL_ENV_VARS.length, 3);
   assert.equal(FAQ_ITEMS.length, 5);
 
   const referencedImages = new Set<string>([
-    WORKFLOW_MOCKUP_DATA.qa.screenshotSrc,
     NATIVE_EXTRACTION_DEMO.previewSrc,
     ...REAL_DATA_SLIDE_SHOWCASES.map((item) => item.src),
-    ...HERO_SKILL_PRESETS.flatMap((preset) => preset.slides.map((s) => s.src)),
+    ...HERO_TEMPLATE_OVERVIEW.flatMap((tpl) => [
+      tpl.coverSrc,
+      ...tpl.previewSlides.map((s) => s.src),
+    ]),
     ...SHOWCASE_DECKS.flatMap((deck) => deck.slides.map((s) => s.src)),
   ]);
 
@@ -91,7 +110,7 @@ test("all slide-generator landing sections, templates, and real PNG assets match
     );
   }
 
-  // Reverse check: every PNG inside web/public/slides/ is referenced by the landing page
+  // Reverse check: every PNG inside web/public/slides/ is referenced
   const diskSlides = fs
     .readdirSync(path.join(webPublicDir, "slides"))
     .filter((file) => file.endsWith(".png"))
@@ -119,7 +138,7 @@ test("all slide-generator landing sections, templates, and real PNG assets match
   }
 });
 
-test("all advertised template layout IDs, palette presets, CLI commands, and qa_report JSON match real repo contracts", () => {
+test("all advertised template layout IDs, layout counts, and palette presets match real repo manifests", () => {
   const templateIds = [
     "clean-minimal",
     "neo-tactile",
@@ -139,44 +158,15 @@ test("all advertised template layout IDs, palette presets, CLI commands, and qa_
     }
   }
 
-  // Hero layoutTag checks
-  for (const preset of HERO_SKILL_PRESETS) {
-    const validLayouts = layoutsByTemplate.get(preset.templateId)!;
-    assert.equal(allPalettePresets.has(preset.palettePreset), true);
-    for (const slide of preset.slides) {
-      assert.equal(
-        validLayouts.has(slide.layoutTag),
-        true,
-        `Hero layoutTag "${slide.layoutTag}" missing in ${preset.templateId}`
-      );
-    }
-  }
-
-  // Workflow Step 1 outline (mission-brief) & QA JSON & extract-dom flags
-  const mbLayouts = layoutsByTemplate.get("mission-brief")!;
-  for (const row of WORKFLOW_MOCKUP_DATA.plan.outline) {
+  for (const tpl of HERO_TEMPLATE_OVERVIEW) {
     assert.equal(
-      mbLayouts.has(row.layout),
-      true,
-      `Workflow outline layout "${row.layout}" missing in mission-brief`
+      tpl.layoutCount,
+      layoutsByTemplate.get(tpl.id)!.size,
+      `Hero layoutCount mismatch for ${tpl.id}`
     );
+    assert.equal(allPalettePresets.has(tpl.palettePreset), true);
   }
 
-  const parsedQa = JSON.parse(WORKFLOW_MOCKUP_DATA.qa.reportJson) as Record<
-    string,
-    unknown
-  >;
-  assert.equal(typeof parsedQa.total_slides, "number");
-  assert.equal(Array.isArray(parsedQa.overflow_slides), true);
-  assert.equal(Array.isArray(parsedQa.screenshots), true);
-  assert.equal("scale" in parsedQa, false);
-  assert.equal("viewport" in parsedQa, false);
-
-  assert.match(WORKFLOW_MOCKUP_DATA.compile.command, /--html\s+\S+/);
-  assert.match(WORKFLOW_MOCKUP_DATA.compile.command, /--out\s+\S+/);
-  assert.match(WORKFLOW_MOCKUP_DATA.compile.command, /--raster-dir\s+\S+/);
-
-  // Capabilities layout switcher renders with clean-minimal
   const cleanLayouts = layoutsByTemplate.get("clean-minimal")!;
   for (const variant of LAYOUT_SWITCHER_VARIANTS) {
     assert.equal(
@@ -186,7 +176,6 @@ test("all advertised template layout IDs, palette presets, CLI commands, and qa_
     );
   }
 
-  // Showcase decks palettePreset checks
   for (const deck of SHOWCASE_DECKS) {
     assert.equal(
       allPalettePresets.has(deck.palettePreset),
@@ -201,10 +190,7 @@ test("all exported skill landing copy contains zero placeholder brand leaks, lor
     SITE_BRAND,
     NAV_ITEMS,
     HERO_CONTENT,
-    HERO_SKILL_PRESETS,
-    HOW_IT_WORKS_HEADER,
-    WORKFLOW_STEPS,
-    WORKFLOW_MOCKUP_DATA,
+    HERO_TEMPLATE_OVERVIEW,
     CAPABILITIES_HEADER,
     CAPABILITY_CHAPTERS,
     NATIVE_EXTRACTION_DEMO,
@@ -215,7 +201,7 @@ test("all exported skill landing copy contains zero placeholder brand leaks, lor
     SHOWCASE_HEADER,
     SHOWCASE_DECKS,
     INSTALL_HEADER,
-    INSTALL_STEPS,
+    INSTALL_METHODS,
     OPTIONAL_ENV_VARS,
     FAQ_HEADER,
     FAQ_ITEMS,
@@ -223,23 +209,18 @@ test("all exported skill landing copy contains zero placeholder brand leaks, lor
     FOOTER_CONTENT,
   });
 
-  // Zero placeholder SaaS brand or fake email leaks
   assert.equal(/slideflow|slideflow-ai\.example/i.test(serialized), false);
-  // Zero lorem ipsum
   assert.equal(/lorem\s+ipsum|dolor\s+sit\s+amet/i.test(serialized), false);
-  // Zero pricing tiers or dollar-per-month claims
   assert.equal(
     /\$\d+\s*\/\s*mo|free\s+trial|enterprise\s+plan|pricing\s+tier/i.test(serialized),
     false
   );
-  // Zero fabricated social proof vanity claims or reference brand leakage
   assert.equal(
     /trusted\s+by\s+\d+|10,000\+|1\s+million\s+slides|4\.9\s*\/\s*5|myclaw/i.test(
       serialized
     ),
     false
   );
-  // Truthful export formats in FAQ (.pptx offline + Google Slides; no unsupported Keynote/Figma)
   const formatFaq = FAQ_ITEMS.find((item) => item.id === "supported-formats");
   assert.ok(formatFaq);
   assert.match(formatFaq.answer, /\.pptx/i);

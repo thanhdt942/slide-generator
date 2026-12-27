@@ -4,7 +4,6 @@ import { useCallback, useRef, useState } from "react";
 import type { PresentationType, VisualStyleId } from "@/lib/generation/types";
 import { Navbar } from "@/components/sections/Navbar";
 import { HeroSection } from "@/components/sections/HeroSection";
-import { HowItWorksSection } from "@/components/sections/HowItWorksSection";
 import { CapabilitiesSection } from "@/components/sections/CapabilitiesSection";
 import { ShowcaseSection } from "@/components/sections/ShowcaseSection";
 import {
@@ -32,24 +31,6 @@ export function LandingPageClient() {
       block: "start",
     });
   }, []);
-
-  const handleHeroSubmit = useCallback(
-    (payload: {
-      readonly prompt: string;
-      readonly presentationType?: PresentationType;
-      readonly visualStyle?: VisualStyleId;
-    }) => {
-      setDemoTrigger({
-        id: ++triggerSeqRef.current,
-        prompt: payload.prompt,
-        presentationType: payload.presentationType,
-        visualStyle: payload.visualStyle,
-        autoRun: true,
-      });
-      scrollToSection("demo");
-    },
-    [scrollToSection]
-  );
 
   const handleTryShowcaseStyle = useCallback(
     (payload: {
@@ -81,8 +62,10 @@ export function LandingPageClient() {
       <Navbar onInstallClick={() => scrollToSection("install")} />
 
       <main id="main-content">
-        <HeroSection onSubmitPrompt={handleHeroSubmit} />
-        <HowItWorksSection />
+        <HeroSection
+          onInstallClick={() => scrollToSection("install")}
+          onBrowseTemplatesClick={() => scrollToSection("showcase")}
+        />
         <CapabilitiesSection />
         <ShowcaseSection onTryStyleInDemo={handleTryShowcaseStyle} />
         <InteractiveDemoSection incomingTrigger={demoTrigger} />

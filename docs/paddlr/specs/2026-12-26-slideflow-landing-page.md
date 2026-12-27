@@ -1,7 +1,7 @@
 # Slide Generator Agent Skill Landing Page Specification
 
-**Status:** Draft (Rev 2 — Refocused directly on the open `slide-generator` Agent Skill)
-**Last updated:** 2026-12-26
+**Status:** Draft (Rev 3 — Simplified Hero 5-template overview, removed complex pipeline section, added Claude/Codex/Auto-Agent install guides)
+**Last updated:** 2026-12-27
 **Related:** [ADR-0001](../decisions/0001-separate-templates-from-palettes.md), [ADR-0002](../decisions/0002-layered-local-template-registry.md), [ADR-0003](../decisions/0003-isolated-nextjs-landing-page-workspace.md), [SKILL.md](../../../SKILL.md), [README.md](../../../README.md)
 
 ## 1. Overview
@@ -24,15 +24,14 @@ The `slide-generator` repository currently exposes its 6-stage pipeline (`plan.j
 ### In Scope
 - Isolated Next.js (App Router), React, TypeScript, Tailwind CSS, and Framer Motion web application under `web/`.
 - Complete landing page dedicated to the `slide-generator` Agent Skill:
-  1. Sticky minimal navigation bar (`Slide Generator` with official `assets/logo.svg`, `Pipeline`, `Capabilities`, `Templates`, `Install`, `FAQ`, GitHub link, and primary CTA `Install skill`) with accessible mobile menu.
-  2. Hero section (*"Design in HTML/CSS. Ship editable slides."*, concise Agent Skill value proposition, interactive agent prompt composer, 4 quick skill prompts, 1-line copyable install snippet, and a live 3-pane Agent Studio preview displaying real rendered PNG slides from `web/public/slides/` paired with live CLI stage telemetry).
-  3. Interactive 4-step `How it works` section mapping the real 6-stage `SKILL.md` pipeline (`01 Plan & fetch assets`, `02 Author 16:9 HTML/CSS`, `03 Playwright 2× Visual QA`, `04 Extract IR & export natively`).
-  4. Four alternating `Capabilities` chapters (`HTML/CSS first, editable native output`, `Decoupled templates & palettes`, `Visual QA & native charts/tables` using real rendered PNGs, `Brand consistency & local custom templates` with live interactive theme studio + `extract-pptx` workflow).
-  5. Filterable `Template & Deck Showcase` gallery displaying the real 2× Retina rendered slide PNGs across all shipped styles (`Neo-Tactile`, `Field Notes`, `Mission Brief`, `Pastel Pop`, and `Clean Minimal` presets) with multi-slide lightbox inspection and copyable CLI inspect command.
-  6. Front-end `Interactive Demo` simulating the skill's planning and visual composition stages with explicit simulation disclosure, cancellation/reset support, navigable 16:9 preview, and real `DeckPlanSchema`-valid `plan.json` + CLI run command inspector.
-  7. `Quick Start & Installation` section (`#install`) with copyable setup commands (`git clone`, `npm run install:skill`, `templates.ts` local custom templates) and optional `.env` configuration table.
-  8. Asymmetric 2-column `FAQ` accordion covering 5 truthful questions about `slide-generator`.
-  9. High-impact `Final CTA` and minimal `Footer` linking directly to the repository, `SKILL.md`, `templates/README.md`, and guides (zero fictional emails or placeholder brand names).
+  1. Sticky minimal navigation bar (`Slide Generator` with official `assets/logo.svg`, `Capabilities`, `Templates`, `Demo`, `Install`, `FAQ`, GitHub link, and primary CTA `Install skill`) with accessible mobile/tablet drawer below `lg`.
+  2. Clean Hero section (*"Design in HTML/CSS. Ship editable slides."*, concise subheadline, primary `Install the skill` and secondary `Browse templates` CTAs, and a simple, uncluttered **5-template visual overview** showcasing real rendered PNG previews for `Mission Brief`, `Neo-Tactile`, `Field Notes`, `Pastel Pop`, and `Clean Minimal`).
+  3. Four alternating `Capabilities` chapters (`HTML/CSS first, editable native output`, `Decoupled templates & palettes`, `Visual QA & native charts/tables` using real rendered PNGs, `Brand consistency & local custom templates` with live interactive theme studio).
+  4. Filterable `Template & Deck Showcase` gallery displaying all 39 real rendered slide PNGs across all shipped templates (`Neo-Tactile`, `Field Notes`, `Mission Brief`, `Pastel Pop`, and `Clean Minimal` presets) with multi-slide lightbox inspection and copyable CLI inspect command.
+  5. Front-end `Interactive Demo` simulating outline and slide preview generation with explicit simulation disclosure, cancellation/reset support, keyboard-navigable 16:9 preview, and real `DeckPlanSchema`-valid `plan.json` inspector.
+  6. Tabbed `Quick Start & Installation` section (`#install`) supporting three installation paths: **Ask a Coding Agent** (paste GitHub URL + prompt so any agent installs automatically), **Claude Code**, and **Codex**, plus an optional `.env` variables table.
+  7. Asymmetric 2-column `FAQ` accordion covering 5 truthful questions about `slide-generator`.
+  8. High-impact `Final CTA` and minimal `Footer` linking directly to the repository and skill documentation files.
 - Strict separation of marketing copy/content (`web/src/content/`) from generation logic (`web/src/lib/generation/`) and React UI components (`web/src/components/`).
 - Automated unit tests for generation domain contracts, state machine, mock provider, and content honesty invariants, plus Playwright live browser verification across desktop, tablet, mobile, and `prefers-reduced-motion`.
 
@@ -51,14 +50,13 @@ The `slide-generator` repository currently exposes its 6-stage pipeline (`plan.j
 ## 6. Requirements
 
 ### Functional Requirements
-- **FR-001 (Sticky Navigation):** Must render a sticky top navigation bar with the official `Slide Generator` logo (`/logo.svg`), `Agent Skill` badge, links to `Pipeline`, `Capabilities`, `Templates`, `Demo`, `Install`, `FAQ`, GitHub link, and a primary `Install skill` CTA that scrolls to `#install`; must provide an accessible mobile/tablet drawer below `lg`.
-- **FR-002 (Hero Composer, Presets & Quick Install):** Must render the headline `Design in HTML/CSS. Ship editable slides.`, concise Agent Skill subheadline, an interactive prompt composer with cycling skill prompts and `Preview workflow` CTA, 4 real template quick presets (`Mission Brief · Launch`, `Neo-Tactile · Seminar`, `Field Notes · Research`, `Pastel Pop · Strategy`), and a 1-line copyable install snippet including `npx playwright install chromium`.
-- **FR-003 (Interactive Hero Skill Studio):** Must render a 3-pane workspace preview beneath the hero composer containing an agent execution summary with 6-stage verification status, a main 16:9 canvas displaying real rendered PNG outputs from `web/public/slides/` with clickable thumbnail tabs, and template switcher + CLI emitter readout.
-- **FR-004 (4-Step Interactive Pipeline):** Must present the 6-stage `SKILL.md` pipeline across 4 interactive steps (`01 Plan outline & verify assets`, `02 Author fixed 16:9 HTML/CSS`, `03 Run Playwright 2× Visual QA`, `04 Extract LayoutIR & compile natively`) with clickable/roving-focus tabs switching between 4 synchronized CLI/artifact previews.
+- **FR-001 (Sticky Navigation):** Must render a sticky top navigation bar with the official `Slide Generator` logo (`/logo.svg`), `Agent Skill` badge, links to `Capabilities`, `Templates`, `Demo`, `Install`, `FAQ`, GitHub link, and a primary `Install skill` CTA scrolling to `#install`; must provide an accessible drawer below `lg`.
+- **FR-002 (Clean Hero & CTAs):** Must render the headline `Design in HTML/CSS. Ship editable slides.`, concise Agent Skill subheadline, and clear primary (`Install the skill`) + secondary (`Explore templates`) CTAs without a prompt input box or scrollable CLI bar cluttering the hero.
+- **FR-003 (Simple 5-Template Overview):** Must render a clean, scannable overview of all 5 built-in templates (`Mission Brief`, `Neo-Tactile`, `Field Notes`, `Pastel Pop`, `Clean Minimal`) directly below the Hero CTAs using real rendered slide PNGs, allowing visitors to inspect each template's visual style with a single click and jump to the full gallery.
 - **FR-005 (4 Alternating Capabilities):** Must render 4 alternating text-and-visual chapters covering (1) HTML/CSS first, editable native output with real rendered slide & LayoutIR summary, (2) decoupled templates vs. palettes with live 4-layout switcher using real `clean-minimal` layout IDs, (3) Playwright Visual QA & real rendered data charts/tables, and (4) role-based branding & private local custom templates with live palette/typography switching.
 - **FR-006 (Real Rendered Template & Deck Showcase):** Must display all 39 real rendered slide PNGs grouped across 9 decks and filterable by all 5 built-in templates (`All`, `Neo-Tactile`, `Field Notes`, `Mission Brief`, `Pastel Pop`, `Clean Minimal`), with an accessible multi-slide lightbox inspector and copyable CLI inspect command.
 - **FR-007 (Interactive Workflow Simulator):** Must allow users to enter a topic, pick a presentation type, pick a shipped structural template, choose an approximate slide count, and click `Generate`, stepping through the 4 stages with explicit front-end simulation disclosure, cancellation/reset support, keyboard-navigable 16:9 slide preview, and a copyable Stage 1 `DeckPlanSchema`-valid `plan.json` tab.
-- **FR-008 (Quick Start, Installation & Truthful FAQ):** Must provide a copyable 3-step `#install` section (`git clone`, `npm run install:skill`, smoke-test + `extract-pptx` custom templates), an optional `.env` variables table, and an accessible 5-question FAQ aligned with `README.md` and `SKILL.md`.
+- **FR-008 (Multi-Agent Install Guide & Truthful FAQ):** Must provide an accessible tabbed `#install` section with copyable guides for (1) **Ask a Coding Agent** (paste GitHub URL + prompt so any coding agent installs automatically), (2) **Claude Code**, and (3) **Codex**, plus an optional `.env` variables table and a 5-question FAQ aligned with `README.md` and `SKILL.md`.
 - **FR-009 (Closing CTA & Minimal Footer):** Must render a high-contrast closing CTA (`Install the skill` + `View repository on GitHub`) and a minimal footer linking directly to the repository and skill documentation files.
 
 ### Business Rules & Content Constraints
@@ -88,8 +86,8 @@ The `slide-generator` repository currently exposes its 6-stage pipeline (`plan.j
 ## 8. Acceptance Criteria
 
 1. Given a visitor loads `/` on desktop (`1440×900`), tablet (`768×1024`), or mobile (`390×844`), when the page finishes rendering, then all sections render with zero console/page/network errors, zero horizontal overflow, header right edge within viewport width, and all real PNG images loaded (`naturalWidth > 0`). (FR-001..FR-009, NFR-002)
-2. Given a visitor selects a Hero template preset and submits the prompt, when `#demo` runs, then it steps through all 4 stages, displays explicit simulation disclosure, renders a keyboard-navigable 16:9 preview, and emits a Stage 1 `DeckPlanSchema`-valid `plan.json` passing `validatePlanAgainstTemplate()` with zero errors and zero warnings. (FR-002, FR-007, BR-002)
-3. Given a visitor navigates `How it works` Steps `01`–`04` with keyboard `ArrowDown`/`ArrowUp`/`Home`/`End`, when each step activates, then focus tracks the active tab and the stage panel displays matching verified CLI/artifact output (`plan.json`, `template.css`, `qa_report.json` + PNG, `LayoutIR` + `.pptx`/Google Slides). (FR-004)
+2. Given a visitor views the Hero section, then no prompt composer box or horizontal-scrolling CLI bar appears; clicking each of the 5 template overview cards (`Mission Brief`, `Neo-Tactile`, `Field Notes`, `Pastel Pop`, `Clean Minimal`) updates the main real PNG spotlight smoothly. (FR-002, FR-003)
+3. Given a visitor navigates to `#install`, when switching between the `Ask a Coding Agent`, `Claude Code`, and `Codex` tabs (via click or keyboard ArrowLeft/ArrowRight), then each tab renders copyable, accurate installation instructions including the repository URL and Playwright Chromium setup. (FR-008)
 4. Given a visitor switches layout variants in `Capabilities` (`clean-minimal` layout IDs), real rendered data slides, or brand themes/fonts, when activated, then each visual preview updates cleanly. (FR-005)
 5. Given a visitor filters the real PNG `Showcase` across all 5 template categories and opens the lightbox modal, when navigating slides and pressing `Escape`, then focus is trapped inside the dialog while open and restored cleanly on close. (FR-006)
 6. Given automated content tests run, then every PNG in `web/public/slides/` is referenced (zero orphans), every advertised `layout_type` and `palettePreset` exists in `templates/*/template.json`, and zero placeholder brand names, lorem ipsum, fake testimonials, pricing tiers, or unsupported formats exist. (BR-001, FR-008)

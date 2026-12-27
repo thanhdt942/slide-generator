@@ -1,9 +1,19 @@
-export interface InstallStep {
-  readonly number: "01" | "02" | "03";
-  readonly title: string;
-  readonly description: string;
-  readonly command: string;
-  readonly hint: string;
+export type InstallMethodId = "agent-prompt" | "claude-code" | "codex";
+
+export interface InstallMethodTab {
+  readonly id: InstallMethodId;
+  readonly label: string;
+  readonly badge?: string;
+  readonly headline: string;
+  readonly summary: string;
+  readonly primaryBlockTitle: string;
+  readonly primaryBlockLang: "prompt" | "bash";
+  readonly primaryCode: string;
+  readonly primaryCopyAriaLabel: string;
+  readonly steps?: readonly string[];
+  readonly followUpTitle: string;
+  readonly followUpPrompt: string;
+  readonly followUpCopyAriaLabel: string;
 }
 
 export interface EnvVarRow {
@@ -13,66 +23,101 @@ export interface EnvVarRow {
 }
 
 export const INSTALL_HEADER = {
-  eyebrow: "QUICK START & INSTALLATION",
-  headline: "Install slide-generator in your workspace in three commands.",
+  eyebrow: "INSTALLATION",
+  headline: "Install slide-generator in the way you work.",
   subheadline:
-    "Requires Node.js >= 20 and Chromium (installed via Playwright). PowerPoint (.pptx) compilation runs 100% offline with zero API keys.",
+    "Paste the repository link into any coding agent for automatic setup, or install directly for Claude Code or Codex. Requires Node.js >= 20; PowerPoint (.pptx) export works 100% offline.",
 } as const;
 
-export const INSTALL_STEPS: readonly InstallStep[] = [
+export const INSTALL_METHODS: readonly InstallMethodTab[] = [
   {
-    number: "01",
-    title: "Clone & install Chromium",
-    description:
-      "Fetch the repository, install Node dependencies, and download Playwright's headless Chromium used for Stage 4 Visual QA and Stage 5 DOM extraction.",
-    command: `git clone https://github.com/thanhdt942/slide-generator.git
+    id: "agent-prompt",
+    label: "Ask a Coding Agent",
+    badge: "Easiest",
+    headline: "Paste the link and let your coding agent install it for you.",
+    summary:
+      "Works with Claude Code, Codex, Cursor, Antigravity, or any agent with terminal access. Copy the prompt below and send it straight to your agent.",
+    primaryBlockTitle: "Auto-install prompt (includes repository link)",
+    primaryBlockLang: "prompt",
+    primaryCode: `Install the slide-generator Agent Skill from https://github.com/thanhdt942/slide-generator into my workspace.
+1. Clone the repository and run \`npm install\` plus \`npx playwright install chromium\`.
+2. Run \`npx tsx scripts/install-skill.ts --target <my-agent-skills-dir>/slide-generator\` (or \`npm run install:skill\` for .agents/skills/slide-generator).
+3. Confirm SKILL.md and templates are installed cleanly, then let me know when it is ready to create slides.`,
+    primaryCopyAriaLabel: "Copy automatic agent installation prompt",
+    steps: [
+      "Copy the prompt containing the GitHub repository link",
+      "Paste it into Claude Code, Codex, Cursor, or Antigravity",
+      "Your agent clones the repo, sets up Playwright Chromium, and installs the skill",
+    ],
+    followUpTitle: "Once installed, create your first deck with a prompt like:",
+    followUpPrompt:
+      "Use the slide-generator skill with mission-brief to turn docs/product-brief.md into a 10-slide editable .pptx presentation.",
+    followUpCopyAriaLabel: "Copy example first deck prompt",
+  },
+  {
+    id: "claude-code",
+    label: "Claude Code",
+    headline: "Install directly into Claude Code's skills directory.",
+    summary:
+      "Clone once, install Playwright Chromium for visual layout checks, then install into your project's .claude/skills/ folder or globally into ~/.claude/skills/.",
+    primaryBlockTitle: "Terminal commands for Claude Code",
+    primaryBlockLang: "bash",
+    primaryCode: `git clone https://github.com/thanhdt942/slide-generator.git
 cd slide-generator
 npm install
-npx playwright install chromium`,
-    hint: "Node.js >= 20",
+npx playwright install chromium
+
+# Option A — Install globally for all Claude Code sessions
+npx tsx scripts/install-skill.ts --target ~/.claude/skills/slide-generator
+
+# Option B — Install inside a specific project workspace
+npx tsx scripts/install-skill.ts --target /path/to/your-project/.claude/skills/slide-generator`,
+    primaryCopyAriaLabel: "Copy Claude Code installation commands",
+    followUpTitle: "Then ask Claude Code in any session:",
+    followUpPrompt:
+      "Use slide-generator with neo-tactile to create a 12-slide technical architecture walkthrough from this repository and export .pptx.",
+    followUpCopyAriaLabel: "Copy Claude Code usage prompt",
   },
   {
-    number: "02",
-    title: "Install as a Workspace Agent Skill",
-    description:
-      "Copies the lean runtime bundle (SKILL.md, references/, schemas/, templates/, scripts/) into .agents/skills/slide-generator and installs bundled Google Fonts.",
-    command: `npm run install:skill
+    id: "codex",
+    label: "Codex",
+    headline: "Install into Codex's standard .agents/skills directory.",
+    summary:
+      "Codex discovers Agent Skills automatically under .agents/skills/ (workspace) or ~/.agents/skills/ (user-wide). npm run install:skill targets .agents/skills/slide-generator by default.",
+    primaryBlockTitle: "Terminal commands for Codex",
+    primaryBlockLang: "bash",
+    primaryCode: `git clone https://github.com/thanhdt942/slide-generator.git
+cd slide-generator
+npm install
+npx playwright install chromium
 
-# Or install into another project workspace:
-npx tsx scripts/install-skill.ts --target /path/to/repo/.agents/skills/slide-generator`,
-    hint: "Progressive disclosure bundle",
-  },
-  {
-    number: "03",
-    title: "Prompt your agent or run CLI directly",
-    description:
-      "Ask your coding agent to build a deck, test the bundled fixture end-to-end, or scaffold a private custom brand template under ~/.slide-generator/templates/.",
-    command: `# Smoke-test Stages 4 -> 6A on the bundled sample fixture
-npx tsx scripts/qa-screenshot.ts --html fixtures/sample_deck.html --out workspace/smoke/qa
-npx tsx scripts/extract-dom.ts --html fixtures/sample_deck.html --out workspace/smoke/layout_ir.json --raster-dir workspace/smoke/raster
-npx tsx scripts/compile-pptx.ts --ir workspace/smoke/layout_ir.json --out workspace/smoke/sample.pptx
+# Option A — Install into current workspace (.agents/skills/slide-generator)
+npm run install:skill
 
-# Bootstrap a private local brand template from an existing .pptx
-npx tsx scripts/templates.ts extract-pptx --pptx ./reference.pptx --out-assets ./tmp/media
-npx tsx scripts/templates.ts init --id my-brand --from clean-minimal --scope user`,
-    hint: "Offline .pptx · Upgrade-safe custom templates",
+# Option B — Install user-wide for all Codex workspaces
+npx tsx scripts/install-skill.ts --target ~/.agents/skills/slide-generator`,
+    primaryCopyAriaLabel: "Copy Codex installation commands",
+    followUpTitle: "Then ask Codex in your workspace:",
+    followUpPrompt:
+      "Use slide-generator with field-notes to turn our research notes into an editable 10-slide PowerPoint deck.",
+    followUpCopyAriaLabel: "Copy Codex usage prompt",
   },
 ] as const;
 
 export const OPTIONAL_ENV_VARS: readonly EnvVarRow[] = [
   {
     name: "UNSPLASH_ACCESS_KEY",
-    requiredFor: "Stage 2 (fetch-assets.ts)",
-    note: "Optional. Degrades cleanly (status: \"failed\") so Stage 3 switches to non-image layouts when unset.",
+    requiredFor: "Image fetching (fetch-assets.ts)",
+    note: "Optional. Degrades cleanly to non-image layouts when unset.",
   },
   {
     name: "GOOGLE_CREDENTIALS_PATH",
-    requiredFor: "Stage 6B (compile-gslides.ts)",
-    note: "Optional. Path to Google Service Account or OAuth2 JSON for direct Google Slides export.",
+    requiredFor: "Google Slides export (compile-gslides.ts)",
+    note: "Optional. Service Account or OAuth2 JSON path for direct Google Slides creation.",
   },
   {
     name: "SLIDE_GENERATOR_TEMPLATES_DIR",
-    requiredFor: "Stages 1 & 3 (templates.ts)",
-    note: "Optional. Extra directory path(s) for shared or cloud-synced custom templates.",
+    requiredFor: "Private custom templates (templates.ts)",
+    note: "Optional. Extra folder path(s) for custom brand templates outside the skill directory.",
   },
 ] as const;

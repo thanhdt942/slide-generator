@@ -1,94 +1,37 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import {
-  ArrowRight,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Layers,
-  Terminal,
-} from "lucide-react";
-import { HERO_CONTENT, HERO_SKILL_PRESETS, SITE_BRAND } from "@/content/site";
-import type { PresentationType, VisualStyleId } from "@/lib/generation/types";
-import { CopyButton } from "@/components/ui/CopyButton";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { HERO_CONTENT, HERO_TEMPLATE_OVERVIEW } from "@/content/site";
 
 interface HeroSectionProps {
-  readonly onSubmitPrompt: (payload: {
-    readonly prompt: string;
-    readonly presentationType?: PresentationType;
-    readonly visualStyle?: VisualStyleId;
-  }) => void;
+  readonly onInstallClick: () => void;
+  readonly onBrowseTemplatesClick: () => void;
 }
 
-const PIPELINE_STAGES = [
-  "Stage 1 · plan.json validated",
-  "Stage 3 · 1280×720 deck.html",
-  "Stage 4 · Playwright 2× QA (0 overflow)",
-  "Stage 6 · Native .pptx & Slides",
-] as const;
+export function HeroSection({
+  onInstallClick,
+  onBrowseTemplatesClick,
+}: HeroSectionProps) {
+  const [activeTemplateIdx, setActiveTemplateIdx] = useState(0);
+  const [activeSlideIdx, setActiveSlideIdx] = useState(0);
+  const templateTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-export function HeroSection({ onSubmitPrompt }: HeroSectionProps) {
-  const prefersReducedMotion = useReducedMotion();
-  const [prompt, setPrompt] = useState("");
-  const [isFocused, setIsFocused] = useState(false);
-  const [placeholderIndex, setPlaceholderIndex] = useState(0);
+  const activeTemplate =
+    HERO_TEMPLATE_OVERVIEW[activeTemplateIdx] ?? HERO_TEMPLATE_OVERVIEW[0];
+  const activeSlide =
+    activeTemplate.previewSlides[activeSlideIdx] ??
+    activeTemplate.previewSlides[0];
 
-  const [activePresetId, setActivePresetId] = useState<string>(
-    HERO_SKILL_PRESETS[0].id
-  );
-  const activePreset =
-    HERO_SKILL_PRESETS.find((item) => item.id === activePresetId) ??
-    HERO_SKILL_PRESETS[0];
-
-  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
-  const thumbRefs = useRef<(HTMLButtonElement | null)[]>([]);
-
-  useEffect(() => {
-    if (prefersReducedMotion || isFocused || prompt.trim().length > 0) {
-      return;
-    }
-    const id = window.setInterval(() => {
-      setPlaceholderIndex(
-        (prev) => (prev + 1) % HERO_CONTENT.cyclingPlaceholders.length
-      );
-    }, 3600);
-    return () => window.clearInterval(id);
-  }, [prefersReducedMotion, isFocused, prompt]);
-
-  const currentSlide =
-    activePreset.slides[activeSlideIndex] ?? activePreset.slides[0];
-
-  const handlePresetSelect = (presetId: string, fillPrompt = true) => {
-    const preset = HERO_SKILL_PRESETS.find((item) => item.id === presetId);
-    if (!preset) return;
-    setActivePresetId(preset.id);
-    if (fillPrompt) {
-      setPrompt(preset.prompt);
-    }
-    setActiveSlideIndex(0);
+  const selectTemplate = (idx: number) => {
+    setActiveTemplateIdx(idx);
+    setActiveSlideIdx(0);
   };
 
-  const submitCurrentPrompt = () => {
-    const trimmed = prompt.trim();
-    const resolvedPrompt = trimmed.length > 0 ? trimmed : activePreset.prompt;
-    onSubmitPrompt({
-      prompt: resolvedPrompt,
-      presentationType:
-        trimmed.length > 0 ? undefined : activePreset.presentationType,
-      visualStyle: activePreset.templateId,
-    });
-  };
-
-  const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    submitCurrentPrompt();
-  };
-
-  const handleThumbKeyDown = (event: React.KeyboardEvent, idx: number) => {
-    const count = activePreset.slides.length;
+  const handleTemplateKeyDown = (event: React.KeyboardEvent, idx: number) => {
+    const count = HERO_TEMPLATE_OVERVIEW.length;
     let nextIdx: number | null = null;
     if (event.key === "ArrowRight") {
       nextIdx = (idx + 1) % count;
@@ -101,397 +44,273 @@ export function HeroSection({ onSubmitPrompt }: HeroSectionProps) {
     }
     if (nextIdx !== null) {
       event.preventDefault();
-      setActiveSlideIndex(nextIdx);
-      thumbRefs.current[nextIdx]?.focus();
+      selectTemplate(nextIdx);
+      templateTabRefs.current[nextIdx]?.focus();
     }
   };
 
   return (
     <section
       id="top"
-      className="relative overflow-x-clip pt-12 pb-20 sm:pt-16 sm:pb-28"
+      className="relative overflow-x-clip pt-10 pb-18 sm:pt-14 sm:pb-24"
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[460px] bg-[radial-gradient(ellipse_65%_55%_at_50%_0%,rgba(79,70,229,0.08),transparent_72%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[440px] bg-[radial-gradient(ellipse_65%_55%_at_50%_0%,rgba(79,70,229,0.08),transparent_72%)]"
       />
 
       <div className="mx-auto max-w-[1176px] px-5 sm:px-6 lg:px-8">
-        {/* Centered Editorial Headline + Agent Prompt Composer */}
-        <div className="mx-auto max-w-[820px] text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-accent/20 bg-white px-3.5 py-1.5 font-mono text-[11.5px] font-semibold text-ink-secondary shadow-[0_1px_2px_rgba(20,21,25,0.04)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+        {/* Clean Editorial Headline + Primary CTAs */}
+        <div className="mx-auto max-w-[780px] text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-accent/20 bg-white px-3.5 py-1.5 font-mono text-[11px] font-semibold text-ink-secondary shadow-[0_1px_2px_rgba(20,21,25,0.04)] sm:text-[11.5px]">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
             <span>{HERO_CONTENT.eyebrow}</span>
           </div>
 
-          <h1 className="mt-5 font-display text-[2.45rem] leading-[1.03] font-extrabold tracking-[-0.038em] text-ink sm:text-[3.7rem] lg:text-[4.45rem]">
+          <h1 className="mt-4 font-display text-[2.4rem] leading-[1.03] font-extrabold tracking-[-0.038em] text-ink sm:text-[3.6rem] lg:text-[4.35rem]">
             {HERO_CONTENT.headlineLead}
             <br />
             <span className="text-accent">{HERO_CONTENT.headlineAccent}</span>
           </h1>
 
-          <p className="mx-auto mt-5 max-w-[600px] text-[16px] leading-[1.6] text-ink-secondary sm:text-[18px]">
+          <p className="mx-auto mt-4 max-w-[600px] text-[15.5px] leading-[1.6] text-ink-secondary sm:text-[17.5px]">
             {HERO_CONTENT.subheadline}
           </p>
 
-          {/* Interactive Agent Skill Prompt Composer */}
-          <form
-            onSubmit={handleFormSubmit}
-            className="mx-auto mt-8 max-w-[700px] text-left sm:mt-9"
-          >
-            <div
-              className={`rounded-2xl bg-white p-3 transition-shadow sm:p-3.5 ${
-                isFocused
-                  ? "shadow-composer ring-2 ring-accent/60"
-                  : "shadow-composer"
-              }`}
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={onInstallClick}
+              className="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_6px_20px_-6px_rgba(79,70,229,0.45)] transition-all hover:bg-accent-hover active:scale-[0.99]"
             >
-              <label htmlFor="hero-prompt-input" className="sr-only">
-                Try a prompt for the slide-generator Agent Skill
-              </label>
-              <textarea
-                id="hero-prompt-input"
-                rows={2}
-                value={prompt}
-                onFocus={() => setIsFocused(true)}
-                onBlur={() => setIsFocused(false)}
-                onChange={(e) => setPrompt(e.target.value)}
-                onKeyDown={(e) => {
-                  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                    e.preventDefault();
-                    submitCurrentPrompt();
-                  }
-                }}
-                placeholder={
-                  HERO_CONTENT.cyclingPlaceholders[placeholderIndex] ??
-                  HERO_CONTENT.primaryPlaceholder
-                }
-                className="w-full resize-none bg-transparent px-2.5 pt-1.5 pb-2 text-[15px] leading-[1.55] text-ink placeholder:text-ink-muted/85 focus:outline-none sm:text-[16px]"
-              />
+              <span>{HERO_CONTENT.primaryCtaLabel}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/[0.06] px-2 pt-2.5">
-                <div className="flex items-center gap-2 font-mono text-[11.5px] font-medium text-ink-muted">
-                  <Terminal
-                    className="h-3.5 w-3.5 text-accent"
-                    aria-hidden="true"
-                  />
-                  <span>SKILL.md · 1280×720 · Offline .pptx &amp; Slides</span>
-                </div>
-
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-2 rounded-xl bg-accent px-4.5 py-2.5 text-[14px] font-semibold text-white shadow-[0_1px_2px_rgba(79,70,229,0.28)] transition-all hover:bg-accent-hover active:scale-[0.99]"
-                >
-                  <span>{HERO_CONTENT.ctaLabel}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          </form>
-
-          {/* Quick Real Template Presets */}
-          <div
-            role="group"
-            aria-label="Inspect real slide-generator template outputs"
-            className="mt-4 flex flex-wrap items-center justify-center gap-2"
-          >
-            {HERO_SKILL_PRESETS.map((preset, index) => {
-              const selected = preset.id === activePresetId;
-              return (
-                <motion.button
-                  key={preset.id}
-                  type="button"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    duration: 0.35,
-                    delay: 0.05 * index,
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                  onClick={() => handlePresetSelect(preset.id, true)}
-                  aria-pressed={selected}
-                  className={`rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-all ${
-                    selected
-                      ? "border-accent/40 bg-accent-soft text-accent-hover shadow-[0_1px_2px_rgba(79,70,229,0.12)]"
-                      : "border-ink/[0.09] bg-white text-ink-secondary hover:border-ink/20 hover:text-ink"
-                  }`}
-                >
-                  {preset.label}
-                </motion.button>
-              );
-            })}
-          </div>
-
-          {/* 1-Line Copyable Quick Install Bar */}
-          <div className="mx-auto mt-5 flex max-w-[700px] items-center justify-between gap-3 rounded-xl border border-ink/[0.08] bg-white/90 px-3.5 py-2 text-left shadow-[0_1px_2px_rgba(20,21,25,0.04)]">
-            <div className="flex min-w-0 items-center gap-2 overflow-x-auto">
-              <span className="shrink-0 font-mono text-[12px] font-semibold text-accent">
-                $
-              </span>
-              <code className="whitespace-nowrap font-mono text-[12px] text-ink-secondary">
-                {SITE_BRAND.quickInstallCommand}
-              </code>
-            </div>
-            <CopyButton
-              text={SITE_BRAND.quickInstallCommand}
-              label="Copy"
-              ariaLabel="Copy quick install command"
-            />
+            <button
+              type="button"
+              onClick={onBrowseTemplatesClick}
+              className="inline-flex items-center gap-1.5 rounded-full border border-ink/[0.12] bg-white px-6 py-3.5 text-[15px] font-semibold text-ink transition-colors hover:border-ink/25 hover:bg-surface-subtle"
+            >
+              <span>{HERO_CONTENT.secondaryCtaLabel}</span>
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
         </div>
 
-        {/* Real Agent Skill Output Studio Preview */}
+        {/* Simple, Scannable 5-Template Visual Overview */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-12 sm:mt-14"
+          transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+          className="mx-auto mt-10 max-w-[1080px] sm:mt-12"
         >
-          <div className="overflow-hidden rounded-[24px] bg-white shadow-studio">
-            {/* Studio Window Top Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/[0.08] bg-surface-subtle/70 px-4 py-3 sm:px-5">
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5" aria-hidden="true">
-                  <span className="h-2.5 w-2.5 rounded-full bg-ink/15" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-ink/15" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-ink/15" />
-                </div>
-                <span className="h-4 w-px bg-ink/10" aria-hidden="true" />
-                <div className="flex items-center gap-2">
-                  <span className="text-[13px] font-semibold text-ink">
-                    {activePreset.deckTitle}
+          <div className="overflow-hidden rounded-[24px] border border-ink/[0.08] bg-white p-4 shadow-studio sm:p-6">
+            {/* Top 5-Template Overview Strip (immediately scannable above the fold) */}
+            <div>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+                <span className="font-semibold text-ink">
+                  5 built-in slide templates
+                  <span className="ml-2 hidden font-normal text-ink-muted sm:inline">
+                    — click any style to preview real slides
                   </span>
-                  <span className="hidden rounded-md bg-white px-2 py-0.5 font-mono text-[11px] text-ink-muted ring-1 ring-ink/[0.08] sm:inline-block">
-                    template: {activePreset.templateId}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11.5px] font-medium text-emerald-700 ring-1 ring-emerald-200/80">
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Real Playwright 2× QA Output</span>
                 </span>
-                <span className="hidden rounded-full bg-white px-2.5 py-1 font-mono text-[11px] font-medium text-ink-secondary ring-1 ring-ink/[0.09] md:inline-block">
-                  {activePreset.slideTotal} slides · .pptx
-                </span>
-              </div>
-            </div>
-
-            {/* 3-Pane Skill Execution Studio */}
-            <div className="grid grid-cols-1 divide-y divide-ink/[0.07] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
-              {/* Left Pane: Agent Skill Run Trace */}
-              <div className="flex flex-col justify-between gap-5 bg-surface-subtle/35 p-4 sm:p-5 lg:col-span-3">
-                <div className="space-y-3.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
-                      Agent Execution
-                    </span>
-                    <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-[10.5px] font-semibold text-accent">
-                      SKILL.md
-                    </span>
-                  </div>
-
-                  <div className="rounded-xl border border-ink/[0.07] bg-white p-3 text-[12.5px] leading-[1.5] text-ink-secondary">
-                    <p className="mb-1 font-mono text-[10.5px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
-                      Agent Prompt
-                    </p>
-                    <p className="line-clamp-3 text-ink">{activePreset.prompt}</p>
-                  </div>
-
-                  <div className="rounded-xl border border-accent/15 bg-accent-soft/45 p-3 text-[12.5px] leading-[1.5] text-ink-secondary">
-                    <p className="mb-1 font-mono text-[10.5px] font-semibold uppercase tracking-[0.06em] text-accent">
-                      Pipeline Summary
-                    </p>
-                    <p>{activePreset.agentSummary}</p>
-                  </div>
-                </div>
-
-                {/* Stage Status */}
-                <div className="space-y-2 border-t border-ink/[0.07] pt-4">
-                  <div className="flex items-center justify-between text-[11.5px] font-medium text-ink-muted">
-                    <span>Verification gates</span>
-                    <span className="font-mono text-ink">6 / 6 stages</span>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.07]">
-                    <div className="h-full w-full rounded-full bg-accent" />
-                  </div>
-                  <ul className="space-y-1.5 pt-1">
-                    {PIPELINE_STAGES.map((step) => (
-                      <li
-                        key={step}
-                        className="flex items-center gap-2 text-[11.5px] text-ink-secondary"
-                      >
-                        <CheckCircle2
-                          className="h-3.5 w-3.5 shrink-0 text-emerald-600"
-                          aria-hidden="true"
-                        />
-                        <span>{step}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <button
+                  type="button"
+                  onClick={onBrowseTemplatesClick}
+                  className="inline-flex items-center gap-1 font-medium text-accent transition-colors hover:text-accent-hover"
+                >
+                  <span>Full gallery</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               </div>
 
-              {/* Center Pane: Real 2x Retina Rendered PNG Slide + Filmstrip */}
-              <div className="flex flex-col justify-between gap-4 bg-[#F5F4F1] p-4 sm:p-6 lg:col-span-6">
-                <div className="flex items-center justify-between gap-2 text-[12px] text-ink-muted">
-                  <span className="min-w-0 truncate font-mono">
-                    {currentSlide.caption} · {currentSlide.layoutTag}
-                  </span>
-                  <div className="flex shrink-0 items-center gap-1.5">
+              <div
+                role="tablist"
+                aria-label="Overview of the 5 built-in slide-generator templates"
+                className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5"
+              >
+                {HERO_TEMPLATE_OVERVIEW.map((tpl, idx) => {
+                  const isActive = idx === activeTemplateIdx;
+                  return (
                     <button
+                      key={tpl.id}
+                      id={`hero-template-tab-${tpl.id}`}
+                      ref={(el) => {
+                        templateTabRefs.current[idx] = el;
+                      }}
                       type="button"
-                      onClick={() =>
-                        setActiveSlideIndex((prev) =>
-                          prev === 0 ? activePreset.slides.length - 1 : prev - 1
-                        )
-                      }
-                      aria-label="Previous real slide preview"
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-ink/[0.09] bg-white text-ink-secondary transition-colors hover:border-ink/20 hover:text-ink"
+                      role="tab"
+                      tabIndex={isActive ? 0 : -1}
+                      aria-selected={isActive}
+                      aria-controls="hero-template-panel"
+                      onClick={() => selectTemplate(idx)}
+                      onKeyDown={(e) => handleTemplateKeyDown(e, idx)}
+                      className={`group overflow-hidden rounded-xl border text-left transition-all ${
+                        isActive
+                          ? "border-accent bg-accent-soft/45 ring-2 ring-accent/25"
+                          : "border-ink/[0.08] bg-canvas/70 hover:border-ink/20 hover:bg-white"
+                      }`}
                     >
-                      <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setActiveSlideIndex(
-                          (prev) => (prev + 1) % activePreset.slides.length
-                        )
-                      }
-                      aria-label="Next real slide preview"
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-ink/[0.09] bg-white text-ink-secondary transition-colors hover:border-ink/20 hover:text-ink"
-                    >
-                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Real 16:9 PNG Canvas */}
-                <div
-                  id="hero-slide-panel"
-                  role="tabpanel"
-                  aria-labelledby={`hero-slide-tab-${activeSlideIndex}`}
-                  className="overflow-hidden rounded-xl bg-white shadow-[0_12px_32px_-12px_rgba(20,21,25,0.2),0_0_0_1px_rgba(20,21,25,0.08)]"
-                >
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.div
-                      key={`${activePreset.id}-${currentSlide.src}`}
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.2 }}
-                      className="relative aspect-[16/9] w-full"
-                    >
-                      <Image
-                        src={currentSlide.src}
-                        alt={currentSlide.alt}
-                        fill
-                        priority={activePreset.id === HERO_SKILL_PRESETS[0].id && activeSlideIndex === 0}
-                        sizes="(max-width: 1024px) 100vw, 560px"
-                        className="object-cover"
-                      />
-                    </motion.div>
-                  </AnimatePresence>
-                </div>
-
-                {/* Clickable Real PNG Thumbnail Strip */}
-                <div
-                  role="tablist"
-                  aria-label="Real rendered slides in this template showcase"
-                  className="grid grid-cols-4 gap-2 sm:gap-2.5"
-                >
-                  {activePreset.slides.map((slide, idx) => {
-                    const isActive = idx === activeSlideIndex;
-                    return (
-                      <button
-                        key={slide.src}
-                        id={`hero-slide-tab-${idx}`}
-                        ref={(el) => {
-                          thumbRefs.current[idx] = el;
-                        }}
-                        type="button"
-                        role="tab"
-                        tabIndex={isActive ? 0 : -1}
-                        aria-selected={isActive}
-                        aria-controls="hero-slide-panel"
-                        aria-label={`View slide ${idx + 1}: ${slide.caption}`}
-                        onClick={() => setActiveSlideIndex(idx)}
-                        onKeyDown={(e) => handleThumbKeyDown(e, idx)}
-                        className={`relative aspect-[16/9] overflow-hidden rounded-lg transition-all ${
-                          isActive
-                            ? "ring-2 ring-accent ring-offset-2 ring-offset-[#F5F4F1]"
-                            : "opacity-80 ring-1 ring-ink/10 hover:opacity-100"
-                        }`}
-                      >
+                      <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-ink/[0.07] bg-white">
                         <Image
-                          src={slide.src}
+                          src={tpl.coverSrc}
                           alt=""
                           fill
                           aria-hidden="true"
-                          sizes="(max-width: 1024px) 25vw, 140px"
-                          className="object-cover"
+                          priority
+                          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 200px"
+                          className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                         />
-                      </button>
-                    );
-                  })}
-                </div>
+                      </div>
+                      <div className="px-2.5 py-2">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: tpl.accentColor }}
+                            />
+                            <span className="truncate text-[11.5px] font-semibold text-ink lg:text-[12.5px]">
+                              {tpl.name}
+                            </span>
+                          </span>
+                          <span className="hidden shrink-0 font-mono text-[10px] text-ink-muted lg:inline">
+                            {tpl.layoutCount}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-[11px] text-ink-muted">
+                          {tpl.bestFor}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Balanced Spotlight Preview for Selected Template */}
+            <div
+              id="hero-template-panel"
+              role="tabpanel"
+              aria-labelledby={`hero-template-tab-${activeTemplate.id}`}
+              className="mt-5 grid grid-cols-1 gap-5 border-t border-ink/[0.07] pt-5 lg:grid-cols-[1.65fr_1fr] lg:items-center"
+            >
+              {/* Main 16:9 Real Slide Preview */}
+              <div className="overflow-hidden rounded-2xl bg-[#F5F4F1] shadow-[0_14px_34px_-14px_rgba(20,21,25,0.22),0_0_0_1px_rgba(20,21,25,0.08)]">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={activeSlide.src}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.16 }}
+                    className="relative aspect-[16/9] w-full"
+                  >
+                    <Image
+                      src={activeSlide.src}
+                      alt={activeSlide.alt}
+                      fill
+                      priority={activeTemplateIdx === 0 && activeSlideIdx === 0}
+                      sizes="(max-width: 1024px) 100vw, 640px"
+                      className="object-cover"
+                    />
+                  </motion.div>
+                </AnimatePresence>
               </div>
 
-              {/* Right Pane: Template Switcher & CLI Inspector */}
-              <div className="flex flex-col justify-between gap-5 bg-white p-4 sm:p-5 lg:col-span-3">
-                <div className="space-y-4">
-                  <div>
-                    <div className="mb-2.5 flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
-                      <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                      <span>Shipped Templates</span>
-                    </div>
-                    <div
-                      role="group"
-                      aria-label="Switch template showcase"
-                      className="grid grid-cols-2 gap-1.5 lg:grid-cols-1"
-                    >
-                      {HERO_SKILL_PRESETS.map((preset) => {
-                        const active = preset.id === activePresetId;
-                        return (
-                          <button
-                            key={preset.id}
-                            type="button"
-                            aria-pressed={active}
-                            onClick={() => handlePresetSelect(preset.id, false)}
-                            className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left text-[12.5px] font-medium transition-colors ${
-                              active
-                                ? "border-accent/40 bg-accent-soft text-accent-hover"
-                                : "border-ink/[0.08] bg-white text-ink-secondary hover:border-ink/20 hover:text-ink"
-                            }`}
-                          >
-                            <span className="truncate font-mono text-[12px]">
-                              {preset.templateId}
-                            </span>
-                            {active ? (
-                              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                            ) : null}
-                          </button>
-                        );
-                      })}
-                    </div>
+              {/* Concise Template Summary + Slide Picker */}
+              <div className="flex flex-col justify-between gap-4">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: activeTemplate.accentColor }}
+                    />
+                    <p className="font-display text-[20px] font-bold tracking-[-0.02em] text-ink">
+                      {activeTemplate.name}
+                    </p>
+                    <span className="rounded-full bg-surface-subtle px-2.5 py-0.5 font-mono text-[11px] font-medium text-ink-secondary">
+                      {activeTemplate.layoutCount} layouts
+                    </span>
                   </div>
 
-                  <div className="rounded-xl border border-ink/[0.08] bg-[#141519] p-3 text-white">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#A1A6B3]">
-                      CLI Token Emitter
-                    </p>
-                    <code className="mt-1.5 block overflow-x-auto whitespace-nowrap font-mono text-[11px] leading-[1.5] text-[#E4E4E7]">
-                      {activePreset.cliPreview}
-                    </code>
-                  </div>
+                  <p className="mt-1.5 text-[13px] font-medium text-accent">
+                    Best for: {activeTemplate.bestFor}
+                  </p>
+
+                  <p className="mt-2.5 text-[14px] leading-[1.6] text-ink-secondary">
+                    {activeTemplate.summary}
+                  </p>
                 </div>
 
-                <div className="rounded-xl border border-ink/[0.07] bg-surface-subtle/60 p-3 text-[11.5px] leading-[1.5] text-ink-secondary">
-                  <p className="font-mono text-[11px] font-semibold text-ink">
-                    {activePreset.palettePreset}
-                  </p>
-                  <p className="mt-0.5">{activePreset.layoutCountLabel}</p>
+                {/* Clickable Sample Slides for Active Template */}
+                <div>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
+                      Sample slides
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveSlideIdx((prev) =>
+                            prev === 0
+                              ? activeTemplate.previewSlides.length - 1
+                              : prev - 1
+                          )
+                        }
+                        aria-label="Previous slide in template preview"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-ink/[0.1] bg-canvas text-ink-secondary transition-colors hover:border-ink/25 hover:text-ink"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <span className="min-w-[38px] text-center font-mono text-[11px] text-ink-muted">
+                        {activeSlideIdx + 1} / {activeTemplate.previewSlides.length}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveSlideIdx(
+                            (prev) =>
+                              (prev + 1) % activeTemplate.previewSlides.length
+                          )
+                        }
+                        aria-label="Next slide in template preview"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-ink/[0.1] bg-canvas text-ink-secondary transition-colors hover:border-ink/25 hover:text-ink"
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    {activeTemplate.previewSlides.map((slide, sIdx) => {
+                      const isSlideActive = sIdx === activeSlideIdx;
+                      return (
+                        <button
+                          key={slide.src}
+                          type="button"
+                          onClick={() => setActiveSlideIdx(sIdx)}
+                          aria-pressed={isSlideActive}
+                          className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-[13px] transition-all ${
+                            isSlideActive
+                              ? "border-accent bg-accent-soft/50 font-semibold text-ink"
+                              : "border-ink/[0.08] bg-canvas/70 text-ink-secondary hover:border-ink/20 hover:bg-white hover:text-ink"
+                          }`}
+                        >
+                          <span className="flex items-center gap-2.5 truncate">
+                            <span className="font-mono text-[11px] font-semibold text-accent">
+                              0{sIdx + 1}
+                            </span>
+                            <span className="truncate">{slide.caption}</span>
+                          </span>
+                          {isSlideActive ? (
+                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
