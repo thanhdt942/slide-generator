@@ -14,8 +14,18 @@ import { RevealSection } from "@/components/ui/MotionPrimitives";
 
 export function InstallSection() {
   const [activeIdx, setActiveIdx] = useState(0);
+  const [activeScopeIdx, setActiveScopeIdx] = useState(0);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const activeMethod = INSTALL_METHODS[activeIdx] ?? INSTALL_METHODS[0];
+  const activeScope = activeMethod.scopes
+    ? activeMethod.scopes[activeScopeIdx] ?? activeMethod.scopes[0]
+    : null;
+  const activeCode = activeScope ? activeScope.code : activeMethod.primaryCode;
+
+  const selectMethod = (idx: number) => {
+    setActiveIdx(idx);
+    setActiveScopeIdx(0);
+  };
 
   const handleTabKeyDown = (event: React.KeyboardEvent, idx: number) => {
     const count = INSTALL_METHODS.length;
@@ -31,7 +41,7 @@ export function InstallSection() {
     }
     if (nextIdx !== null) {
       event.preventDefault();
-      setActiveIdx(nextIdx);
+      selectMethod(nextIdx);
       tabRefs.current[nextIdx]?.focus();
     }
   };
@@ -75,8 +85,8 @@ export function InstallSection() {
                     role="tab"
                     tabIndex={isActive ? 0 : -1}
                     aria-selected={isActive}
-                    aria-controls={`install-panel-${method.id}`}
-                    onClick={() => setActiveIdx(idx)}
+                    aria-controls="install-method-panel"
+                    onClick={() => selectMethod(idx)}
                     onKeyDown={(e) => handleTabKeyDown(e, idx)}
                     className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[13.5px] font-semibold transition-all ${
                       isActive
@@ -118,7 +128,7 @@ export function InstallSection() {
           </div>
 
           <div
-            id={`install-panel-${activeMethod.id}`}
+            id="install-method-panel"
             role="tabpanel"
             aria-labelledby={`install-tab-${activeMethod.id}`}
             className="mt-6"
@@ -132,7 +142,7 @@ export function InstallSection() {
                 transition={{ duration: 0.16 }}
                 className="space-y-5"
               >
-                <div className="max-w-[740px]">
+                <div className="max-w-[760px]">
                   <h3 className="font-display text-[20px] font-bold tracking-[-0.02em] text-ink sm:text-[22px]">
                     {activeMethod.headline}
                   </h3>
@@ -158,7 +168,40 @@ export function InstallSection() {
                   </ol>
                 ) : null}
 
-                {/* Primary Copyable Prompt / Terminal Block */}
+                {/* Scope switcher for terminal tabs (Global vs Project workspace) */}
+                {activeMethod.scopes && activeScope ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div
+                      role="group"
+                      aria-label={`Choose installation scope for ${activeMethod.label}`}
+                      className="inline-flex flex-wrap rounded-xl border border-ink/[0.09] bg-white p-1"
+                    >
+                      {activeMethod.scopes.map((scope, sIdx) => {
+                        const isScopeActive = sIdx === activeScopeIdx;
+                        return (
+                          <button
+                            key={scope.id}
+                            type="button"
+                            onClick={() => setActiveScopeIdx(sIdx)}
+                            aria-pressed={isScopeActive}
+                            className={`rounded-lg px-3 py-1.5 font-mono text-[12px] font-medium transition-colors ${
+                              isScopeActive
+                                ? "bg-accent text-white"
+                                : "text-ink-secondary hover:text-ink"
+                            }`}
+                          >
+                            {scope.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="text-[12.5px] text-ink-muted">
+                      {activeScope.note}
+                    </p>
+                  </div>
+                ) : null}
+
+                {/* Primary Copyable Prompt / Runnable Terminal Block */}
                 <div className="overflow-hidden rounded-2xl bg-[#141519] text-white">
                   <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
                     <span className="inline-flex items-center gap-2 font-mono text-[11.5px] text-[#B6B9C5]">
@@ -173,10 +216,15 @@ export function InstallSection() {
                           aria-hidden="true"
                         />
                       )}
-                      <span>{activeMethod.primaryBlockTitle}</span>
+                      <span>
+                        {activeScope
+                          ? `${activeMethod.primaryBlockTitle} · ${activeScope.label}`
+                          : activeMethod.primaryBlockTitle}
+                      </span>
                     </span>
                     <CopyButton
-                      text={activeMethod.primaryCode}
+                      key={`${activeMethod.id}-${activeScope?.id ?? "default"}`}
+                      text={activeCode}
                       variant="dark"
                       label={
                         activeMethod.primaryBlockLang === "prompt"
@@ -193,7 +241,7 @@ export function InstallSection() {
                         : "overflow-x-auto"
                     }`}
                   >
-                    <code>{activeMethod.primaryCode}</code>
+                    <code>{activeCode}</code>
                   </pre>
                 </div>
 

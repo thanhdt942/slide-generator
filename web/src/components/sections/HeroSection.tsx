@@ -6,15 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { HERO_CONTENT, HERO_TEMPLATE_OVERVIEW } from "@/content/site";
 
-interface HeroSectionProps {
-  readonly onInstallClick: () => void;
-  readonly onBrowseTemplatesClick: () => void;
-}
-
-export function HeroSection({
-  onInstallClick,
-  onBrowseTemplatesClick,
-}: HeroSectionProps) {
+export function HeroSection() {
   const [activeTemplateIdx, setActiveTemplateIdx] = useState(0);
   const [activeSlideIdx, setActiveSlideIdx] = useState(0);
   const templateTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -78,23 +70,21 @@ export function HeroSection({
           </p>
 
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={onInstallClick}
+            <a
+              href="#install"
               className="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_6px_20px_-6px_rgba(79,70,229,0.45)] transition-all hover:bg-accent-hover active:scale-[0.99]"
             >
               <span>{HERO_CONTENT.primaryCtaLabel}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+            </a>
 
-            <button
-              type="button"
-              onClick={onBrowseTemplatesClick}
+            <a
+              href="#showcase"
               className="inline-flex items-center gap-1.5 rounded-full border border-ink/[0.12] bg-white px-6 py-3.5 text-[15px] font-semibold text-ink transition-colors hover:border-ink/25 hover:bg-surface-subtle"
             >
               <span>{HERO_CONTENT.secondaryCtaLabel}</span>
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+            </a>
           </div>
         </div>
 
@@ -115,14 +105,13 @@ export function HeroSection({
                     — click any style to preview real slides
                   </span>
                 </span>
-                <button
-                  type="button"
-                  onClick={onBrowseTemplatesClick}
+                <a
+                  href="#showcase"
                   className="inline-flex items-center gap-1 font-medium text-accent transition-colors hover:text-accent-hover"
                 >
                   <span>Full gallery</span>
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                </a>
               </div>
 
               <div
@@ -158,8 +147,8 @@ export function HeroSection({
                           alt=""
                           fill
                           aria-hidden="true"
-                          priority
-                          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 200px"
+                          loading="eager"
+                          sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 200px"
                           className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                         />
                       </div>
@@ -174,7 +163,10 @@ export function HeroSection({
                               {tpl.name}
                             </span>
                           </span>
-                          <span className="hidden shrink-0 font-mono text-[10px] text-ink-muted lg:inline">
+                          <span
+                            aria-hidden="true"
+                            className="hidden shrink-0 font-mono text-[10px] text-ink-muted lg:inline"
+                          >
                             {tpl.layoutCount}
                           </span>
                         </div>
@@ -264,7 +256,10 @@ export function HeroSection({
                       >
                         <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
-                      <span className="min-w-[38px] text-center font-mono text-[11px] text-ink-muted">
+                      <span
+                        aria-live="polite"
+                        className="min-w-[38px] text-center font-mono text-[11px] text-ink-muted"
+                      >
                         {activeSlideIdx + 1} / {activeTemplate.previewSlides.length}
                       </span>
                       <button

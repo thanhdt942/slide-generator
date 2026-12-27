@@ -85,15 +85,3 @@ body {
     0 24px 64px -16px rgba(20, 21, 25, 0.12),
     0 0 0 1px rgba(20, 21, 25, 0.07);
 }
-
-.shadow-composer {
-  box-shadow:
-    0 2px 6px rgba(20, 21, 25, 0.04),
-    0 18px 42px -14px rgba(79, 70, 229, 0.14),
-    0 0 0 1px rgba(79, 70, 229, 0.16);
-}
-
-.bg-dot-subtle {
-  background-image: radial-gradient(rgba(20, 21, 25, 0.09) 1px, transparent 1px);
-  background-size: 20px 20px;
-}

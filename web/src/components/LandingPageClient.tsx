@@ -62,10 +62,7 @@ export function LandingPageClient() {
       <Navbar onInstallClick={() => scrollToSection("install")} />
 
       <main id="main-content">
-        <HeroSection
-          onInstallClick={() => scrollToSection("install")}
-          onBrowseTemplatesClick={() => scrollToSection("showcase")}
-        />
+        <HeroSection />
         <CapabilitiesSection />
         <ShowcaseSection onTryStyleInDemo={handleTryShowcaseStyle} />
         <InteractiveDemoSection incomingTrigger={demoTrigger} />

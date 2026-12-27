@@ -20,7 +20,6 @@ export interface HeroTemplateOverviewItem {
   readonly palettePreset: PalettePresetId;
   readonly accentColor: string;
   readonly coverSrc: string;
-  readonly coverAlt: string;
   readonly previewSlides: readonly HeroTemplateSlide[];
 }
 
@@ -66,7 +65,6 @@ export const HERO_TEMPLATE_OVERVIEW: readonly HeroTemplateOverviewItem[] = [
     palettePreset: "midnight-signal",
     accentColor: "#E84B1C",
     coverSrc: "/slides/mission-brief-1.png",
-    coverAlt: "Mission Brief dark orbital dial cover slide",
     previewSlides: [
       {
         src: "/slides/mission-brief-1.png",
@@ -95,7 +93,6 @@ export const HERO_TEMPLATE_OVERVIEW: readonly HeroTemplateOverviewItem[] = [
     palettePreset: "indigo-orange",
     accentColor: "#EE7621",
     coverSrc: "/slides/observability-microservices-1.png",
-    coverAlt: "Neo-Tactile dark cover for Observability for Microservices",
     previewSlides: [
       {
         src: "/slides/observability-microservices-1.png",
@@ -124,7 +121,6 @@ export const HERO_TEMPLATE_OVERVIEW: readonly HeroTemplateOverviewItem[] = [
     palettePreset: "acid-lime",
     accentColor: "#84CC16",
     coverSrc: "/slides/field-notes-1.png",
-    coverAlt: "Editorial Field Notes monochrome photo cover with acid-lime mark",
     previewSlides: [
       {
         src: "/slides/field-notes-1.png",
@@ -153,7 +149,6 @@ export const HERO_TEMPLATE_OVERVIEW: readonly HeroTemplateOverviewItem[] = [
     palettePreset: "pastel-confetti",
     accentColor: "#266DA8",
     coverSrc: "/slides/pastel-pop-1.png",
-    coverAlt: "Pastel Pop Studio warm cream corner-collage cover slide",
     previewSlides: [
       {
         src: "/slides/pastel-pop-1.png",
@@ -182,7 +177,6 @@ export const HERO_TEMPLATE_OVERVIEW: readonly HeroTemplateOverviewItem[] = [
     palettePreset: "strategic-indigo",
     accentColor: "#4F46E5",
     coverSrc: "/slides/strategic-indigo-1.png",
-    coverAlt: "Clean Minimal Strategic Indigo midnight cover slide",
     previewSlides: [
       {
         src: "/slides/strategic-indigo-1.png",

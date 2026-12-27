@@ -60,9 +60,13 @@ test("all slide-generator landing sections, 5-template hero overview, multi-agen
     `Missing logo asset: ${SITE_BRAND.logoSrc}`
   );
 
-  // Pipeline section removed from navigation
+  // Pipeline section removed from navigation and footer
   assert.equal(
     NAV_ITEMS.some((item) => item.href === "#how-it-works"),
+    false
+  );
+  assert.equal(
+    FOOTER_CONTENT.navigation.some((item) => item.href === "#how-it-works"),
     false
   );
   assert.ok(NAV_ITEMS.some((item) => item.href === "#install"));
@@ -73,19 +77,34 @@ test("all slide-generator landing sections, 5-template hero overview, multi-agen
     ["mission-brief", "neo-tactile", "field-notes", "pastel-pop", "clean-minimal"]
   );
 
-  // Install guides include Auto-Agent prompt (with repo URL), Claude Code, and Codex — all including Playwright Chromium
+  // Install guides include Auto-Agent prompt (with repo URL), Claude Code, and Codex — runnable with target npm install & Chromium
   assert.deepEqual(
     INSTALL_METHODS.map((m) => m.id),
     ["agent-prompt", "claude-code", "codex"]
   );
   for (const method of INSTALL_METHODS) {
-    assert.match(method.primaryCode, /thanhdt942\/slide-generator/);
-    assert.match(method.primaryCode, /npx playwright install chromium/);
+    const snippets = method.scopes
+      ? method.scopes.map((scope) => scope.code)
+      : [method.primaryCode];
+    for (const code of snippets) {
+      assert.match(code, /thanhdt942\/slide-generator/);
+      assert.match(code, /npx playwright install chromium/);
+      assert.match(code, /npm install/);
+      assert.equal(
+        /\/path\/to\/your-project/.test(code),
+        false,
+        `Copyable install snippet must not contain placeholder path: ${method.id}`
+      );
+    }
   }
   const claude = INSTALL_METHODS.find((m) => m.id === "claude-code")!;
-  assert.match(claude.primaryCode, /\.claude\/skills\/slide-generator/);
+  assert.equal(claude.scopes?.length, 2);
+  assert.match(claude.scopes![0].code, /\$HOME\/\.claude\/skills\/slide-generator/);
+  assert.match(claude.scopes![1].code, /\$PWD\/\.claude\/skills\/slide-generator/);
   const codex = INSTALL_METHODS.find((m) => m.id === "codex")!;
-  assert.match(codex.primaryCode, /\.agents\/skills\/slide-generator|npm run install:skill/);
+  assert.equal(codex.scopes?.length, 2);
+  assert.match(codex.scopes![0].code, /\$HOME\/\.agents\/skills\/slide-generator/);
+  assert.match(codex.scopes![1].code, /\$PWD\/\.agents\/skills\/slide-generator/);
 
   assert.equal(CAPABILITY_CHAPTERS.length, 4);
   assert.equal(OPTIONAL_ENV_VARS.length, 3);

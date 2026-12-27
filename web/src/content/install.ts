@@ -1,5 +1,12 @@
 export type InstallMethodId = "agent-prompt" | "claude-code" | "codex";
 
+export interface InstallScopeOption {
+  readonly id: string;
+  readonly label: string;
+  readonly note: string;
+  readonly code: string;
+}
+
 export interface InstallMethodTab {
   readonly id: InstallMethodId;
   readonly label: string;
@@ -10,6 +17,7 @@ export interface InstallMethodTab {
   readonly primaryBlockLang: "prompt" | "bash";
   readonly primaryCode: string;
   readonly primaryCopyAriaLabel: string;
+  readonly scopes?: readonly InstallScopeOption[];
   readonly steps?: readonly string[];
   readonly followUpTitle: string;
   readonly followUpPrompt: string;
@@ -26,8 +34,38 @@ export const INSTALL_HEADER = {
   eyebrow: "INSTALLATION",
   headline: "Install slide-generator in the way you work.",
   subheadline:
-    "Paste the repository link into any coding agent for automatic setup, or install directly for Claude Code or Codex. Requires Node.js >= 20; PowerPoint (.pptx) export works 100% offline.",
+    "Paste the repository link into any coding agent for automatic setup, or copy a runnable install script for Claude Code or Codex. Requires Node.js >= 20; PowerPoint (.pptx) export works 100% offline.",
 } as const;
+
+const CLAUDE_GLOBAL_SCRIPT = `TARGET="$HOME/.claude/skills/slide-generator"
+TMP_DIR="$(mktemp -d)"
+git clone --depth 1 https://github.com/thanhdt942/slide-generator.git "$TMP_DIR"
+(cd "$TMP_DIR" && npx -y tsx scripts/install-skill.ts --target "$TARGET")
+(cd "$TARGET" && npm install && npx playwright install chromium)
+rm -rf "$TMP_DIR"`;
+
+const CLAUDE_PROJECT_SCRIPT = `# Run from your project root directory
+TARGET="$PWD/.claude/skills/slide-generator"
+TMP_DIR="$(mktemp -d)"
+git clone --depth 1 https://github.com/thanhdt942/slide-generator.git "$TMP_DIR"
+(cd "$TMP_DIR" && npx -y tsx scripts/install-skill.ts --target "$TARGET")
+(cd "$TARGET" && npm install && npx playwright install chromium)
+rm -rf "$TMP_DIR"`;
+
+const CODEX_GLOBAL_SCRIPT = `TARGET="$HOME/.agents/skills/slide-generator"
+TMP_DIR="$(mktemp -d)"
+git clone --depth 1 https://github.com/thanhdt942/slide-generator.git "$TMP_DIR"
+(cd "$TMP_DIR" && npx -y tsx scripts/install-skill.ts --target "$TARGET")
+(cd "$TARGET" && npm install && npx playwright install chromium)
+rm -rf "$TMP_DIR"`;
+
+const CODEX_PROJECT_SCRIPT = `# Run from your Codex project root directory
+TARGET="$PWD/.agents/skills/slide-generator"
+TMP_DIR="$(mktemp -d)"
+git clone --depth 1 https://github.com/thanhdt942/slide-generator.git "$TMP_DIR"
+(cd "$TMP_DIR" && npx -y tsx scripts/install-skill.ts --target "$TARGET")
+(cd "$TARGET" && npm install && npx playwright install chromium)
+rm -rf "$TMP_DIR"`;
 
 export const INSTALL_METHODS: readonly InstallMethodTab[] = [
   {
@@ -39,15 +77,15 @@ export const INSTALL_METHODS: readonly InstallMethodTab[] = [
       "Works with Claude Code, Codex, Cursor, Antigravity, or any agent with terminal access. Copy the prompt below and send it straight to your agent.",
     primaryBlockTitle: "Auto-install prompt (includes repository link)",
     primaryBlockLang: "prompt",
-    primaryCode: `Install the slide-generator Agent Skill from https://github.com/thanhdt942/slide-generator into my workspace.
-1. Clone the repository and run \`npm install\` plus \`npx playwright install chromium\`.
-2. Run \`npx tsx scripts/install-skill.ts --target <my-agent-skills-dir>/slide-generator\` (or \`npm run install:skill\` for .agents/skills/slide-generator).
-3. Confirm SKILL.md and templates are installed cleanly, then let me know when it is ready to create slides.`,
+    primaryCode: `Install the slide-generator Agent Skill from https://github.com/thanhdt942/slide-generator for my coding agent.
+1. Shallow-clone the repo into a temporary folder and run \`npx -y tsx scripts/install-skill.ts --target <skills-dir>/slide-generator\` targeting my agent's skills path (such as \`.claude/skills/slide-generator\`, \`~/.claude/skills/slide-generator\`, \`.agents/skills/slide-generator\`, or \`~/.agents/skills/slide-generator\`).
+2. Inside \`<skills-dir>/slide-generator\`, run \`npm install\` and \`npx playwright install chromium\`, then remove the temporary clone.
+3. Verify the installation by running \`npx tsx scripts/templates.ts list\` inside \`<skills-dir>/slide-generator\` and let me know when it is ready.`,
     primaryCopyAriaLabel: "Copy automatic agent installation prompt",
     steps: [
       "Copy the prompt containing the GitHub repository link",
       "Paste it into Claude Code, Codex, Cursor, or Antigravity",
-      "Your agent clones the repo, sets up Playwright Chromium, and installs the skill",
+      "Your agent installs bundled fonts, runtime packages, Playwright Chromium, and verifies the skill",
     ],
     followUpTitle: "Once installed, create your first deck with a prompt like:",
     followUpPrompt:
@@ -59,20 +97,25 @@ export const INSTALL_METHODS: readonly InstallMethodTab[] = [
     label: "Claude Code",
     headline: "Install directly into Claude Code's skills directory.",
     summary:
-      "Clone once, install Playwright Chromium for visual layout checks, then install into your project's .claude/skills/ folder or globally into ~/.claude/skills/.",
-    primaryBlockTitle: "Terminal commands for Claude Code",
+      "Installs SKILL.md, templates, bundled fonts, runtime packages, and Playwright Chromium into ~/.claude/skills/slide-generator (all sessions) or your current project's .claude/skills/slide-generator.",
+    primaryBlockTitle: "Runnable setup for Claude Code",
     primaryBlockLang: "bash",
-    primaryCode: `git clone https://github.com/thanhdt942/slide-generator.git
-cd slide-generator
-npm install
-npx playwright install chromium
-
-# Option A — Install globally for all Claude Code sessions
-npx tsx scripts/install-skill.ts --target ~/.claude/skills/slide-generator
-
-# Option B — Install inside a specific project workspace
-npx tsx scripts/install-skill.ts --target /path/to/your-project/.claude/skills/slide-generator`,
+    primaryCode: CLAUDE_GLOBAL_SCRIPT,
     primaryCopyAriaLabel: "Copy Claude Code installation commands",
+    scopes: [
+      {
+        id: "claude-global",
+        label: "Global (~/.claude/skills)",
+        note: "Available across every Claude Code session on your machine.",
+        code: CLAUDE_GLOBAL_SCRIPT,
+      },
+      {
+        id: "claude-project",
+        label: "Project (.claude/skills)",
+        note: "Run from your project root to scope the skill to one repository.",
+        code: CLAUDE_PROJECT_SCRIPT,
+      },
+    ],
     followUpTitle: "Then ask Claude Code in any session:",
     followUpPrompt:
       "Use slide-generator with neo-tactile to create a 12-slide technical architecture walkthrough from this repository and export .pptx.",
@@ -83,20 +126,25 @@ npx tsx scripts/install-skill.ts --target /path/to/your-project/.claude/skills/s
     label: "Codex",
     headline: "Install into Codex's standard .agents/skills directory.",
     summary:
-      "Codex discovers Agent Skills automatically under .agents/skills/ (workspace) or ~/.agents/skills/ (user-wide). npm run install:skill targets .agents/skills/slide-generator by default.",
-    primaryBlockTitle: "Terminal commands for Codex",
+      "Codex discovers Agent Skills automatically under ~/.agents/skills/ (user-wide) or .agents/skills/ (project root). Inside a local clone of slide-generator itself, you can also run npm run install:skill directly.",
+    primaryBlockTitle: "Runnable setup for Codex",
     primaryBlockLang: "bash",
-    primaryCode: `git clone https://github.com/thanhdt942/slide-generator.git
-cd slide-generator
-npm install
-npx playwright install chromium
-
-# Option A — Install into current workspace (.agents/skills/slide-generator)
-npm run install:skill
-
-# Option B — Install user-wide for all Codex workspaces
-npx tsx scripts/install-skill.ts --target ~/.agents/skills/slide-generator`,
+    primaryCode: CODEX_GLOBAL_SCRIPT,
     primaryCopyAriaLabel: "Copy Codex installation commands",
+    scopes: [
+      {
+        id: "codex-global",
+        label: "User-wide (~/.agents/skills)",
+        note: "Available across every Codex workspace on your machine.",
+        code: CODEX_GLOBAL_SCRIPT,
+      },
+      {
+        id: "codex-project",
+        label: "Project (.agents/skills)",
+        note: "Run from your Codex project root to install into ./.agents/skills/slide-generator.",
+        code: CODEX_PROJECT_SCRIPT,
+      },
+    ],
     followUpTitle: "Then ask Codex in your workspace:",
     followUpPrompt:
       "Use slide-generator with field-notes to turn our research notes into an editable 10-slide PowerPoint deck.",

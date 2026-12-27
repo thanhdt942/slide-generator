@@ -7,7 +7,6 @@ import {
   useReducer,
   useRef,
   useState,
-  type RefObject,
 } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -53,7 +52,6 @@ export interface DemoIncomingTrigger {
 interface InteractiveDemoSectionProps {
   readonly provider?: SlideGenerationProvider;
   readonly incomingTrigger?: DemoIncomingTrigger | null;
-  readonly topicInputRef?: RefObject<HTMLTextAreaElement | null>;
 }
 
 const TYPE_OPTIONS: readonly {
@@ -84,7 +82,6 @@ const SLIDE_COUNT_OPTIONS: readonly SlideCountOption[] = [6, 8, 10, 12];
 export function InteractiveDemoSection({
   provider,
   incomingTrigger,
-  topicInputRef,
 }: InteractiveDemoSectionProps) {
   const activeProvider = useMemo(
     () => provider ?? new MockSlideGenerationProvider({ stageDelayMs: 520 }),
@@ -169,7 +166,7 @@ export function InteractiveDemoSection({
     };
   }, []);
 
-  // Respond cleanly to triggers sent from Hero or Showcase
+  // Respond cleanly to triggers sent from Showcase
   useEffect(() => {
     if (!incomingTrigger || incomingTrigger.id === lastTriggerIdRef.current) {
       return;
@@ -267,7 +264,6 @@ export function InteractiveDemoSection({
                   Presentation topic
                 </label>
                 <textarea
-                  ref={topicInputRef}
                   id="demo-topic-input"
                   rows={3}
                   value={topic}

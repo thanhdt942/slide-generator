@@ -107,7 +107,7 @@ export function Navbar({ onInstallClick }: NavbarProps) {
             type="button"
             onClick={() => setMobileOpen((open) => !open)}
             aria-expanded={mobileOpen}
-            aria-controls="mobile-navigation"
+            aria-controls={mobileOpen ? "mobile-navigation" : undefined}
             aria-label={
               mobileOpen ? "Close navigation menu" : "Open navigation menu"
             }

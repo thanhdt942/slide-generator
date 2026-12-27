@@ -79,16 +79,15 @@ export function FaqSection() {
                     </button>
                   </h3>
 
-                  {isOpen ? (
-                    <div
-                      id={panelId}
-                      role="region"
-                      aria-labelledby={triggerId}
-                      className="mt-3.5 pr-10 text-[15px] leading-[1.68] text-ink-secondary"
-                    >
-                      {item.answer}
-                    </div>
-                  ) : null}
+                  <div
+                    id={panelId}
+                    role="region"
+                    aria-labelledby={triggerId}
+                    hidden={!isOpen}
+                    className="mt-3.5 pr-10 text-[15px] leading-[1.68] text-ink-secondary"
+                  >
+                    {item.answer}
+                  </div>
                 </div>
               );
             })}
