@@ -21,11 +21,12 @@ A soft neo-brutalist seminar and technical deck template distilled from a 51-sli
 ## 2. Presentation & Storytelling Cadence
 
 1. **Optional cold-open hook:** Open with 1–2 light slides (`progression_curve` + `quote_callout`) *before* `hero_cover` to frame the core question, then mirror that question on `thesis_pillars_closing` near the end.
-2. **Question-led titles:** Phrase most dividers and content titles as crisp questions (5–12 words) answered immediately by the slide visual.
-3. **One takeaway banner per content slide:** Close dense content slides with `.nt-banner` (warm tint) or `.nt-banner--dark` (high-contrast anchor) stating one sharp 6–12 word claim.
-4. **Two-tier navigation:** Use dark `section_divider` slides (`01`..`05`) for major parts and light `sub_section_divider` slides (`2.1`..`2.4`) with `nt-stepper` tabs every 3–5 slides inside long sections.
-5. **Phrase-level brevity:** Keep bullets to 2–6 word phrases, not prose paragraphs.
-6. **Static progressive reveal:** For complex annotated diagrams, split builds across consecutive slides sharing the same `reveal_group` string (e.g. `"attack-surfaces"`) using `annotated_diagram_split`.
+2. **Crisp titles (5–10 words):** Phrase dividers and content titles as short, scannable questions or claims that fit cleanly on one line and are answered immediately by the slide visual.
+3. **Selective takeaway banners (not every slide):** Use `.nt-banner` (warm tint) or `.nt-banner--dark` (high-contrast anchor) sparingly (~20%–30% of slides, such as chapter summaries or pivots) *only* when it adds a sharp 6–10 word punchline not already stated in the title. Omit the banner on clean diagrams, benchmark charts, and visual-metaphor slides so 40%–55% of the dot-grid canvas remains open.
+4. **One focal point & selective elevation:** Avoid "wall-of-boxes" crowding. Keep thick `2.5px` ink borders and `6px` hard offset shadows on the 1–2 hero elements per slide, let supporting questions, lane headings, or muted contrast lines sit directly on the open dot-grid canvas, and never stack a multi-node diagram + multi-card prose sidebar + bottom banner on the same slide.
+5. **Two-tier navigation & breather cadence:** Use dark `section_divider` slides (`01`..`05`), `dark_pivot` pauses, or sparse big-stat/metaphor slides every 3–4 dense technical slides to reset audience attention; use light `sub_section_divider` slides (`2.1`..`2.4`) with `nt-stepper` tabs inside long sections.
+6. **Phrase-level brevity (2–4 word nodes):** Keep bullets and diagram node labels to 2–4 word phrases (no 1–2 line prose descriptions embedded inside flowchart boxes — keep explanations in `speaker_notes`).
+7. **Static progressive reveal:** For complex annotated diagrams, split builds across consecutive slides sharing the same `reveal_group` string (e.g. `"attack-surfaces"`) using `annotated_diagram_split`.
 
 ## 3. Complete Layout Catalog (27 Layouts)
 

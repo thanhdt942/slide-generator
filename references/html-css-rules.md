@@ -71,8 +71,8 @@ The properties below **cannot map** to natively editable PowerPoint or Google Sl
 
 ## 5. Typography, Whitespace & DOM Hygiene
 
-- **Font sizes:** Keep main body copy legible (`16px–20px` typical, `18px+` for `clean-minimal`), slide titles `36px–48px`, and small chrome elements (citations, compact progress pills in `neo-tactile`) within their template stylesheet definitions.
-- **Whitespace:** Follow the active template's `density.min_whitespace_pct` (28%–40%+); leave breathing room (`6px` right/bottom padding inside card rows) for hard offset shadows so shadows stay inside `.slide-container`.
+- **Font sizes:** Keep main body copy legible (`16px–21px` typical, `18px+` for `clean-minimal`), slide titles `32px–44px` (prefer crisp single-line titles of 5–10 words), and small chrome elements (citations, compact progress pills in `neo-tactile`) within their template stylesheet definitions.
+- **Whitespace & selective framing:** Target **40%–55% open canvas whitespace** on content slides (using generous outer padding such as `44px 72px 58px 72px` and open gaps between regions); leave breathing room (`6px–8px` right/bottom padding inside card rows) for hard offset shadows so shadows stay inside `.slide-container`. Avoid wrapping every minor label, question, or lane in a bordered box — keep borders/shadows on the 1–2 focal hero elements per slide, keep diagram nodes to 2–4 word labels without embedded mini-paragraphs, and omit bottom takeaway banners when the headline already delivers the takeaway.
 - **DOM hygiene for `extract-dom.ts`:**
   - Only apply `background-color`, `border`, or `box-shadow` to elements that should render as shapes. Avoid redundant backgrounds on invisible layout wrappers.
   - Use semantic `<table>`, `<thead>`, `<tbody>`, `<tr>`, `<th>`, and `<td>` markup for standard grid tables (in `neo-tactile`, card-based bridge tables or pill matrices may also use flex rows when custom circular badges sit between cells).
