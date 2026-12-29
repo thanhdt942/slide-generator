@@ -308,6 +308,34 @@ export const BaseNodeSchema = z.object({
 
 export const BorderStyleSchema = z.enum(["solid", "dashed", "dotted"]);
 
+export const ArrowHeadTypeSchema = z.enum([
+  "none",
+  "triangle",
+  "arrow",
+  "stealth",
+  "diamond",
+  "oval",
+]);
+
+export const LinePointSchema = z.object({
+  x: z.number().finite(),
+  y: z.number().finite(),
+});
+
+export const LineNodeSchema = BaseNodeSchema.extend({
+  type: z.literal("line"),
+  x1: z.number().finite(),
+  y1: z.number().finite(),
+  x2: z.number().finite(),
+  y2: z.number().finite(),
+  points: z.array(LinePointSchema).min(2).optional(),
+  stroke_color: z.string(),
+  stroke_width_px: z.number().finite().positive(),
+  dash_style: BorderStyleSchema.optional(),
+  begin_arrow: ArrowHeadTypeSchema.optional(),
+  end_arrow: ArrowHeadTypeSchema.optional(),
+});
+
 export const ShapeNodeSchema = BaseNodeSchema.extend({
   type: z.literal("shape"),
   fill_color: z.string().nullable(),
@@ -399,6 +427,7 @@ export const LayoutNodeSchema = z
     TextNodeSchema,
     ImageNodeSchema,
     TableNodeObjectSchema,
+    LineNodeSchema,
   ])
   .superRefine((node, ctx) => {
     if (node.type === "table") {
@@ -435,6 +464,9 @@ export type AssetsManifest = z.infer<typeof AssetsManifestSchema>;
 export type QaSlideDetail = z.infer<typeof QaSlideDetailSchema>;
 export type QaReport = z.infer<typeof QaReportSchema>;
 export type BorderStyle = z.infer<typeof BorderStyleSchema>;
+export type ArrowHeadType = z.infer<typeof ArrowHeadTypeSchema>;
+export type LinePoint = z.infer<typeof LinePointSchema>;
+export type LineNode = z.infer<typeof LineNodeSchema>;
 export type ShapeNode = z.infer<typeof ShapeNodeSchema>;
 export type TextRun = z.infer<typeof TextRunSchema>;
 export type TextNode = z.infer<typeof TextNodeSchema>;

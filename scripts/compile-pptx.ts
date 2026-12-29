@@ -277,6 +277,95 @@ function addNodeToSlide(
       return;
     }
 
+    case "line": {
+      const dashType: "dash" | "sysDot" | undefined =
+        el.dash_style === "dashed"
+          ? "dash"
+          : el.dash_style === "dotted"
+            ? "sysDot"
+            : undefined;
+      const beginArrowType =
+        el.begin_arrow && el.begin_arrow !== "none" ? el.begin_arrow : undefined;
+      const endArrowType =
+        el.end_arrow && el.end_arrow !== "none" ? el.end_arrow : undefined;
+      const lineOpts = {
+        color: cleanHex(el.stroke_color),
+        width: Math.max(0.5, el.stroke_width_px * PX_TO_PT),
+        ...(dashType ? { dashType } : {}),
+        ...(beginArrowType ? { beginArrowType } : {}),
+        ...(endArrowType ? { endArrowType } : {}),
+      };
+
+      const pts = el.points;
+      if (pts && pts.length >= 3) {
+        const xs = pts.map((p) => p.x);
+        const ys = pts.map((p) => p.y);
+        const minX = Math.min(...xs);
+        const maxX = Math.max(...xs);
+        const minY = Math.min(...ys);
+        const maxY = Math.max(...ys);
+        const wPx = maxX - minX;
+        const hPx = maxY - minY;
+
+        // Check whether intermediate vertices deviate from the straight chord by > 0.5px
+        const first = pts[0];
+        const last = pts[pts.length - 1];
+        const chordLen = Math.hypot(last.x - first.x, last.y - first.y);
+        let maxDev = 0;
+        for (let i = 1; i < pts.length - 1; i++) {
+          const p = pts[i];
+          const dev =
+            chordLen > 0.001
+              ? Math.abs(
+                  (last.y - first.y) * p.x -
+                    (last.x - first.x) * p.y +
+                    last.x * first.y -
+                    last.y * first.x
+                ) / chordLen
+              : Math.hypot(p.x - first.x, p.y - first.y);
+          if (dev > maxDev) maxDev = dev;
+        }
+
+        if (wPx > 0.5 && hPx > 0.5 && maxDev > 0.5) {
+          // PptxGenJS 3.12 supports "custGeom" at runtime for open polylines but omits it from ShapeType d.ts
+          const custGeomShape = "custGeom" as Parameters<PptxSlide["addShape"]>[0];
+          slide.addShape(custGeomShape, {
+            x: minX * PX_TO_IN,
+            y: minY * PX_TO_IN,
+            w: wPx * PX_TO_IN,
+            h: hPx * PX_TO_IN,
+            points: pts.map((p, idx) => ({
+              x: (p.x - minX) * PX_TO_IN,
+              y: (p.y - minY) * PX_TO_IN,
+              ...(idx === 0 ? { moveTo: true } : {}),
+            })),
+            line: lineOpts,
+          });
+          return;
+        }
+      }
+
+      const startPt = pts && pts.length >= 2 ? pts[0] : { x: el.x1, y: el.y1 };
+      const endPt = pts && pts.length >= 2 ? pts[pts.length - 1] : { x: el.x2, y: el.y2 };
+      const minX = Math.min(startPt.x, endPt.x);
+      const minY = Math.min(startPt.y, endPt.y);
+      const wPx = Math.abs(endPt.x - startPt.x);
+      const hPx = Math.abs(endPt.y - startPt.y);
+      const flipH = endPt.x < startPt.x;
+      const flipV = endPt.y < startPt.y;
+
+      slide.addShape(pptx.ShapeType.line, {
+        x: minX * PX_TO_IN,
+        y: minY * PX_TO_IN,
+        w: wPx * PX_TO_IN,
+        h: hPx * PX_TO_IN,
+        ...(flipH ? { flipH: true } : {}),
+        ...(flipV ? { flipV: true } : {}),
+        line: lineOpts,
+      });
+      return;
+    }
+
     default: {
       const _exhaustive: never = el;
       return _exhaustive;

@@ -6,6 +6,7 @@ import { cssColorToHex } from "./lib/colors.js";
 import { ROTATION_EPSILON_DEG, normalizeRotationDeg } from "./lib/geometry.js";
 import {
   LayoutIRSchema,
+  type ArrowHeadType,
   type BorderStyle,
   type LayoutIR,
   type LayoutNode,
@@ -104,6 +105,23 @@ type RawNode =
       border_width_px?: number;
       cell_padding_x_px?: number;
       cell_padding_y_px?: number;
+    }
+  | {
+      type: "line";
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+      points?: Array<{ x: number; y: number }>;
+      stroke_color: string;
+      stroke_width_px: number;
+      dash_style?: BorderStyle;
+      begin_arrow?: ArrowHeadType;
+      end_arrow?: ArrowHeadType;
     };
 
 interface RawSlide {
@@ -336,6 +354,34 @@ function convertRawSlidesToIR(rawSlides: RawSlide[]): LayoutIR {
             : {}),
         });
         zCounter++;
+      } else if (raw.type === "line") {
+        const strokeHex = cssColorToHex(raw.stroke_color);
+        const strokeWidth = round2(raw.stroke_width_px);
+        if (!strokeHex || strokeWidth <= 0) continue;
+        const dashStyle =
+          raw.dash_style === "dashed" || raw.dash_style === "dotted" ? raw.dash_style : undefined;
+        const beginArrow =
+          raw.begin_arrow && raw.begin_arrow !== "none" ? raw.begin_arrow : undefined;
+        const endArrow = raw.end_arrow && raw.end_arrow !== "none" ? raw.end_arrow : undefined;
+        const points =
+          raw.points && raw.points.length >= 2
+            ? raw.points.map((p) => ({ x: round2(p.x), y: round2(p.y) }))
+            : undefined;
+        elements.push({
+          ...base,
+          type: "line",
+          x1: round2(raw.x1),
+          y1: round2(raw.y1),
+          x2: round2(raw.x2),
+          y2: round2(raw.y2),
+          ...(points ? { points } : {}),
+          stroke_color: strokeHex,
+          stroke_width_px: strokeWidth,
+          ...(dashStyle ? { dash_style: dashStyle } : {}),
+          ...(beginArrow ? { begin_arrow: beginArrow } : {}),
+          ...(endArrow ? { end_arrow: endArrow } : {}),
+        });
+        zCounter++;
       }
     }
 
@@ -390,7 +436,431 @@ const BROWSER_MARK_BACKGROUNDS_SCRIPT = `(() => {
   return captures;
 })()`;
 
+const SVG_VECTOR_HELPER_JS = `
+  function isSvgVisibleColor(raw) {
+    const val = (raw || "").trim().toLowerCase();
+    if (!val || val === "transparent" || val === "none") return false;
+    const rgbaComma = val.match(/^rgba\\([^,]+,[^,]+,[^,]+,\\s*([0-9.]+)\\s*\\)$/);
+    if (rgbaComma) return Number.parseFloat(rgbaComma[1]) > 0.001;
+    const slashAlpha = val.match(/\\/\\s*([0-9.]+%?)\\s*\\)$/);
+    if (slashAlpha) {
+      const token = slashAlpha[1];
+      const num = token.endsWith("%")
+        ? Number.parseFloat(token.slice(0, -1)) / 100
+        : Number.parseFloat(token);
+      return num > 0.001;
+    }
+    return true;
+  }
+
+  function hasOpaqueSvgStyle(cs) {
+    if (Number.parseFloat(cs.opacity) < 0.99) return false;
+    if (cs.strokeOpacity !== undefined && cs.strokeOpacity !== "" && Number.parseFloat(cs.strokeOpacity) < 0.99) {
+      return false;
+    }
+    if (cs.fillOpacity !== undefined && cs.fillOpacity !== "" && Number.parseFloat(cs.fillOpacity) < 0.99) {
+      return false;
+    }
+    if (cs.filter && cs.filter !== "none") return false;
+    if (cs.mask && cs.mask !== "none") return false;
+    if (cs.clipPath && cs.clipPath !== "none") return false;
+    return true;
+  }
+
+  function parseSvgPointsAttr(raw) {
+    if (!raw) return [];
+    const nums = raw.match(/[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?/g);
+    if (!nums || nums.length < 4 || nums.length % 2 !== 0) return [];
+    const pts = [];
+    for (let i = 0; i < nums.length; i += 2) {
+      pts.push({ x: Number.parseFloat(nums[i]), y: Number.parseFloat(nums[i + 1]) });
+    }
+    return pts;
+  }
+
+  function parseStraightSvgPath(d) {
+    if (!d) return null;
+    const tokens = d.match(/[a-zA-Z]|[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?/g);
+    if (!tokens || tokens.length === 0) return null;
+    const pts = [];
+    let idx = 0;
+    let cmd = "";
+    let cx = 0;
+    let cy = 0;
+    let subpathCount = 0;
+
+    function pushPt(x, y) {
+      if (pts.length === 0 || Math.hypot(x - pts[pts.length - 1].x, y - pts[pts.length - 1].y) > 0.05) {
+        pts.push({ x, y });
+      }
+    }
+
+    while (idx < tokens.length) {
+      if (/^[a-zA-Z]$/.test(tokens[idx])) {
+        cmd = tokens[idx++];
+      }
+      if (!cmd) return null;
+      if (cmd === "M" || cmd === "m") {
+        subpathCount++;
+        if (subpathCount > 1) return null;
+        if (idx + 1 >= tokens.length) return null;
+        const nx = Number.parseFloat(tokens[idx++]);
+        const ny = Number.parseFloat(tokens[idx++]);
+        if (!Number.isFinite(nx) || !Number.isFinite(ny)) return null;
+        cx = cmd === "m" ? cx + nx : nx;
+        cy = cmd === "m" ? cy + ny : ny;
+        pushPt(cx, cy);
+        cmd = cmd === "m" ? "l" : "L";
+      } else if (cmd === "L" || cmd === "l") {
+        if (idx + 1 >= tokens.length) return null;
+        const nx = Number.parseFloat(tokens[idx++]);
+        const ny = Number.parseFloat(tokens[idx++]);
+        if (!Number.isFinite(nx) || !Number.isFinite(ny)) return null;
+        cx = cmd === "l" ? cx + nx : nx;
+        cy = cmd === "l" ? cy + ny : ny;
+        pushPt(cx, cy);
+      } else if (cmd === "H" || cmd === "h") {
+        if (idx >= tokens.length) return null;
+        const nx = Number.parseFloat(tokens[idx++]);
+        if (!Number.isFinite(nx)) return null;
+        cx = cmd === "h" ? cx + nx : nx;
+        pushPt(cx, cy);
+      } else if (cmd === "V" || cmd === "v") {
+        if (idx >= tokens.length) return null;
+        const ny = Number.parseFloat(tokens[idx++]);
+        if (!Number.isFinite(ny)) return null;
+        cy = cmd === "v" ? cy + ny : ny;
+        pushPt(cx, cy);
+      } else {
+        return null;
+      }
+    }
+    return pts.length >= 2 ? pts : null;
+  }
+
+  function parseSvgDashStyle(rawDash, strokeWidthPx) {
+    if (!rawDash || rawDash === "none") return undefined;
+    const nums = (rawDash.match(/\\d*\\.?\\d+/g) || [])
+      .map((n) => Number.parseFloat(n))
+      .filter((n) => Number.isFinite(n) && n > 0);
+    if (nums.length === 0) return undefined;
+    return nums[0] <= strokeWidthPx * 1.35 ? "dotted" : "dashed";
+  }
+
+  function extractVectorSvgNodes(svgEl, slideRect) {
+    if (svgEl.tagName.toLowerCase() !== "svg") return null;
+    if ((svgEl.getAttribute("data-rasterize") || "").trim().toLowerCase() === "force") {
+      return null;
+    }
+    const rootStyle = window.getComputedStyle(svgEl);
+    if (!hasOpaqueSvgStyle(rootStyle)) return null;
+
+    const lines = [];
+    const triangles = [];
+    const circles = [];
+    const SKIP_SVG_META = new Set(["defs", "title", "desc", "metadata", "style"]);
+
+    function mapPt(el, lx, ly) {
+      if (typeof el.getScreenCTM !== "function") return null;
+      const ctm = el.getScreenCTM();
+      if (!ctm) return null;
+      return {
+        x: ctm.a * lx + ctm.c * ly + ctm.e - slideRect.left,
+        y: ctm.b * lx + ctm.d * ly + ctm.f - slideRect.top,
+      };
+    }
+
+    function getStrokeScale(el) {
+      if (typeof el.getScreenCTM !== "function") return 1;
+      const ctm = el.getScreenCTM();
+      if (!ctm) return 1;
+      const s = (Math.hypot(ctm.a, ctm.b) + Math.hypot(ctm.c, ctm.d)) / 2;
+      return Number.isFinite(s) && s > 0.01 ? s : 1;
+    }
+
+    function collect(parent) {
+      for (const el of Array.from(parent.children)) {
+        const tag = el.tagName.toLowerCase();
+        if (SKIP_SVG_META.has(tag)) continue;
+
+        const cs = window.getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden" || Number.parseFloat(cs.opacity) === 0) {
+          continue;
+        }
+        if (!hasOpaqueSvgStyle(cs)) return false;
+
+        if (tag === "g") {
+          if (!collect(el)) return false;
+          continue;
+        }
+
+        const scale = getStrokeScale(el);
+        const strokeWidth = (Number.parseFloat(cs.strokeWidth) || 0) * scale;
+        const hasStroke = isSvgVisibleColor(cs.stroke) && strokeWidth > 0;
+        const hasFill = isSvgVisibleColor(cs.fill);
+
+        if (tag === "line") {
+          if (!hasStroke) continue;
+          const x1 = Number.parseFloat(el.getAttribute("x1") || "0") || 0;
+          const y1 = Number.parseFloat(el.getAttribute("y1") || "0") || 0;
+          const x2 = Number.parseFloat(el.getAttribute("x2") || "0") || 0;
+          const y2 = Number.parseFloat(el.getAttribute("y2") || "0") || 0;
+          const p1 = mapPt(el, x1, y1);
+          const p2 = mapPt(el, x2, y2);
+          if (!p1 || !p2) return false;
+          if (Math.hypot(p2.x - p1.x, p2.y - p1.y) < 0.5) continue;
+          const beginArrow = cs.markerStart && cs.markerStart.startsWith("url(") ? "triangle" : undefined;
+          const endArrow = cs.markerEnd && cs.markerEnd.startsWith("url(") ? "triangle" : undefined;
+          lines.push({
+            points: [p1, p2],
+            strokeColor: cs.stroke,
+            strokeWidth,
+            dashStyle: parseSvgDashStyle(cs.strokeDasharray, strokeWidth),
+            beginArrow,
+            endArrow,
+          });
+          continue;
+        }
+
+        if (tag === "polyline") {
+          if (hasFill || !hasStroke) return false;
+          const rawPts = parseSvgPointsAttr(el.getAttribute("points") || "");
+          if (rawPts.length < 2) return false;
+          const mapped = [];
+          for (const rp of rawPts) {
+            const mp = mapPt(el, rp.x, rp.y);
+            if (!mp) return false;
+            if (mapped.length === 0 || Math.hypot(mp.x - mapped[mapped.length - 1].x, mp.y - mapped[mapped.length - 1].y) > 0.1) {
+              mapped.push(mp);
+            }
+          }
+          if (mapped.length < 2) continue;
+          const beginArrow = cs.markerStart && cs.markerStart.startsWith("url(") ? "triangle" : undefined;
+          const endArrow = cs.markerEnd && cs.markerEnd.startsWith("url(") ? "triangle" : undefined;
+          lines.push({
+            points: mapped,
+            strokeColor: cs.stroke,
+            strokeWidth,
+            dashStyle: parseSvgDashStyle(cs.strokeDasharray, strokeWidth),
+            beginArrow,
+            endArrow,
+          });
+          continue;
+        }
+
+        if (tag === "path") {
+          if (hasFill || !hasStroke) return false;
+          const rawPts = parseStraightSvgPath(el.getAttribute("d") || "");
+          if (!rawPts) return false;
+          const mapped = [];
+          for (const rp of rawPts) {
+            const mp = mapPt(el, rp.x, rp.y);
+            if (!mp) return false;
+            if (mapped.length === 0 || Math.hypot(mp.x - mapped[mapped.length - 1].x, mp.y - mapped[mapped.length - 1].y) > 0.1) {
+              mapped.push(mp);
+            }
+          }
+          if (mapped.length < 2) continue;
+          const beginArrow = cs.markerStart && cs.markerStart.startsWith("url(") ? "triangle" : undefined;
+          const endArrow = cs.markerEnd && cs.markerEnd.startsWith("url(") ? "triangle" : undefined;
+          lines.push({
+            points: mapped,
+            strokeColor: cs.stroke,
+            strokeWidth,
+            dashStyle: parseSvgDashStyle(cs.strokeDasharray, strokeWidth),
+            beginArrow,
+            endArrow,
+          });
+          continue;
+        }
+
+        if (tag === "polygon") {
+          if (!hasFill) return false;
+          const rawPts = parseSvgPointsAttr(el.getAttribute("points") || "");
+          if (rawPts.length === 4 && Math.hypot(rawPts[3].x - rawPts[0].x, rawPts[3].y - rawPts[0].y) < 0.5) {
+            rawPts.pop();
+          }
+          if (rawPts.length !== 3) return false;
+          const verts = [];
+          for (const rp of rawPts) {
+            const mp = mapPt(el, rp.x, rp.y);
+            if (!mp) return false;
+            verts.push(mp);
+          }
+          triangles.push({ verts, fillColor: cs.fill });
+          continue;
+        }
+
+        if (tag === "circle") {
+          const cx = Number.parseFloat(el.getAttribute("cx") || "0") || 0;
+          const cy = Number.parseFloat(el.getAttribute("cy") || "0") || 0;
+          const r = Number.parseFloat(el.getAttribute("r") || "0") || 0;
+          const rPx = r * scale;
+          if (rPx <= 0.5 || rPx > 22) return false;
+          const center = mapPt(el, cx, cy);
+          if (!center) return false;
+          if (!hasFill && !hasStroke) continue;
+          circles.push({
+            cx: center.x,
+            cy: center.y,
+            r: rPx,
+            fillColor: hasFill ? cs.fill : null,
+            borderColor: hasStroke ? cs.stroke : null,
+            borderWidth: hasStroke ? strokeWidth : 0,
+          });
+          continue;
+        }
+
+        return false;
+      }
+      return true;
+    }
+
+    if (!collect(svgEl) || lines.length === 0) return null;
+
+    // Match every 3-vertex arrowhead polygon to a directed line endpoint of matching color
+    for (const tri of triangles) {
+      const [v0, v1, v2] = tri.verts;
+      const e01 = Math.hypot(v1.x - v0.x, v1.y - v0.y);
+      const e12 = Math.hypot(v2.x - v1.x, v2.y - v1.y);
+      const e20 = Math.hypot(v0.x - v2.x, v0.y - v2.y);
+      const maxEdge = Math.max(e01, e12, e20);
+      const area = Math.abs((v1.x - v0.x) * (v2.y - v0.y) - (v2.x - v0.x) * (v1.y - v0.y)) / 2;
+      if (maxEdge > 36 || area < 1) return null;
+
+      let best = null;
+      for (let li = 0; li < lines.length; li++) {
+        const line = lines[li];
+        if (line.strokeColor !== tri.fillColor) continue;
+        const pts = line.points;
+        const candidates = [
+          {
+            end: "end",
+            used: Boolean(line.endArrow),
+            p: pts[pts.length - 1],
+            prev: pts[pts.length - 2],
+          },
+          {
+            end: "start",
+            used: Boolean(line.beginArrow),
+            p: pts[0],
+            prev: pts[1],
+          },
+        ];
+
+        for (const cand of candidates) {
+          const dx = cand.p.x - cand.prev.x;
+          const dy = cand.p.y - cand.prev.y;
+          const segLen = Math.hypot(dx, dy);
+          if (segLen < 0.5) continue;
+          const ux = dx / segLen;
+          const uy = dy / segLen;
+
+          const projs = tri.verts.map((v, vi) => ({
+            vi,
+            v,
+            proj: (v.x - cand.p.x) * ux + (v.y - cand.p.y) * uy,
+          }));
+          projs.sort((a, b) => b.proj - a.proj);
+          const tip = projs[0].v;
+          const tipProj = projs[0].proj;
+          const baseA = projs[1].v;
+          const baseB = projs[2].v;
+          const baseMid = { x: (baseA.x + baseB.x) / 2, y: (baseA.y + baseB.y) / 2 };
+
+          const hdx = tip.x - baseMid.x;
+          const hdy = tip.y - baseMid.y;
+          const triHeight = Math.hypot(hdx, hdy);
+          if (triHeight < 3 || triHeight > 28) continue;
+
+          const alignDot = (hdx * ux + hdy * uy) / triHeight;
+          if (alignDot < 0.7) continue;
+
+          const distBase = Math.hypot(cand.p.x - baseMid.x, cand.p.y - baseMid.y);
+          const distTip = Math.hypot(cand.p.x - tip.x, cand.p.y - tip.y);
+          if (Math.min(distBase, distTip) > 16) continue;
+
+          const score = (cand.used ? 1000 : 0) + distBase;
+          if (!best || score < best.score) {
+            best = { li, end: cand.end, score, tip, tipProj, ux, uy, p: cand.p };
+          }
+        }
+      }
+
+      if (!best) return null;
+      const targetLine = lines[best.li];
+      const targetPts = targetLine.points;
+      const perpErr = Math.abs(
+        (best.tip.x - best.p.x) * -best.uy + (best.tip.y - best.p.y) * best.ux
+      );
+      const snappedPt =
+        best.tipProj > 0 && best.tipProj <= 24
+          ? perpErr <= 2.5
+            ? { x: best.tip.x, y: best.tip.y }
+            : { x: best.p.x + best.ux * best.tipProj, y: best.p.y + best.uy * best.tipProj }
+          : best.p;
+
+      if (best.end === "end") {
+        targetLine.endArrow = "triangle";
+        targetPts[targetPts.length - 1] = snappedPt;
+      } else {
+        targetLine.beginArrow = "triangle";
+        targetPts[0] = snappedPt;
+      }
+    }
+
+    const outNodes = [];
+    for (const line of lines) {
+      const pts = line.points;
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const p of pts) {
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      }
+      outNodes.push({
+        type: "line",
+        x: minX,
+        y: minY,
+        w: Math.max(0, maxX - minX),
+        h: Math.max(0, maxY - minY),
+        x1: pts[0].x,
+        y1: pts[0].y,
+        x2: pts[pts.length - 1].x,
+        y2: pts[pts.length - 1].y,
+        ...(pts.length >= 3 ? { points: pts } : {}),
+        stroke_color: line.strokeColor,
+        stroke_width_px: line.strokeWidth,
+        ...(line.dashStyle ? { dash_style: line.dashStyle } : {}),
+        ...(line.beginArrow ? { begin_arrow: line.beginArrow } : {}),
+        ...(line.endArrow ? { end_arrow: line.endArrow } : {}),
+      });
+    }
+
+    for (const c of circles) {
+      outNodes.push({
+        type: "shape",
+        x: c.cx - c.r,
+        y: c.cy - c.r,
+        w: c.r * 2,
+        h: c.r * 2,
+        fill_color: c.fillColor,
+        border_color: c.borderColor,
+        border_width_px: c.borderWidth,
+        border_radius_px: c.r,
+      });
+    }
+
+    return outNodes;
+  }
+`;
+
 const BROWSER_MARK_RASTERS_SCRIPT = `(() => {
+  ${SVG_VECTOR_HELPER_JS}
   const targets = [];
   const slideEls = Array.from(document.querySelectorAll(".slide-container"));
 
@@ -412,6 +882,7 @@ const BROWSER_MARK_RASTERS_SCRIPT = `(() => {
 
   slideEls.forEach((slideEl, sIdx) => {
     const ordinal = sIdx + 1;
+    const slideRect = slideEl.getBoundingClientRect();
     const candidates = Array.from(slideEl.querySelectorAll('svg, img, [data-rasterize="true"]'));
     let rasterIdx = 0;
 
@@ -440,6 +911,12 @@ const BROWSER_MARK_RASTERS_SCRIPT = `(() => {
         continue;
       }
 
+      // Decompose eligible pure connector/line-chart SVGs directly into native vector nodes instead of raster PNGs
+      if (el.tagName.toLowerCase() === "svg" && extractVectorSvgNodes(el, slideRect)) {
+        el.setAttribute("data-extract-vector-svg", "true");
+        continue;
+      }
+
       rasterIdx++;
       // Always key by unique DOM ordinal sIdx so duplicate data-slide-index attributes cannot collide
       const key = "ord" + ordinal + "_r" + rasterIdx;
@@ -460,6 +937,7 @@ const BROWSER_MARK_RASTERS_SCRIPT = `(() => {
 })()`;
 
 const BROWSER_EXTRACT_SCRIPT = `(() => {
+  ${SVG_VECTOR_HELPER_JS}
   const SKIP_TAGS = new Set([
     "SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "META", "LINK", "HEAD", "BR"
   ]);
@@ -973,6 +1451,19 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
         }
         x = cx - w / 2;
         y = cy - h / 2;
+      }
+
+      // Priority 0: Native vector SVG decomposition (connector lines, polylines, arrows, chart dots)
+      if (el.getAttribute("data-extract-vector-svg") === "true") {
+        if (!isHiddenSelf) {
+          const vecNodes = extractVectorSvgNodes(el, slideRect);
+          if (vecNodes) {
+            for (const vn of vecNodes) {
+              elements.push(vn);
+            }
+          }
+        }
+        return;
       }
 
       // Priority 1: Rasterized SVG, filtered IMG, or [data-rasterize="true"] (uses raw AABB captured by Playwright)
