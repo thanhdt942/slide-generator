@@ -6,7 +6,7 @@ A card-free, high-whitespace editorial handbook template built for user research
 
 - **Zero-card, sharp-corner grammar (`borderless_rule`, `0px` radius):** Never wrap content in rounded boxes, 4-sided card borders, drop shadows, or capsule pills. Organize content strictly with typography scale, open whitespace (`40%+`), and horizontal hairline rules.
 - **Open-bottom ruled lists:** Separate rows with a `1px` top border (`border-top: 1px solid var(--sg-border-subtle)`) and leave the bottom edge of the final row open. Use `.fn-rule-strong` (`2px` solid `--sg-ink`) inside unboxed comparison or metric columns with a wide gap between columns.
-- **Bare headers, zero repeating chrome:** Omit eyebrow bars, progress strips, slide counters, and repeating logos. Reserve `.fn-credit` for an optional quiet bottom-left attribution or brand line on the closing slide only.
+- **Bare headers & quiet slide numbers:** Omit eyebrow bars, progress strips, and repeating logos. Include the quiet monospace slide number (`.fn-slide-num`, e.g. `2 / 11`) **by default on all non-cover slides** (bottom-right on paper, split-left, closing, and dark slides using `.fn-slide-num--dark`; bottom-left via `.fn-slide-num--left` on `split_photo_right` so it stays on warm paper; omit on `cover` or when `design_system.chrome.show_slide_number` is `false`). Reserve `.fn-credit` for an optional quiet bottom-left attribution or brand line on the closing slide only.
 - **Single-breath dark polarity (`dark_roles: ["interstitial"]`):** Light slides use solid warm paper (`--sg-ground`, zero dot grid). The cover is a full-bleed monochrome photo (or warm paper fallback), the closing is warm paper with a top monochrome photo strip, and `dark_ground` is reserved for a single dramatic `dark_statement` pause near the middle of the deck.
 - **Two-voice typography:** `Inter` carries bare headlines, body copy, and quiet two-digit indices (`01`–`05`). `Be Vietnam Pro` Black (`900`, bundled offline) drives tilted `-3deg` tape tags, plain tilted labels, and the `-4deg` closing stamp CTA (`--fn-font-stamp`). Both fonts support Latin and Vietnamese diacritics.
 - **Selective inline highlighter (`<mark class="fn-mark">`):** Highlight at most 1–2 key words inside a headline using `<mark class="fn-mark">...</mark>`. `extract-dom.ts` collapses borderless, shadowless, square `<mark>` into `TextNode.runs[].background_color`, keeping the entire heading as **one** editable text box in PowerPoint (`<a:highlight>`) and Google Slides (`TextStyle.backgroundColor`).
@@ -86,6 +86,7 @@ npx tsx scripts/templates.ts css --template field-notes --palette cartesian
       <div class="fn-row fn-row--index"><span class="fn-index-num">02</span><h3 class="fn-index-label">Task guide</h3></div>
     </div>
   </div>
+  <div class="fn-slide-num"><span>2 / 11</span></div>
 </section>
 ```
 
@@ -96,6 +97,7 @@ npx tsx scripts/templates.ts css --template field-notes --palette cartesian
   <div class="fn-tag fn-tag--dark fn-tag--lg">Pause for five seconds.</div>
   <h2 class="fn-title fn-title--lg fn-title--dark">What did you expect<br>to see right after clicking?</h2>
   <p class="fn-body-text fn-body-text--dark">Ask which label or cue gave them that expectation.</p>
+  <div class="fn-slide-num fn-slide-num--dark"><span>6 / 11</span></div>
 </section>
 ```
 

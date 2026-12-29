@@ -8,7 +8,7 @@ The default flat, high-clarity corporate presentation template. Pair it with any
 - **Dark polarity:** Reserved exclusively for `cover` and `closing` slides (`cm-slide--dark`).
 - **Cards & elevation:** Flat `surface` cards with `1px` `border_subtle` hairline borders, `12px` radius, and zero drop shadows.
 - **Header:** Inline uppercase `cm-eyebrow` above a `38px` **Action Title** (states the takeaway, 10 words max).
-- **Footer:** None (maximizes open canvas whitespace).
+- **Footer & slide numbers:** Compact bottom-right monospace counter (`.cm-slide-num`, e.g. `2 / 12`) rendered **by default on all non-cover slides** (omit on `cover`, use `.cm-slide-num--dark` on dark closing slides; disable only when `design_system.chrome.show_slide_number` is `false`).
 - **Density:** Keep each content slide to 40–50 words max and at least 30% open whitespace. Never repeat the same `layout_type` on two consecutive slides.
 
 ## 2. Layouts (`layout_type`)
@@ -48,5 +48,6 @@ Use `.slide-container.cm-slide--dark` for cover/closing and `.slide-container.cm
       <div class="cm-card">...</div>
     </div>
   </div>
+  <div class="cm-slide-num"><span>2 / 12</span></div>
 </section>
 ```

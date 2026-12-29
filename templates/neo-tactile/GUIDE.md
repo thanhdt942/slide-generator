@@ -13,7 +13,7 @@ A soft neo-brutalist seminar and technical deck template distilled from a 51-sli
 - **Persistent chrome:**
   - **Top-left:** Pill eyebrow (`nt-eyebrow`, uppercase section tag like `2.1 · CONTEXT PROTECTION`).
   - **Top-right:** Optional `nt-brand` slot (use `nt-brand--dark` on dark slides).
-  - **Bottom-right:** Segmented progress strip (`nt-progress`) on every slide except `cover` and `closing`. Highlight the current section with `nt-progress-pill--active`; use `nt-progress-pill--dark` for inactive pills on dark slides.
+  - **Bottom-right:** Segmented progress strip (`nt-progress`) paired **by default** with a compact monospace slide counter (`nt-slide-num`, e.g. `2 / 25`) on every non-cover slide (omit on `cover`, disable counter only when `design_system.chrome.show_slide_number` is `false`). Highlight the current section with `nt-progress-pill--active`; use `nt-progress-pill--dark` and `nt-slide-num--dark` on dark slides (or `nt-slide-num--standalone` when progress pills are omitted).
   - **Bottom-left:** Optional `nt-citation` italic source line aligned horizontally with `nt-progress`.
 - **Inline emphasis:** Wrap 1–3 key words inside headings, statement cards, or takeaway banners with `<span class="nt-accent">...</span>` — the extractor preserves inline colored and italic runs in both PowerPoint and Google Slides.
 - **SVG overlap safety:** Keep `<svg>` elements free of `<text>`. `extract-dom.ts` isolates each `<svg>` before rasterizing, so positioned HTML labels over curves, Venn diagrams, chevrons, or arrows stay natively editable without double-rendering.
@@ -92,6 +92,7 @@ npx tsx scripts/templates.ts css --template neo-tactile --palette broadside
     <div class="nt-progress-pill"><span>OPEN</span></div>
     <div class="nt-progress-pill nt-progress-pill--active"><span>I</span></div>
     <div class="nt-progress-pill"><span>II</span></div>
+    <div class="nt-slide-num"><span>2 / 14</span></div>
   </div>
 </section>
 ```
