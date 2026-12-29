@@ -61,9 +61,9 @@
     "takeaway_banner": "bottom_full_width"
   },
   "density": {
-    "title_max_words": 12,
-    "content_max_words": 55,
-    "min_whitespace_pct": 28,
+    "title_max_words": 10,
+    "content_max_words": 40,
+    "min_whitespace_pct": 40,
     "allow_consecutive_layout_for_reveal": true
   },
   "components": [

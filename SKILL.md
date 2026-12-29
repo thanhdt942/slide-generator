@@ -19,7 +19,7 @@ Execute the 6 stages below in order. Create a dedicated workspace directory for 
 3. If the topic requires current data or facts, research them before drafting slide copy.
 4. Read `references/schemas.md` (and `schemas/plan.schema.json`), then write `./workspace/<slug>/plan.json`.
    - **Required rule:** Never repeat the same `layout_type` on two consecutive slides (except consecutive progressive-reveal slides sharing a `reveal_group` when the template enables `allow_consecutive_layout_for_reveal`).
-   - Follow the template's density caps (concise titles and short, scannable phrases).
+   - **Stage-ready restraint (anti-slideument):** Treat each slide as a 3–5 second visual anchor for a live speaker, not a read-ahead document. Keep titles to 5–10 words, keep body copy to short scannable phrases, move full prose explanations into `speaker_notes`, and never repeat the title's conclusion in both body cards and a bottom banner.
 5. Validate `plan.json` against the selected template:
    ```bash
    npx tsx scripts/templates.ts validate --plan ./workspace/<slug>/plan.json
@@ -43,6 +43,7 @@ If an image slot returns `"status": "failed"`, switch that slide to a non-image 
    ```
 2. Write a **single file** `./workspace/<slug>/deck.html` embedding the generated `template.css` inside `<style>` (plus any slide-specific layout rules), combining `plan.json` copy, markup patterns from the resolved `guide_path` (and any local `assets[]` `file_uri`s returned by Stage 1's `inspect`), and verified image URLs from `assets.json`.
 3. Enforce the fixed `1280x720px` frame (`overflow: hidden`), set `data-slide-index="<1..N>"` on every `.slide-container`, and never place `<text>` inside `<svg>`.
+4. **Preserve breathing room (40%–55% whitespace):** Design around **one focal visual per slide** (one diagram, one chart + single summary block, or one metaphor image + short contrast). Keep diagram nodes to 2–4 word labels (no mini-paragraphs inside boxes), place borders/shadows selectively on hero elements rather than wrapping every label in a card, and omit bottom takeaway banners whenever the title already states the point.
 
 ## Stage 4: Visual QA Loop
 
@@ -53,8 +54,8 @@ npx tsx scripts/qa-screenshot.ts --html ./workspace/<slug>/deck.html --out ./wor
 ```
 
 1. Read `./workspace/<slug>/qa/qa_report.json`.
-2. If any slide reports `overflow: true` (listed in `overflow_slides`) or inspecting `slide_XX.png` reveals clipped, overlapping, or overcrowded text:
-   - Edit the affected `<section class="slide-container" data-slide-index="X">` directly in `deck.html`.
+2. If any slide reports `overflow: true` (listed in `overflow_slides`) or inspecting `slide_XX.png` reveals clipped, overlapping, overcrowded ("wall-of-boxes"), or overly text-heavy layouts:
+   - Edit the affected `<section class="slide-container" data-slide-index="X">` directly in `deck.html` (trim redundant prose, remove unnecessary wrapper cards/banners, and restore whitespace).
    - Re-run `qa-screenshot.ts` (maximum 2 repair rounds).
 
 ## Stage 5: Extract DOM to Layout IR (`layout_ir.json`)

@@ -111,12 +111,23 @@ Select from the verified Google Fonts below (maximum **2 primary font families**
 - **Friendly Display (English Headings):** Heading `Poppins` (SemiBold) + Body `Inter` (or `Be Vietnam Pro` for Vietnamese body)
 - **Editorial / Strategy Report:** Heading `Merriweather` + Body `Roboto` + Mono `JetBrains Mono`
 
-## 4. Layouts & Content Density
+## 4. Layouts, Content Density & Stage-Ready Visual Restraint
 
 Layouts are owned by each template rather than shared globally. Run `npx tsx scripts/templates.ts inspect --template <id>` and read its resolved `guide_path` after choosing your template:
 
-- `clean-minimal` keeps content slides to 40–50 words, 10-word action titles, 30%+ whitespace, and strictly forbids consecutive identical `layout_type`.
-- `field-notes` keeps content slides to 20–42 words, 2–7-word bare editorial headlines, 40%+ whitespace, zero bullet dots, and strictly forbids consecutive identical `layout_type`.
-- `mission-brief` keeps content slides to up to 55 words, 9-word operational action titles, 35%+ whitespace, zero bullet dots or status pills, and strictly forbids consecutive identical `layout_type`.
-- `neo-tactile` favors question-led titles (5–12 words), phrase-level bullets (2–6 words), bottom takeaway banners, and allows consecutive identical `layout_type` **only** for progressive-reveal diagrams sharing `reveal_group`.
-- `pastel-pop` pairs concise editorial headlines (<= 8 words), up to 55 content words, 35%+ whitespace, rotating full-bleed pastel washes (never repeating the same wash back-to-back), and strictly forbids consecutive identical `layout_type`.
+- `clean-minimal` keeps content slides to 35–45 words, 8–10 word action titles, 40%+ whitespace, and strictly forbids consecutive identical `layout_type`.
+- `field-notes` keeps content slides to 20–40 words, 2–7 word bare editorial headlines, 45%+ whitespace, zero bullet dots, and strictly forbids consecutive identical `layout_type`.
+- `mission-brief` keeps content slides to 35–45 words, 6–9 word operational action titles, 40%+ whitespace, zero bullet dots or status pills, and strictly forbids consecutive identical `layout_type`.
+- `neo-tactile` favors crisp titles (5–10 words), 2–4 word diagram node labels, selective takeaway banners (only when adding a distinct punchline), 40%–55% open dot-grid whitespace, and allows consecutive identical `layout_type` **only** for progressive-reveal diagrams sharing `reveal_group`.
+- `pastel-pop` pairs concise editorial headlines (<= 8 words), 30–45 content words, 40%+ whitespace, rotating full-bleed pastel washes (never repeating the same wash back-to-back), and strictly forbids consecutive identical `layout_type`.
+
+### Stage-Ready Visual Restraint (Anti-Slideument Rules)
+
+Slides for live talks are **visual anchors**, not read-ahead memos. Passing technical `overflow: false` is necessary but not sufficient — avoid edge-to-edge "wall-of-boxes" crowding by enforcing these six rules across every template:
+
+1. **3–5 second glance test:** An audience member should grasp the slide's visual structure and core point in 3–5 seconds, then listen to the speaker. Move explanations, examples, and edge cases into `speaker_notes`.
+2. **One focal point per slide:** Never stack three competing regions on one slide (for example: multi-node diagram + multi-card prose sidebar + bottom summary banner). Pair a diagram or benchmark chart with at most **one** focused hero metric or single dark summary column; pair a strong editorial image with at most 2–3 ultra-short contrast lines.
+3. **Zero triple repetition:** If the slide title already states the conclusion, do not repeat it inside body cards and again in a bottom takeaway banner. Reserve bottom takeaway banners for ~20–30% of slides (major pivots or chapter closers) where they deliver a distinct punchline.
+4. **2–4 word diagram nodes:** Keep flowchart, architecture, and decision-tree nodes strictly to scannable labels (e.g. `Tokenization`, `Kernel launch`, `GIL lock`). Do not embed 1–2 line prose descriptions inside diagram boxes or wrap every horizontal lane in wall-to-wall dashed fences unless trust/isolation boundaries are the explicit subject.
+5. **Selective elevation & generous whitespace (40%–55%):** Do not put thick borders and offset shadows around every text item on the canvas. Apply heavy framing selectively to the 1–2 hero focal elements per slide; let supporting questions, lane labels, and muted contrasts float directly on the open canvas.
+6. **Breathing cadence:** Break every 3–4 technical/data slides with a sparse breather slide (section divider, oversized single metric, short centered statement, or large metaphor visual with >55% whitespace) to prevent visual fatigue.
