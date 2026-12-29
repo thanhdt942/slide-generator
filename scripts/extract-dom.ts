@@ -2,12 +2,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { withSlidesPage } from "./lib/browser.js";
-import { cssColorToHex } from "./lib/colors.js";
+import {
+  cssColorToHex,
+  cssColorToHexWithAlpha,
+  normalizeOptionalAlpha,
+} from "./lib/colors.js";
 import { ROTATION_EPSILON_DEG, normalizeRotationDeg } from "./lib/geometry.js";
 import {
+  DeckPlanSchema,
   LayoutIRSchema,
   type ArrowHeadType,
   type BorderStyle,
+  type DeckPlan,
   type LayoutIR,
   type LayoutNode,
   type SlideIR,
@@ -19,17 +25,20 @@ import {
   CliUsageError,
   ensureDir,
   ensureParentDir,
+  getFlag,
   isDirectExecution,
   requireFlag,
 } from "./lib/cli.js";
 
 const USAGE =
-  "npx tsx scripts/extract-dom.ts --html <deck.html> --out <layout_ir.json> --raster-dir <dir>";
+  "npx tsx scripts/extract-dom.ts --html <deck.html> --out <layout_ir.json> --raster-dir <dir> [--plan <plan.json>]";
 
 export interface ExtractDomOptions {
   htmlPath: string;
   outPath: string;
   rasterDir: string;
+  planPath?: string;
+  plan?: DeckPlan;
 }
 
 interface RawTextRun {
@@ -39,6 +48,8 @@ interface RawTextRun {
   font_weight: number;
   italic: boolean;
   font_family: string;
+  opacity?: number;
+  href?: string | null;
 }
 
 type RawNode =
@@ -54,6 +65,7 @@ type RawNode =
       border_radius_px: number;
       border_style?: BorderStyle;
       rotation_deg?: number;
+      opacity?: number;
     }
   | {
       type: "text";
@@ -70,6 +82,8 @@ type RawNode =
       line_height_px: number;
       italic?: boolean;
       rotation_deg?: number;
+      opacity?: number;
+      href?: string | null;
       runs?: RawTextRun[];
     }
   | {
@@ -98,6 +112,9 @@ type RawNode =
         font_size_px: number;
         bold: boolean;
         font_family?: string;
+        col_span?: number;
+        row_span?: number;
+        align?: string;
       }>;
       col_widths_px?: number[];
       row_heights_px?: number[];
@@ -105,6 +122,7 @@ type RawNode =
       border_width_px?: number;
       cell_padding_x_px?: number;
       cell_padding_y_px?: number;
+      opacity?: number;
     }
   | {
       type: "line";
@@ -122,6 +140,7 @@ type RawNode =
       dash_style?: BorderStyle;
       begin_arrow?: ArrowHeadType;
       end_arrow?: ArrowHeadType;
+      opacity?: number;
     };
 
 interface RawSlide {
@@ -169,9 +188,26 @@ function normalizeNodeRotation(rawDeg: number | undefined): number | undefined {
   return Math.abs(normalized) > ROTATION_EPSILON_DEG ? normalized : undefined;
 }
 
+function normalizeSafeHref(rawHref: string | null | undefined): string | undefined {
+  if (!rawHref) return undefined;
+  const trimmed = rawHref.trim();
+  if (/^(?:https?:\/\/|mailto:)/i.test(trimmed)) {
+    return trimmed;
+  }
+  return undefined;
+}
+
 function normalizeTextRuns(
   rawRuns: RawTextRun[] | undefined,
-  base: { color: string; font_weight: number; italic: boolean; font_family: string }
+  base: {
+    color: string;
+    alpha?: number;
+    font_weight: number;
+    italic: boolean;
+    font_family: string;
+    href?: string;
+    opacity: number;
+  }
 ): TextRun[] | undefined {
   if (!rawRuns || rawRuns.length === 0) return undefined;
 
@@ -180,37 +216,47 @@ function normalizeTextRuns(
 
   for (const run of rawRuns) {
     if (!run.text) continue;
-    const runColor = cssColorToHex(run.color) ?? base.color;
+    const runOpacity = run.opacity ?? base.opacity;
+    const runColorParsed = cssColorToHexWithAlpha(run.color, runOpacity);
+    const runColor = runColorParsed?.hex ?? base.color;
+    const runAlpha = normalizeOptionalAlpha(runColorParsed?.alpha);
     const runBg = run.background_color ? cssColorToHex(run.background_color) : null;
     const runFont = normalizeFontFamily(run.font_family);
     const runWeight = run.font_weight;
     const runItalic = Boolean(run.italic);
+    const runHref = normalizeSafeHref(run.href) ?? base.href;
 
     const diffColor = runColor !== base.color;
+    const diffAlpha = runAlpha !== base.alpha;
     const diffBg = runBg !== null;
     const diffWeight = runWeight !== base.font_weight;
     const diffItalic = runItalic !== base.italic;
     const diffFont = runFont !== base.font_family;
+    const diffHref = runHref !== base.href;
 
-    if (diffColor || diffBg || diffWeight || diffItalic || diffFont) {
+    if (diffColor || diffAlpha || diffBg || diffWeight || diffItalic || diffFont || diffHref) {
       hasDifference = true;
     }
 
     const entry: TextRun = { text: run.text };
     if (diffColor) entry.color = runColor;
+    if (diffAlpha && runAlpha !== undefined) entry.alpha = runAlpha;
     if (diffBg) entry.background_color = runBg;
     if (diffWeight) entry.font_weight = runWeight;
     if (diffItalic) entry.italic = runItalic;
     if (diffFont) entry.font_family = runFont;
+    if (runHref && (diffHref || base.href)) entry.href = runHref;
 
     const prev = converted[converted.length - 1];
     if (
       prev &&
       prev.color === entry.color &&
+      prev.alpha === entry.alpha &&
       prev.background_color === entry.background_color &&
       prev.font_weight === entry.font_weight &&
       prev.italic === entry.italic &&
-      prev.font_family === entry.font_family
+      prev.font_family === entry.font_family &&
+      prev.href === entry.href
     ) {
       prev.text += entry.text;
     } else {
@@ -221,8 +267,20 @@ function normalizeTextRuns(
   return hasDifference && converted.length > 0 ? converted : undefined;
 }
 
-function convertRawSlidesToIR(rawSlides: RawSlide[]): LayoutIR {
-  const slides: SlideIR[] = rawSlides.map((rawSlide) => {
+function findPlanSlideNotes(
+  plan: DeckPlan | undefined,
+  slideIndex: number,
+  ordinal: number
+): string | undefined {
+  if (!plan) return undefined;
+  const matched =
+    plan.slides.find((s) => s.index === slideIndex) ?? plan.slides[ordinal - 1];
+  const notes = matched?.speaker_notes?.trim();
+  return notes ? notes : undefined;
+}
+
+function convertRawSlidesToIR(rawSlides: RawSlide[], plan?: DeckPlan): LayoutIR {
+  const slides: SlideIR[] = rawSlides.map((rawSlide, slideOrdIdx) => {
     const bgHex = cssColorToHex(rawSlide.background_color) ?? "#FFFFFF";
     const elements: LayoutNode[] = [];
     let zCounter = 1;
@@ -239,9 +297,16 @@ function convertRawSlidesToIR(rawSlides: RawSlide[]): LayoutIR {
       };
 
       if (raw.type === "shape") {
-        const fillHex = raw.fill_color ? cssColorToHex(raw.fill_color) : null;
-        const borderHex = raw.border_color ? cssColorToHex(raw.border_color) : null;
+        const opacity = raw.opacity ?? 1;
+        const fillParsed = raw.fill_color ? cssColorToHexWithAlpha(raw.fill_color, opacity) : null;
+        const borderParsed = raw.border_color
+          ? cssColorToHexWithAlpha(raw.border_color, opacity)
+          : null;
+        const fillHex = fillParsed?.hex ?? null;
+        const fillAlpha = normalizeOptionalAlpha(fillParsed?.alpha);
+        const borderHex = borderParsed?.hex ?? null;
         const borderWidth = borderHex ? round2(raw.border_width_px) : 0;
+        const borderAlpha = borderWidth > 0 ? normalizeOptionalAlpha(borderParsed?.alpha) : undefined;
         if (!fillHex && (!borderHex || borderWidth <= 0)) {
           continue;
         }
@@ -254,7 +319,9 @@ function convertRawSlidesToIR(rawSlides: RawSlide[]): LayoutIR {
           ...base,
           type: "shape",
           fill_color: fillHex,
+          ...(fillAlpha !== undefined ? { fill_alpha: fillAlpha } : {}),
           border_color: borderWidth > 0 ? borderHex : null,
+          ...(borderAlpha !== undefined ? { border_alpha: borderAlpha } : {}),
           border_width_px: borderWidth,
           border_radius_px: round2(raw.border_radius_px),
           ...(borderStyle ? { border_style: borderStyle } : {}),
@@ -262,14 +329,21 @@ function convertRawSlidesToIR(rawSlides: RawSlide[]): LayoutIR {
         });
         zCounter++;
       } else if (raw.type === "text") {
+        const opacity = raw.opacity ?? 1;
         const baseFont = normalizeFontFamily(raw.font_family);
-        const baseColor = cssColorToHex(raw.color) ?? "#0F172A";
+        const baseColorParsed = cssColorToHexWithAlpha(raw.color, opacity);
+        const baseColor = baseColorParsed?.hex ?? "#0F172A";
+        const baseAlpha = normalizeOptionalAlpha(baseColorParsed?.alpha);
         const baseItalic = Boolean(raw.italic);
+        const baseHref = normalizeSafeHref(raw.href);
         const runs = normalizeTextRuns(raw.runs, {
           color: baseColor,
+          alpha: baseAlpha,
           font_weight: raw.font_weight,
           italic: baseItalic,
           font_family: baseFont,
+          href: baseHref,
+          opacity,
         });
         const rawJoined = runs ? runs.map((r) => r.text).join("") : raw.text.replace(/\r\n/g, "\n");
         const trimmed = rawJoined.trim();
@@ -285,10 +359,12 @@ function convertRawSlidesToIR(rawSlides: RawSlide[]): LayoutIR {
           font_size_px: round2(raw.font_size_px),
           font_weight: raw.font_weight,
           color: baseColor,
+          ...(baseAlpha !== undefined ? { alpha: baseAlpha } : {}),
           align: normalizeTextAlign(raw.align),
           line_height_px: round2(raw.line_height_px),
           ...(baseItalic ? { italic: true } : {}),
           ...(rotationDeg !== undefined ? { rotation_deg: rotationDeg } : {}),
+          ...(baseHref ? { href: baseHref } : {}),
           ...(runs ? { runs } : {}),
         });
         zCounter++;
@@ -304,16 +380,28 @@ function convertRawSlidesToIR(rawSlides: RawSlide[]): LayoutIR {
         zCounter++;
       } else if (raw.type === "table") {
         if (raw.rows <= 0 || raw.cols <= 0) continue;
-        const cells: TableCell[] = raw.cells.map((cell) => ({
-          row: cell.row,
-          col: cell.col,
-          text: cell.text.trim(),
-          fill_color: cell.fill_color ? cssColorToHex(cell.fill_color) : null,
-          text_color: cssColorToHex(cell.text_color) ?? "#0F172A",
-          font_size_px: round2(cell.font_size_px),
-          bold: cell.bold,
-          ...(cell.font_family ? { font_family: normalizeFontFamily(cell.font_family) } : {}),
-        }));
+        const opacity = raw.opacity ?? 1;
+        const cells: TableCell[] = raw.cells.map((cell) => {
+          const cellFillParsed = cell.fill_color
+            ? cssColorToHexWithAlpha(cell.fill_color, opacity)
+            : null;
+          const cellFillAlpha = normalizeOptionalAlpha(cellFillParsed?.alpha);
+          const cellAlign = cell.align ? normalizeTextAlign(cell.align) : "LEFT";
+          return {
+            row: cell.row,
+            col: cell.col,
+            text: cell.text.trim(),
+            fill_color: cellFillParsed?.hex ?? null,
+            ...(cellFillAlpha !== undefined ? { fill_alpha: cellFillAlpha } : {}),
+            text_color: cssColorToHex(cell.text_color) ?? "#0F172A",
+            font_size_px: round2(cell.font_size_px),
+            bold: cell.bold,
+            ...(cell.font_family ? { font_family: normalizeFontFamily(cell.font_family) } : {}),
+            ...(cell.col_span && cell.col_span > 1 ? { col_span: cell.col_span } : {}),
+            ...(cell.row_span && cell.row_span > 1 ? { row_span: cell.row_span } : {}),
+            ...(cellAlign !== "LEFT" ? { align: cellAlign } : {}),
+          };
+        });
         let colWidthsPx: number[] | undefined;
         if (raw.col_widths_px && raw.col_widths_px.length === raw.cols) {
           const sum = raw.col_widths_px.reduce((acc, v) => acc + v, 0);
@@ -355,7 +443,10 @@ function convertRawSlidesToIR(rawSlides: RawSlide[]): LayoutIR {
         });
         zCounter++;
       } else if (raw.type === "line") {
-        const strokeHex = cssColorToHex(raw.stroke_color);
+        const opacity = raw.opacity ?? 1;
+        const strokeParsed = cssColorToHexWithAlpha(raw.stroke_color, opacity);
+        const strokeHex = strokeParsed?.hex ?? null;
+        const strokeAlpha = normalizeOptionalAlpha(strokeParsed?.alpha);
         const strokeWidth = round2(raw.stroke_width_px);
         if (!strokeHex || strokeWidth <= 0) continue;
         const dashStyle =
@@ -376,6 +467,7 @@ function convertRawSlidesToIR(rawSlides: RawSlide[]): LayoutIR {
           y2: round2(raw.y2),
           ...(points ? { points } : {}),
           stroke_color: strokeHex,
+          ...(strokeAlpha !== undefined ? { stroke_alpha: strokeAlpha } : {}),
           stroke_width_px: strokeWidth,
           ...(dashStyle ? { dash_style: dashStyle } : {}),
           ...(beginArrow ? { begin_arrow: beginArrow } : {}),
@@ -385,16 +477,26 @@ function convertRawSlidesToIR(rawSlides: RawSlide[]): LayoutIR {
       }
     }
 
+    const speakerNotes = findPlanSlideNotes(plan, rawSlide.index, slideOrdIdx + 1);
     return {
       index: rawSlide.index,
       background_color: bgHex,
       ...(rawSlide.background_image ? { background_image: normalizeImageSrc(rawSlide.background_image) } : {}),
+      ...(speakerNotes ? { speaker_notes: speakerNotes } : {}),
       elements,
     };
   });
 
+  const meta = plan
+    ? {
+        title: plan.meta.title,
+        language: plan.meta.language,
+      }
+    : undefined;
+
   return LayoutIRSchema.parse({
     canvas: { width_px: 1280, height_px: 720 },
+    ...(meta ? { meta } : {}),
     slides,
   });
 }
@@ -1203,17 +1305,29 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
     return true;
   }
 
-  function collectInlineRuns(el, style) {
+  function extractSafeHref(el) {
+    if (!el || el.tagName !== "A") return null;
+    const raw = (el.getAttribute("href") || "").trim();
+    if (!raw) return null;
+    const lower = raw.toLowerCase();
+    if (lower.startsWith("https://") || lower.startsWith("http://") || lower.startsWith("mailto:")) {
+      return raw;
+    }
+    return null;
+  }
+
+  function collectInlineRuns(el, style, baseOpacity) {
     if (el.children.length === 0) return undefined;
     const preserveWs = style.whiteSpace.startsWith("pre");
     const baseColor = style.color;
     const baseWeight = parseFontWeight(style.fontWeight);
     const baseItalic = style.fontStyle === "italic" || style.fontStyle === "oblique";
     const baseFont = style.fontFamily;
+    const baseHref = extractSafeHref(el);
     const runs = [];
     let prevEndedWithSpace = true;
 
-    function visit(node, color, bgColor, fontWeight, italic, fontFamily, textTransform) {
+    function visit(node, color, bgColor, fontWeight, italic, fontFamily, textTransform, opacity, href) {
       if (node.nodeType === Node.TEXT_NODE) {
         let txt = (node.textContent || "").replace(/\\r\\n/g, "\\n");
         if (!preserveWs) {
@@ -1233,6 +1347,8 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
           font_weight: fontWeight,
           italic,
           font_family: fontFamily,
+          opacity,
+          ...(href ? { href } : {}),
         });
         return;
       }
@@ -1249,12 +1365,16 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
           font_weight: fontWeight,
           italic,
           font_family: fontFamily,
+          opacity,
+          ...(href ? { href } : {}),
         });
         prevEndedWithSpace = true;
         return;
       }
       const cs = window.getComputedStyle(node);
-      if (cs.display === "none" || cs.visibility === "hidden" || Number.parseFloat(cs.opacity) === 0) {
+      const nodeOp = Number.parseFloat(cs.opacity);
+      const nextOpacity = opacity * (Number.isFinite(nodeOp) ? Math.max(0, Math.min(1, nodeOp)) : 1);
+      if (cs.display === "none" || cs.visibility === "hidden" || nextOpacity <= 0.001) {
         return;
       }
       const nextColor = cs.color;
@@ -1262,13 +1382,14 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
       const nextWeight = parseFontWeight(cs.fontWeight);
       const nextItalic = cs.fontStyle === "italic" || cs.fontStyle === "oblique";
       const nextFont = cs.fontFamily;
+      const nextHref = extractSafeHref(node) || href;
       for (const child of Array.from(node.childNodes)) {
-        visit(child, nextColor, nextBg, nextWeight, nextItalic, nextFont, cs.textTransform);
+        visit(child, nextColor, nextBg, nextWeight, nextItalic, nextFont, cs.textTransform, nextOpacity, nextHref);
       }
     }
 
     for (const child of Array.from(el.childNodes)) {
-      visit(child, baseColor, null, baseWeight, baseItalic, baseFont, style.textTransform);
+      visit(child, baseColor, null, baseWeight, baseItalic, baseFont, style.textTransform, baseOpacity, baseHref);
     }
 
     if (!preserveWs) {
@@ -1286,7 +1407,9 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
         r.background_color !== null ||
         r.font_weight !== baseWeight ||
         r.italic !== baseItalic ||
-        r.font_family !== baseFont
+        r.font_family !== baseFont ||
+        Math.abs((r.opacity ?? baseOpacity) - baseOpacity) > 0.005 ||
+        (r.href || null) !== baseHref
     );
     return hasDiff ? runs : undefined;
   }
@@ -1336,7 +1459,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
     const backgroundImage = slideEl.getAttribute("data-extract-bg-src") || undefined;
     const elements = [];
 
-    function pushTextFromElement(el, style, boxX, boxY, boxW, boxH, angleRad, rotField) {
+    function pushTextFromElement(el, style, boxX, boxY, boxW, boxH, angleRad, rotField, effOpacity) {
       const text = el.innerText.trim();
       if (!text) return;
 
@@ -1350,7 +1473,8 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
       const bb = Number.parseFloat(style.borderBottomWidth) || 0;
       const fontSizePx = Number.parseFloat(style.fontSize) || 16;
       const italic = style.fontStyle === "italic" || style.fontStyle === "oblique";
-      const runs = collectInlineRuns(el, style);
+      const baseHref = extractSafeHref(el);
+      const runs = collectInlineRuns(el, style, effOpacity);
       const innerW = Math.max(1, boxW - bl - br - pl - pr);
       const innerH = Math.max(1, boxH - bt - bb - pt - pb);
       const cx = boxX + boxW / 2;
@@ -1361,6 +1485,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
       const sin = Math.sin(angleRad);
       const tcx = cx + odx * cos - ody * sin;
       const tcy = cy + odx * sin + ody * cos;
+      const opacityField = effOpacity < 0.995 ? { opacity: effOpacity } : {};
 
       elements.push({
         type: "text",
@@ -1377,14 +1502,17 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
         line_height_px: parseLineHeight(style.lineHeight, fontSizePx),
         ...(italic ? { italic: true } : {}),
         ...rotField,
+        ...opacityField,
+        ...(baseHref ? { href: baseHref } : {}),
         ...(runs ? { runs } : {}),
       });
     }
 
-    function emitHardShadows(style, x, y, w, h, borderRadiusPx, angleRad, rotField) {
+    function emitHardShadows(style, x, y, w, h, borderRadiusPx, angleRad, rotField, effOpacity) {
       const shadows = parseHardBoxShadows(style.boxShadow, style.color);
       const cos = Math.cos(angleRad);
       const sin = Math.sin(angleRad);
+      const opacityField = effOpacity < 0.995 ? { opacity: effOpacity } : {};
       // Emit shadows back-to-front so CSS first shadow sits closest behind the element
       for (let i = shadows.length - 1; i >= 0; i--) {
         const sh = shadows[i];
@@ -1403,15 +1531,19 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
           border_width_px: 0,
           border_radius_px: borderRadiusPx > 0 ? Math.max(0, borderRadiusPx + sh.spread) : 0,
           ...rotField,
+          ...opacityField,
         });
       }
     }
 
-    function walk(el, parentMat) {
+    function walk(el, parentMat, parentOpacity) {
       if (SKIP_TAGS.has(el.tagName)) return;
 
       const style = window.getComputedStyle(el);
-      if (style.display === "none" || Number.parseFloat(style.opacity) === 0) {
+      const selfOpacity = Number.parseFloat(style.opacity);
+      const effOpacity =
+        parentOpacity * (Number.isFinite(selfOpacity) ? Math.max(0, Math.min(1, selfOpacity)) : 1);
+      if (style.display === "none" || effOpacity <= 0.001) {
         return;
       }
 
@@ -1421,6 +1553,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
       }
 
       const isHiddenSelf = style.visibility === "hidden";
+      const opacityField = effOpacity < 0.995 ? { opacity: effOpacity } : {};
       const rawX = rect.left - slideRect.left;
       const rawY = rect.top - slideRect.top;
       const rawW = rect.width;
@@ -1459,7 +1592,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
           const vecNodes = extractVectorSvgNodes(el, slideRect);
           if (vecNodes) {
             for (const vn of vecNodes) {
-              elements.push(vn);
+              elements.push(effOpacity < 0.995 ? { ...vn, opacity: effOpacity } : vn);
             }
           }
         }
@@ -1472,7 +1605,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
         if (!isHiddenSelf) {
           if (el.tagName === "IMG") {
             const borderRadiusPx = parseBorderRadiusPx(style.borderTopLeftRadius, rawW, rawH);
-            emitHardShadows(style, rawX, rawY, rawW, rawH, borderRadiusPx, 0, {});
+            emitHardShadows(style, rawX, rawY, rawW, rawH, borderRadiusPx, 0, {}, effOpacity);
           }
           elements.push({
             type: "image",
@@ -1494,6 +1627,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
           const rowEls = Array.from(el.rows);
           const cells = [];
           const rowHeights = [];
+          const occupied = [];
           let maxCols = 0;
           let detectedBorderColor = null;
           let detectedBorderWidth = 0;
@@ -1506,6 +1640,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
           }
 
           rowEls.forEach((tr, rowIdx) => {
+            if (!occupied[rowIdx]) occupied[rowIdx] = [];
             const trRect = tr.getBoundingClientRect();
             rowHeights.push(Math.max(1, trRect.height));
             const trStyle = window.getComputedStyle(tr);
@@ -1536,6 +1671,18 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
             let colCursor = 0;
 
             Array.from(tr.cells).forEach((cell) => {
+              while (occupied[rowIdx][colCursor]) {
+                colCursor++;
+              }
+              const cSpan = Math.max(1, cell.colSpan || 1);
+              const rSpan = Math.max(1, cell.rowSpan || 1);
+              for (let dr = 0; dr < rSpan; dr++) {
+                if (!occupied[rowIdx + dr]) occupied[rowIdx + dr] = [];
+                for (let dc = 0; dc < cSpan; dc++) {
+                  occupied[rowIdx + dr][colCursor + dc] = true;
+                }
+              }
+
               const cellStyle = window.getComputedStyle(cell);
               const cellBg = isVisibleColor(cellStyle.backgroundColor)
                 ? cellStyle.backgroundColor
@@ -1567,27 +1714,41 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
                 font_size_px: fontSizePx,
                 bold: weight >= 600 || cell.tagName === "TH",
                 font_family: cellStyle.fontFamily,
+                ...(cSpan > 1 ? { col_span: cSpan } : {}),
+                ...(rSpan > 1 ? { row_span: rSpan } : {}),
+                align: cellStyle.textAlign,
               });
 
-              colCursor += Math.max(1, cell.colSpan || 1);
+              colCursor += cSpan;
             });
 
-            if (colCursor > maxCols) maxCols = colCursor;
+            const rowWidthCols = Math.max(colCursor, occupied[rowIdx].length);
+            if (rowWidthCols > maxCols) maxCols = rowWidthCols;
           });
 
           if (rowEls.length > 0 && maxCols > 0) {
             const colWidths = new Array(maxCols).fill(0);
-            for (const tr of rowEls) {
+            const widthOccupied = [];
+            rowEls.forEach((tr, rowIdx) => {
+              if (!widthOccupied[rowIdx]) widthOccupied[rowIdx] = [];
               let c = 0;
               for (const cell of Array.from(tr.cells)) {
-                const span = Math.max(1, cell.colSpan || 1);
-                if (span === 1 && c < maxCols && colWidths[c] === 0) {
+                while (widthOccupied[rowIdx][c]) c++;
+                const cSpan = Math.max(1, cell.colSpan || 1);
+                const rSpan = Math.max(1, cell.rowSpan || 1);
+                for (let dr = 0; dr < rSpan; dr++) {
+                  if (!widthOccupied[rowIdx + dr]) widthOccupied[rowIdx + dr] = [];
+                  for (let dc = 0; dc < cSpan; dc++) {
+                    widthOccupied[rowIdx + dr][c + dc] = true;
+                  }
+                }
+                if (cSpan === 1 && c < maxCols && colWidths[c] === 0) {
                   const cw = cell.getBoundingClientRect().width;
                   if (cw > 0.5) colWidths[c] = cw;
                 }
-                c += span;
+                c += cSpan;
               }
-            }
+            });
             const colEls = Array.from(el.querySelectorAll(":scope > colgroup > col, :scope > col"));
             let colIdx = 0;
             for (const colEl of colEls) {
@@ -1624,6 +1785,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
               border_width_px: detectedBorderWidth,
               ...(cellPaddingX !== null ? { cell_padding_x_px: cellPaddingX } : {}),
               ...(cellPaddingY !== null ? { cell_padding_y_px: cellPaddingY } : {}),
+              ...opacityField,
             });
           }
         }
@@ -1636,7 +1798,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
           const src = el.currentSrc || el.src;
           if (src) {
             const borderRadiusPx = parseBorderRadiusPx(style.borderTopLeftRadius, rawW, rawH);
-            emitHardShadows(style, rawX, rawY, rawW, rawH, borderRadiusPx, 0, {});
+            emitHardShadows(style, rawX, rawY, rawW, rawH, borderRadiusPx, 0, {}, effOpacity);
             elements.push({
               type: "image",
               x: rawX,
@@ -1656,7 +1818,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
         const hasFill = isVisibleColor(style.backgroundColor);
         const visibleBorders = getBorderSides(style);
         const borderRadiusPx = parseBorderRadiusPx(style.borderTopLeftRadius, w, h);
-        emitHardShadows(style, x, y, w, h, borderRadiusPx, effectiveAngleRad, rotField);
+        emitHardShadows(style, x, y, w, h, borderRadiusPx, effectiveAngleRad, rotField, effOpacity);
 
         if (visibleBorders.length >= 1 && visibleBorders.length < 4) {
           const boxCx = x + w / 2;
@@ -1676,6 +1838,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
               border_width_px: 0,
               border_radius_px: borderRadiusPx,
               ...rotField,
+              ...opacityField,
             });
           }
           for (const b of visibleBorders) {
@@ -1702,6 +1865,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
               border_width_px: 0,
               border_radius_px: 0,
               ...rotField,
+              ...opacityField,
             });
           }
         } else if (hasFill || visibleBorders.length === 4) {
@@ -1722,6 +1886,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
             border_radius_px: borderRadiusPx,
             ...(borderStyle ? { border_style: borderStyle } : {}),
             ...rotField,
+            ...opacityField,
           });
         }
       }
@@ -1729,7 +1894,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
       // Priority 5: Text leaf or recurse into children
       if (el instanceof HTMLElement && canCollapseAsTextLeaf(el)) {
         if (!isHiddenSelf) {
-          pushTextFromElement(el, style, x, y, w, h, effectiveAngleRad, rotField);
+          pushTextFromElement(el, style, x, y, w, h, effectiveAngleRad, rotField, effOpacity);
         }
         return;
       }
@@ -1738,6 +1903,7 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
         const fontSizePx = Number.parseFloat(style.fontSize) || 16;
         const preserveWhitespace = style.whiteSpace.startsWith("pre");
         const italic = style.fontStyle === "italic" || style.fontStyle === "oblique";
+        const baseHref = extractSafeHref(el);
         for (const node of Array.from(el.childNodes)) {
           if (node.nodeType !== Node.TEXT_NODE) continue;
           const rawText = node.textContent || "";
@@ -1777,17 +1943,19 @@ const BROWSER_EXTRACT_SCRIPT = `(() => {
             line_height_px: parseLineHeight(style.lineHeight, fontSizePx),
             ...(italic ? { italic: true } : {}),
             ...rotField,
+            ...opacityField,
+            ...(baseHref ? { href: baseHref } : {}),
           });
         }
       }
 
       for (const child of sortPaintOrder(Array.from(el.children))) {
-        walk(child, totalMat);
+        walk(child, totalMat, effOpacity);
       }
     }
 
     for (const child of sortPaintOrder(Array.from(slideEl.children))) {
-      walk(child, IDENTITY_MAT);
+      walk(child, IDENTITY_MAT, 1);
     }
 
     slidesOut.push({
@@ -1827,6 +1995,12 @@ export async function extractDom(options: ExtractDomOptions): Promise<LayoutIR> 
   const absRasterDir = path.resolve(options.rasterDir);
   ensureParentDir(absOutPath);
   ensureDir(absRasterDir);
+
+  let plan: DeckPlan | undefined = options.plan;
+  if (!plan && options.planPath) {
+    const rawPlan = fs.readFileSync(path.resolve(options.planPath), "utf-8");
+    plan = DeckPlanSchema.parse(JSON.parse(rawPlan));
+  }
 
   return withSlidesPage(options.htmlPath, async (page) => {
     await page.addStyleTag({ content: HELPER_STYLE_CSS });
@@ -1951,7 +2125,7 @@ export async function extractDom(options: ExtractDomOptions): Promise<LayoutIR> 
 
     // Step 2 & 3: Traverse DOM in paint order and classify nodes
     const rawSlides = (await page.evaluate(BROWSER_EXTRACT_SCRIPT)) as RawSlide[];
-    const layoutIr = convertRawSlidesToIR(rawSlides);
+    const layoutIr = convertRawSlidesToIR(rawSlides, plan);
     fs.writeFileSync(absOutPath, `${JSON.stringify(layoutIr, null, 2)}\n`, "utf-8");
     return layoutIr;
   });
@@ -1962,8 +2136,9 @@ async function runCli(): Promise<void> {
   const htmlPath = requireFlag(args, "--html", USAGE);
   const outPath = requireFlag(args, "--out", USAGE);
   const rasterDir = requireFlag(args, "--raster-dir", USAGE);
+  const planPath = getFlag(args, "--plan");
 
-  const ir = await extractDom({ htmlPath, outPath, rasterDir });
+  const ir = await extractDom({ htmlPath, outPath, rasterDir, planPath });
   const totalElements = ir.slides.reduce((acc, s) => acc + s.elements.length, 0);
   console.log(
     JSON.stringify({

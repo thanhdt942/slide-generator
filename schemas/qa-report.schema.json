@@ -35,8 +35,38 @@
           "client_width": { "type": "number" },
           "scroll_height": { "type": "number" },
           "client_height": { "type": "number" },
-          "overflowing_children": { "type": "integer", "minimum": 0 }
+          "overflowing_children": { "type": "integer", "minimum": 0 },
+          "overflow_details": { "type": "array", "items": { "type": "string" } },
+          "broken_images": { "type": "array", "items": { "type": "string" } },
+          "svg_text_count": { "type": "integer", "minimum": 0 },
+          "chrome_overlaps": { "type": "array", "items": { "type": "string" } },
+          "estimated_whitespace_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+          "css_warnings": { "type": "array", "items": { "type": "string" } }
         }
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/QaIssue" }
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/QaIssue" }
+    },
+    "failed_fonts": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "$defs": {
+    "QaIssue": {
+      "type": "object",
+      "required": ["severity", "code", "message"],
+      "properties": {
+        "severity": { "type": "string", "enum": ["error", "warning"] },
+        "slide_index": { "type": "integer", "minimum": 1 },
+        "code": { "type": "string", "minLength": 1 },
+        "message": { "type": "string", "minLength": 1 }
       }
     }
   }

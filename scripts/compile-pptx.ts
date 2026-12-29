@@ -3,10 +3,24 @@ import path from "node:path";
 import PptxGenJSModule from "pptxgenjs";
 import { cleanHex } from "./lib/colors.js";
 import { ROTATION_EPSILON_DEG, computeBufferedTextRect } from "./lib/geometry.js";
-import { LayoutIRSchema, type LayoutIR, type LayoutNode } from "./lib/schemas.js";
-import { CliUsageError, ensureParentDir, isDirectExecution, requireFlag } from "./lib/cli.js";
+import {
+  DeckPlanSchema,
+  LayoutIRSchema,
+  type DeckPlan,
+  type LayoutIR,
+  type LayoutNode,
+  type TableCell,
+} from "./lib/schemas.js";
+import {
+  CliUsageError,
+  ensureParentDir,
+  getFlag,
+  isDirectExecution,
+  requireFlag,
+} from "./lib/cli.js";
 
-const USAGE = "npx tsx scripts/compile-pptx.ts --ir <layout_ir.json> --out <output.pptx>";
+const USAGE =
+  "npx tsx scripts/compile-pptx.ts --ir <layout_ir.json> --out <output.pptx> [--plan <plan.json>]";
 
 // Scale 1280x720px canvas proportionally to PowerPoint LAYOUT_WIDE (13.3333... x 7.5 in = 960 x 540 pt)
 export const PX_TO_IN = 1 / 96; // Exact 13.3333... / 1280 in per CSS px
@@ -24,17 +38,38 @@ const PptxGenJS = (
 export interface CompilePptxOptions {
   irPath: string;
   outPath: string;
+  planPath?: string;
+  plan?: DeckPlan;
+  title?: string;
+}
+
+export interface CompilePptxFromIROptions {
+  plan?: DeckPlan;
+  title?: string;
 }
 
 export interface CompilePptxResult {
   status: "ok";
   output: string;
   slides: number;
+  notes_count?: number;
 }
 
 function hasRotation(deg: number | undefined): deg is number {
   return deg !== undefined && Math.abs(deg) > ROTATION_EPSILON_DEG;
 }
+
+function alphaToTransparency(alpha: number | undefined): number | undefined {
+  if (alpha === undefined || !Number.isFinite(alpha) || alpha >= 0.995) return undefined;
+  return Math.max(0, Math.min(99, Math.round((1 - alpha) * 100)));
+}
+
+const ALIGN_MAP = {
+  LEFT: "left",
+  CENTER: "center",
+  RIGHT: "right",
+  JUSTIFY: "justify",
+} as const;
 
 function addNodeToSlide(
   pptx: PptxInstance,
@@ -66,19 +101,27 @@ function addNodeToSlide(
             : undefined;
       // PptxGenJS converts rectRadius as inches: adj = round(rectRadius * EMU * 100000 / min(cx, cy))
       const clampedRadiusIn = isRounded ? Math.min(el.border_radius_px, minSide / 2) * PX_TO_IN : 0;
+      const fillTransparency = alphaToTransparency(el.fill_alpha);
+      const borderTransparency = alphaToTransparency(el.border_alpha);
 
       slide.addShape(shapeType, {
         x,
         y,
         w,
         h,
-        fill: el.fill_color ? { color: cleanHex(el.fill_color) } : undefined,
+        fill: el.fill_color
+          ? {
+              color: cleanHex(el.fill_color),
+              ...(fillTransparency !== undefined ? { transparency: fillTransparency } : {}),
+            }
+          : undefined,
         line:
           el.border_color && el.border_width_px > 0
             ? {
                 color: cleanHex(el.border_color),
                 width: Math.max(0.5, el.border_width_px * PX_TO_PT),
                 ...(dashType ? { dashType } : {}),
+                ...(borderTransparency !== undefined ? { transparency: borderTransparency } : {}),
               }
             : { type: "none" },
         ...(isRounded ? { rectRadius: clampedRadiusIn } : {}),
@@ -88,13 +131,12 @@ function addNodeToSlide(
     }
 
     case "text": {
-      const alignMap = {
-        LEFT: "left",
-        CENTER: "center",
-        RIGHT: "right",
-        JUSTIFY: "justify",
-      } as const;
       const buffered = computeBufferedTextRect(x, y, w, h, el.align, el.rotation_deg ?? 0);
+      const lineSpacingPt =
+        el.line_height_px > 0 && Number.isFinite(el.line_height_px)
+          ? Number((el.line_height_px * PX_TO_PT).toFixed(2))
+          : undefined;
+      const baseTransparency = alphaToTransparency(el.alpha);
 
       const boxOpts = {
         x: buffered.x,
@@ -106,9 +148,11 @@ function addNodeToSlide(
         bold: el.font_weight >= 600,
         italic: Boolean(el.italic),
         color: cleanHex(el.color),
-        align: alignMap[el.align],
+        align: ALIGN_MAP[el.align],
         valign: "top" as const,
         margin: 0,
+        ...(lineSpacingPt ? { lineSpacing: lineSpacingPt } : {}),
+        ...(baseTransparency !== undefined ? { transparency: baseTransparency } : {}),
         ...(hasRotation(el.rotation_deg) ? { rotate: el.rotation_deg } : {}),
       };
 
@@ -123,18 +167,24 @@ function addNodeToSlide(
             bold: boolean;
             italic: boolean;
             color: string;
+            transparency?: number;
             highlight?: string;
+            hyperlink?: { url: string };
             breakLine?: boolean;
           };
         }> = [];
         for (const run of el.runs) {
+          const runTransparency = alphaToTransparency(run.alpha ?? el.alpha);
+          const runHref = run.href ?? el.href;
           const baseRunOpts = {
             fontFace: run.font_family ?? el.font_family,
             fontSize: el.font_size_px * PX_TO_PT,
             bold: (run.font_weight ?? el.font_weight) >= 600,
             italic: run.italic ?? Boolean(el.italic),
             color: cleanHex(run.color ?? el.color),
+            ...(runTransparency !== undefined ? { transparency: runTransparency } : {}),
             ...(run.background_color ? { highlight: cleanHex(run.background_color) } : {}),
+            ...(runHref ? { hyperlink: { url: runHref } } : {}),
           };
           const parts = run.text.split(/\r?\n/);
           parts.forEach((part, idx) => {
@@ -147,6 +197,11 @@ function addNodeToSlide(
           });
         }
         slide.addText(textItems, boxOpts);
+      } else if (el.href) {
+        slide.addText(
+          [{ text: el.text, options: { hyperlink: { url: el.href } } }],
+          boxOpts
+        );
       } else {
         slide.addText(el.text, boxOpts);
       }
@@ -179,9 +234,6 @@ function addNodeToSlide(
     }
 
     case "table": {
-      const grid: PptxTableRow[] = Array.from({ length: el.rows }, () =>
-        Array.from({ length: el.cols }, () => ({ text: "", options: {} }))
-      );
       const hasCellPadding =
         el.cell_padding_x_px !== undefined || el.cell_padding_y_px !== undefined;
       const padYPx = el.cell_padding_y_px ?? 0;
@@ -192,22 +244,60 @@ function addNodeToSlide(
         ? [padYPx * marginScale, padXPx * marginScale, padYPx * marginScale, padXPx * marginScale]
         : undefined;
 
+      const cellMap = new Map<string, TableCell>();
+      const covered = new Set<string>();
       for (const c of el.cells) {
         if (c.row < 0 || c.row >= el.rows || c.col < 0 || c.col >= el.cols) {
           continue;
         }
-        grid[c.row][c.col] = {
-          text: c.text,
-          options: {
-            fill: c.fill_color ? { color: cleanHex(c.fill_color) } : undefined,
-            color: cleanHex(c.text_color),
-            fontSize: c.font_size_px * PX_TO_PT,
-            bold: c.bold,
-            valign: "middle",
-            ...(c.font_family ? { fontFace: c.font_family } : {}),
-            ...(cellMargin ? { margin: cellMargin } : {}),
-          },
-        };
+        cellMap.set(`${c.row}:${c.col}`, c);
+        const cSpan = Math.min(c.col_span ?? 1, el.cols - c.col);
+        const rSpan = Math.min(c.row_span ?? 1, el.rows - c.row);
+        for (let dr = 0; dr < rSpan; dr++) {
+          for (let dc = 0; dc < cSpan; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            covered.add(`${c.row + dr}:${c.col + dc}`);
+          }
+        }
+      }
+
+      // PptxGenJS auto-splices _hmerge/_vmerge placeholders for colspan/rowspan, so covered slots must be omitted.
+      const grid: PptxTableRow[] = [];
+      for (let r = 0; r < el.rows; r++) {
+        const rowCells: PptxTableRow = [];
+        for (let col = 0; col < el.cols; col++) {
+          const key = `${r}:${col}`;
+          if (covered.has(key)) continue;
+          const c = cellMap.get(key);
+          if (!c) {
+            rowCells.push({ text: "", options: {} });
+            continue;
+          }
+          const cSpan = Math.min(c.col_span ?? 1, el.cols - c.col);
+          const rSpan = Math.min(c.row_span ?? 1, el.rows - c.row);
+          const fillTransparency = alphaToTransparency(c.fill_alpha);
+          rowCells.push({
+            text: c.text,
+            options: {
+              fill: c.fill_color
+                ? {
+                    color: cleanHex(c.fill_color),
+                    ...(fillTransparency !== undefined ? { transparency: fillTransparency } : {}),
+                  }
+                : undefined,
+              color: cleanHex(c.text_color),
+              fontSize: c.font_size_px * PX_TO_PT,
+              bold: c.bold,
+              valign: "middle",
+              ...(c.align ? { align: ALIGN_MAP[c.align] } : {}),
+              ...(c.font_family ? { fontFace: c.font_family } : {}),
+              ...(cellMargin ? { margin: cellMargin } : {}),
+              ...(cSpan > 1 ? { colspan: cSpan } : {}),
+              ...(rSpan > 1 ? { rowspan: rSpan } : {}),
+            },
+          });
+        }
+        grid.push(rowCells);
       }
 
       // Pass colW as an explicit array (scalar colW triggers a PptxGenJS Math.floor width truncation bug).
@@ -288,12 +378,14 @@ function addNodeToSlide(
         el.begin_arrow && el.begin_arrow !== "none" ? el.begin_arrow : undefined;
       const endArrowType =
         el.end_arrow && el.end_arrow !== "none" ? el.end_arrow : undefined;
+      const strokeTransparency = alphaToTransparency(el.stroke_alpha);
       const lineOpts = {
         color: cleanHex(el.stroke_color),
         width: Math.max(0.5, el.stroke_width_px * PX_TO_PT),
         ...(dashType ? { dashType } : {}),
         ...(beginArrowType ? { beginArrowType } : {}),
         ...(endArrowType ? { endArrowType } : {}),
+        ...(strokeTransparency !== undefined ? { transparency: strokeTransparency } : {}),
       };
 
       const pts = el.points;
@@ -373,15 +465,46 @@ function addNodeToSlide(
   }
 }
 
+function resolveSlideSpeakerNotes(
+  slideNotes: string | undefined,
+  plan: DeckPlan | undefined,
+  slideIndex: number,
+  ordinal: number
+): string | undefined {
+  const fromIr = slideNotes?.trim();
+  if (fromIr) return fromIr;
+  if (!plan) return undefined;
+  const planSlide =
+    plan.slides.find((s) => s.index === slideIndex) ?? plan.slides[ordinal - 1];
+  const fromPlan = planSlide?.speaker_notes?.trim();
+  return fromPlan ? fromPlan : undefined;
+}
+
 export async function compilePptxFromIR(
   irInput: LayoutIR,
-  outPath: string
+  outPath: string,
+  options: CompilePptxFromIROptions = {}
 ): Promise<CompilePptxResult> {
   const ir = LayoutIRSchema.parse(irInput);
   const pptx = new PptxGenJS();
   pptx.layout = "LAYOUT_WIDE"; // 13.3333... x 7.5 inches
 
-  for (const s of ir.slides) {
+  const effectiveTitle = (
+    options.title ??
+    options.plan?.meta.title ??
+    ir.meta?.title ??
+    ""
+  ).trim();
+  if (effectiveTitle) {
+    pptx.title = effectiveTitle;
+  }
+  if (ir.meta?.author) {
+    pptx.author = ir.meta.author;
+  }
+
+  let notesCount = 0;
+
+  ir.slides.forEach((s, idx) => {
     const slide = pptx.addSlide();
     if (s.background_image) {
       const isDataUri = s.background_image.startsWith("data:");
@@ -399,7 +522,13 @@ export async function compilePptxFromIR(
     for (const el of sortedElements) {
       addNodeToSlide(pptx, slide, el, s.index);
     }
-  }
+
+    const notes = resolveSlideSpeakerNotes(s.speaker_notes, options.plan, s.index, idx + 1);
+    if (notes) {
+      slide.addNotes(notes);
+      notesCount++;
+    }
+  });
 
   const absOutPath = path.resolve(outPath);
   ensureParentDir(absOutPath);
@@ -409,21 +538,28 @@ export async function compilePptxFromIR(
     status: "ok",
     output: outPath,
     slides: ir.slides.length,
+    ...(notesCount > 0 ? { notes_count: notesCount } : {}),
   };
 }
 
 export async function compilePptx(options: CompilePptxOptions): Promise<CompilePptxResult> {
   const rawIr = fs.readFileSync(options.irPath, "utf-8");
   const ir = LayoutIRSchema.parse(JSON.parse(rawIr));
-  return compilePptxFromIR(ir, options.outPath);
+  let plan = options.plan;
+  if (!plan && options.planPath) {
+    const rawPlan = fs.readFileSync(path.resolve(options.planPath), "utf-8");
+    plan = DeckPlanSchema.parse(JSON.parse(rawPlan));
+  }
+  return compilePptxFromIR(ir, options.outPath, { plan, title: options.title });
 }
 
 async function runCli(): Promise<void> {
   const args = process.argv.slice(2);
   const irPath = requireFlag(args, "--ir", USAGE);
   const outPath = requireFlag(args, "--out", USAGE);
+  const planPath = getFlag(args, "--plan");
 
-  const result = await compilePptx({ irPath, outPath });
+  const result = await compilePptx({ irPath, outPath, planPath });
   console.log(JSON.stringify(result));
 }
 

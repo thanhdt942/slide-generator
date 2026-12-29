@@ -8,6 +8,7 @@ import {
   cleanHex,
   contrastRatio,
   cssColorToHex,
+  cssColorToHexWithAlpha,
   hexToRgbFloat,
   mixHex,
   parseCssColor,
@@ -25,7 +26,12 @@ import {
   type LayoutIR,
 } from "../lib/schemas.js";
 import { fetchAssets, fetchAssetsForPlan } from "../fetch-assets.js";
-import { installSkill } from "../install-skill.js";
+import {
+  buildWindowsFontRegistryEntry,
+  installSkill,
+  readFontFullName,
+  type WindowsFontRegistryEntry,
+} from "../install-skill.js";
 import {
   DEFAULT_TEMPLATES_DIR,
   checkTemplate,
@@ -70,6 +76,7 @@ import { chromium } from "playwright";
 import {
   MAX_BATCH_REQUESTS,
   buildPresentationRequests,
+  buildSpeakerNotesRequests,
   chunkRequests,
   compileGslides,
   pxToEmu,
@@ -4074,6 +4081,520 @@ test("compile-html E2E in Playwright: responsive 16:9 scaling, navigation, hash,
     await context.close();
   } finally {
     await browser.close();
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("Group 1.1: speaker_notes and deck metadata flow from plan.json into LayoutIR, PPTX notesSlides, and Google Slides notesPage", async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-notes-"));
+  try {
+    const sampleHtml = path.resolve("fixtures/sample_deck.html");
+    const samplePlanPath = path.resolve("fixtures/sample_plan.json");
+    const samplePlan = DeckPlanSchema.parse(JSON.parse(fs.readFileSync(samplePlanPath, "utf-8")));
+    const irPath = path.join(tmpRoot, "layout_ir.json");
+    const pptxPath = path.join(tmpRoot, "notes.pptx");
+    const fallbackPptxPath = path.join(tmpRoot, "fallback_notes.pptx");
+
+    // 1. extractDom with --plan attaches meta and per-slide speaker_notes
+    const ir = await extractDom({
+      htmlPath: sampleHtml,
+      planPath: samplePlanPath,
+      outPath: irPath,
+      rasterDir: path.join(tmpRoot, "raster"),
+    });
+    assert.equal(ir.meta?.title, "Compile 16:9 HTML into Editable Slides");
+    assert.equal(ir.meta?.language, "en");
+    assert.equal(ir.slides[0].speaker_notes, samplePlan.slides[0].speaker_notes);
+    assert.equal(ir.slides[1].speaker_notes, samplePlan.slides[1].speaker_notes);
+    assert.equal(ir.slides[2].speaker_notes, samplePlan.slides[2].speaker_notes);
+
+    // 2. compilePptx emits ppt/notesSlides/notesSlideN.xml and docProps/core.xml title
+    const pptxResult = await compilePptx({ irPath, outPath: pptxPath });
+    assert.equal(pptxResult.status, "ok");
+    assert.equal(pptxResult.notes_count, 3);
+    const zipEntries = readZipEntries(fs.readFileSync(pptxPath));
+    const coreXml = zipEntries.get("docProps/core.xml")?.toString("utf-8") ?? "";
+    assert.ok(
+      coreXml.includes("Compile 16:9 HTML into Editable Slides"),
+      "PPTX docProps/core.xml must preserve presentation title"
+    );
+    const notes1Xml = zipEntries.get("ppt/notesSlides/notesSlide1.xml")?.toString("utf-8") ?? "";
+    const notes2Xml = zipEntries.get("ppt/notesSlides/notesSlide2.xml")?.toString("utf-8") ?? "";
+    const notes3Xml = zipEntries.get("ppt/notesSlides/notesSlide3.xml")?.toString("utf-8") ?? "";
+    assert.ok(notes1Xml.includes("Introduce the slide-generator architecture and pipeline goals."));
+    assert.ok(notes2Xml.includes("Explain how SVGs rasterize cleanly while text labels stay in HTML."));
+    assert.ok(notes3Xml.includes("Compare both compilation targets and explain the offline default."));
+
+    // 3. compilePptxFromIR falls back to explicit plan when IR lacks embedded speaker_notes
+    const irWithoutNotes: LayoutIR = {
+      canvas: ir.canvas,
+      slides: ir.slides.map(({ speaker_notes: _drop, ...rest }) => rest),
+    };
+    const fallbackResult = await compilePptxFromIR(irWithoutNotes, fallbackPptxPath, {
+      plan: samplePlan,
+    });
+    assert.equal(fallbackResult.notes_count, 3);
+    const fallbackZip = readZipEntries(fs.readFileSync(fallbackPptxPath));
+    assert.ok(
+      (fallbackZip.get("ppt/notesSlides/notesSlide1.xml")?.toString("utf-8") ?? "").includes(
+        "Introduce the slide-generator architecture"
+      )
+    );
+
+    // 4. Google Slides buildSpeakerNotesRequests & compileGslides second-pass notesPage insertText
+    const noteTargets = [
+      { objectId: "slide_001", slideProperties: { notesPage: { notesProperties: { speakerNotesObjectId: "notes_body_1" } } } },
+      { objectId: "slide_002", slideProperties: { notesPage: { notesProperties: { speakerNotesObjectId: "notes_body_2" } } } },
+      { objectId: "slide_003", slideProperties: { notesPage: { notesProperties: { speakerNotesObjectId: "notes_body_3" } } } },
+    ];
+    const directNotesReqs = buildSpeakerNotesRequests(ir, noteTargets);
+    assert.equal(directNotesReqs.length, 3);
+    assert.equal(directNotesReqs[0].insertText?.objectId, "notes_body_1");
+    assert.equal(directNotesReqs[0].insertText?.text, samplePlan.slides[0].speaker_notes);
+
+    let getCalled = false;
+    const batchCalls: Array<{ requests: unknown[] }> = [];
+    const slidesApi: SlidesApiSubset = {
+      presentations: {
+        async create() {
+          return { data: { presentationId: "pres_notes_1", slides: [{ objectId: "init_blank" }] } };
+        },
+        async get(params) {
+          getCalled = true;
+          assert.equal(params.presentationId, "pres_notes_1");
+          return { data: { slides: noteTargets } };
+        },
+        async batchUpdate(params) {
+          batchCalls.push({ requests: params.requestBody.requests });
+          return {};
+        },
+      },
+    };
+    const driveApi: DriveApiSubset = {
+      files: {
+        async create() {
+          return { data: { id: "drv_temp_1" } };
+        },
+        async delete() {
+          return {};
+        },
+      },
+      permissions: {
+        async create() {
+          return {};
+        },
+      },
+    };
+
+    const gslidesResult = await compileGslides({
+      irPath,
+      title: samplePlan.meta.title,
+      clients: { slidesApi, driveApi },
+    });
+    assert.equal(gslidesResult.status, "ok");
+    assert.equal(gslidesResult.notes_count, 3);
+    assert.equal(getCalled, true);
+    const allBatchReqs = batchCalls.flatMap((b) => b.requests) as Array<{
+      insertText?: { objectId?: string; text?: string };
+    }>;
+    assert.ok(
+      allBatchReqs.some(
+        (r) =>
+          r.insertText?.objectId === "notes_body_2" &&
+          r.insertText?.text === samplePlan.slides[1].speaker_notes
+      )
+    );
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("Group 1.2: Stage 1 plan validator checks density/Vietnamese fonts and Stage 4 QA gate catches deep overflow, chrome overlap, broken images, SVG text, and forbidden CSS", async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-qa-gate-"));
+  try {
+    // 1. Stage 1 plan validator: TITLE_TOO_LONG, CONTENT_TOO_DENSE, UNSUPPORTED_VIETNAMESE_FONT
+    const denseViPlan = DeckPlanSchema.parse({
+      meta: { title: "Vietnamese Strategy Deck", language: "vi", total_slides: 2 },
+      design_system: {
+        template: "clean-minimal",
+        palette_preset: "modern-tech-blue",
+        fonts: { heading: "Poppins", body: "Be Vietnam Pro", mono: "JetBrains Mono" },
+      },
+      slides: [
+        {
+          index: 1,
+          role: "cover",
+          layout_type: "hero_cover",
+          title: "Short Cover Title",
+          key_points: [],
+          speaker_notes: "",
+        },
+        {
+          index: 2,
+          role: "content",
+          layout_type: "three_card_grid",
+          title: "This slide title intentionally contains far more than ten words to trigger warning",
+          key_points: [
+            "Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon",
+            "One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty",
+            "First second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth",
+          ],
+          speaker_notes: "",
+        },
+      ],
+    });
+    const validation = validatePlanAgainstTemplate(denseViPlan, BUILTIN_ONLY);
+    assert.equal(validation.valid, true, "Density and font checks should warn without blocking valid plans");
+    assert.ok(validation.warnings.some((w) => w.code === "UNSUPPORTED_VIETNAMESE_FONT"));
+    assert.ok(validation.warnings.some((w) => w.code === "TITLE_TOO_LONG" && w.slide_index === 2));
+    assert.ok(validation.warnings.some((w) => w.code === "CONTENT_TOO_DENSE" && w.slide_index === 2));
+
+    // Safe Vietnamese font produces no UNSUPPORTED_VIETNAMESE_FONT warning
+    const okViValidation = validatePlanAgainstTemplate(
+      {
+        ...denseViPlan,
+        design_system: {
+          ...denseViPlan.design_system,
+          fonts: { heading: "Be Vietnam Pro", body: "Inter", mono: "JetBrains Mono" },
+        },
+      },
+      BUILTIN_ONLY
+    );
+    assert.ok(!okViValidation.warnings.some((w) => w.code === "UNSUPPORTED_VIETNAMESE_FONT"));
+
+    // 2. Stage 4 QA gate on targeted defect slides
+    const defectHtmlPath = path.join(tmpRoot, "defects.html");
+    fs.writeFileSync(
+      defectHtmlPath,
+      `<!DOCTYPE html><html><head><style>
+        body { margin: 0; }
+        .slide-container { width: 1280px; height: 720px; position: relative; overflow: hidden; box-sizing: border-box; padding: 48px; background: #F8FAFC; font-family: Arial, sans-serif; }
+        .outer-body { display: flex; gap: 20px; }
+        .nested-grid { flex: 1; }
+        .nested-card { height: 70px; overflow: hidden; padding: 12px; background: #FFFFFF; border: 1px solid #CBD5E1; }
+        .cm-slide-num { position: absolute; right: 48px; bottom: 20px; font-size: 14px; color: #475569; }
+        .colliding-note { position: absolute; right: 36px; bottom: 16px; width: 260px; font-size: 18px; margin: 0; }
+        .bad-css { backdrop-filter: blur(6px); box-shadow: 0 4px 14px rgba(0,0,0,0.25); padding: 16px; background: #FFFFFF; }
+        .bad-pseudo::before { content: "BULLET "; }
+      </style></head><body>
+        <!-- Slide 1: Deep nested card overflow (3 levels below .slide-container) -->
+        <section class="slide-container" data-slide-index="1">
+          <div class="outer-body">
+            <div class="nested-grid">
+              <div class="nested-card">
+                <p style="margin:0; font-size:20px; line-height:1.6;">Line 1 inside nested card.<br/>Line 2 inside nested card.<br/>Line 3 overflows hidden card.<br/>Line 4 definitely clipped.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- Slide 2: Chrome overlap with slide number -->
+        <section class="slide-container" data-slide-index="2">
+          <p class="colliding-note">Bottom caption colliding with counter</p>
+          <div class="cm-slide-num"><span>2 / 5</span></div>
+        </section>
+        <!-- Slide 3: Broken image + forbidden SVG <text> -->
+        <section class="slide-container" data-slide-index="3">
+          <img src="file:///nonexistent_slide_gen_qa_asset_404.png" width="200" height="120" />
+          <svg width="240" height="60" viewBox="0 0 240 60">
+            <rect x="0" y="0" width="240" height="60" fill="#2563EB" />
+            <text x="20" y="36" fill="#FFFFFF" font-size="20">Baked Text</text>
+          </svg>
+        </section>
+        <!-- Slide 4: Forbidden deck CSS + pseudo-element text -->
+        <section class="slide-container" data-slide-index="4">
+          <div class="bad-css"><p class="bad-pseudo">Pseudo item</p></div>
+        </section>
+        <!-- Slide 5: Clean spacious slide -->
+        <section class="slide-container" data-slide-index="5">
+          <h2 style="margin:0; font-size:36px;">Clean spacious heading</h2>
+          <div class="cm-slide-num"><span>5 / 5</span></div>
+        </section>
+      </body></html>`,
+      "utf-8"
+    );
+
+    const qaReport = await runQaScreenshot({
+      htmlPath: defectHtmlPath,
+      outDir: path.join(tmpRoot, "qa"),
+    });
+    assert.equal(qaReport.total_slides, 5);
+    assert.deepEqual(qaReport.overflow_slides, [1], "Deep nested clipped card on slide 1 must be flagged");
+    assert.ok(
+      qaReport.details?.[0].overflow_details?.some((d) => d.includes("nested-card")),
+      "overflow_details should name the clipped nested card"
+    );
+    assert.ok(
+      qaReport.issues?.some((iss) => iss.code === "CHROME_OVERLAP" && iss.slide_index === 2),
+      "Slide 2 chrome overlap with .cm-slide-num must be reported"
+    );
+    assert.ok(
+      qaReport.issues?.some((iss) => iss.code === "BROKEN_IMAGE" && iss.slide_index === 3),
+      "Slide 3 broken image must be reported"
+    );
+    assert.ok(
+      qaReport.issues?.some((iss) => iss.code === "FORBIDDEN_SVG_TEXT" && iss.slide_index === 3),
+      "Slide 3 forbidden <svg><text> must be reported"
+    );
+    assert.equal(qaReport.details?.[2].svg_text_count, 1);
+    assert.ok(
+      qaReport.warnings?.some((w) => w.code === "FORBIDDEN_CSS_BACKDROP_FILTER" && w.slide_index === 4)
+    );
+    assert.ok(
+      qaReport.warnings?.some((w) => w.code === "FORBIDDEN_CSS_SHADOW" && w.slide_index === 4)
+    );
+    assert.ok(
+      qaReport.warnings?.some((w) => w.code === "PSEUDO_ELEMENT_TEXT" && w.slide_index === 4)
+    );
+    assert.ok(
+      (qaReport.details?.[4].estimated_whitespace_pct ?? 0) >= 60,
+      `Clean slide 5 should have high whitespace, got ${qaReport.details?.[4].estimated_whitespace_pct}`
+    );
+    assert.ok(
+      !qaReport.issues?.some((iss) => iss.slide_index === 5),
+      "Clean slide 5 must have zero hard QA issues"
+    );
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("Group 1.3: HTML-to-slide fidelity preserves line_height, rgba/opacity alpha, merged table spans/alignment, and clickable hyperlinks in IR, PPTX, and Google Slides", async () => {
+  // Unit test alpha color helper
+  const rgbaParsed = cssColorToHexWithAlpha("rgba(37, 99, 235, 0.25)");
+  assert.deepEqual(rgbaParsed, { hex: "#2563EB", alpha: 0.25 });
+  const multParsed = cssColorToHexWithAlpha("#FFFFFF", 0.5);
+  assert.deepEqual(multParsed, { hex: "#FFFFFF", alpha: 0.5 });
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-fidelity-"));
+  try {
+    const htmlPath = path.join(tmpRoot, "fidelity.html");
+    const irPath = path.join(tmpRoot, "layout_ir.json");
+    const pptxPath = path.join(tmpRoot, "fidelity.pptx");
+
+    fs.writeFileSync(
+      htmlPath,
+      `<!DOCTYPE html><html><head><style>
+        body { margin: 0; }
+        .slide-container { width: 1280px; height: 720px; position: relative; overflow: hidden; box-sizing: border-box; padding: 48px; background: #0F172A; font-family: Inter, Arial, sans-serif; color: #F8FAFC; }
+        .glass-card { width: 460px; padding: 20px; background-color: rgba(37, 99, 235, 0.25); border: 2px solid rgba(248, 250, 252, 0.5); border-radius: 12px; }
+        .spaced-copy { margin: 0 0 12px 0; font-size: 20px; line-height: 36px; color: #F8FAFC; }
+        .faded-box { margin-top: 12px; opacity: 0.4; background-color: #10B981; padding: 10px 14px; border-radius: 8px; }
+        .links-row { margin-top: 14px; font-size: 18px; line-height: 28px; }
+        .links-row a { color: #38BDF8; }
+        .standalone-link { display: inline-block; margin-top: 8px; font-size: 16px; color: #A5B4FC; }
+        table.merged { width: 620px; border-collapse: collapse; margin-top: 20px; table-layout: fixed; }
+        table.merged th, table.merged td { padding: 10px 12px; border: 1px solid #334155; font-size: 16px; color: #F8FAFC; }
+        table.merged th { background-color: rgba(37, 99, 235, 0.6); text-align: center; }
+        table.merged td.num { text-align: right; }
+      </style></head><body>
+        <section class="slide-container" data-slide-index="1">
+          <div class="glass-card">
+            <p class="spaced-copy">Line height fidelity check across two lines of crisp body copy.</p>
+          </div>
+          <div class="faded-box"><span>Muted container</span></div>
+          <p class="links-row">Read <a href="https://example.com/docs">the docs</a> or <a href="javascript:alert(1)">unsafe</a>.</p>
+          <a class="standalone-link" href="mailto:team@example.com">Contact team</a>
+          <table class="merged">
+            <thead>
+              <tr><th colspan="2">Summary Metrics</th><th>Delta</th></tr>
+            </thead>
+            <tbody>
+              <tr><td rowspan="2">Core API</td><td class="num">42 ms</td><td class="num">-18%</td></tr>
+              <tr><td class="num">99.98%</td><td class="num">+0.2%</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </body></html>`,
+      "utf-8"
+    );
+
+    const ir = await extractDom({
+      htmlPath,
+      outPath: irPath,
+      rasterDir: path.join(tmpRoot, "raster"),
+    });
+    const elems = ir.slides[0].elements;
+
+    // 1. Alpha transparency on RGBA card & opacity container
+    const glassShape = elems.find(
+      (e) => e.type === "shape" && e.fill_color === "#2563EB"
+    );
+    assert.ok(glassShape && glassShape.type === "shape");
+    assert.equal(glassShape.fill_alpha, 0.25);
+    assert.equal(glassShape.border_alpha, 0.5);
+
+    const fadedShape = elems.find(
+      (e) => e.type === "shape" && e.fill_color === "#10B981"
+    );
+    assert.ok(fadedShape && fadedShape.type === "shape");
+    assert.equal(fadedShape.fill_alpha, 0.4);
+
+    // 2. Hyperlinks (inline safe link + standalone mailto + ignored javascript:)
+    const inlineLinkText = elems.find(
+      (e) => e.type === "text" && e.text.includes("the docs")
+    );
+    assert.ok(inlineLinkText && inlineLinkText.type === "text" && inlineLinkText.runs);
+    assert.ok(
+      inlineLinkText.runs.some(
+        (r) => r.text === "the docs" && r.href === "https://example.com/docs"
+      )
+    );
+    assert.ok(
+      !inlineLinkText.runs.some((r) => r.href?.startsWith("javascript:")),
+      "Unsafe javascript: href must be stripped"
+    );
+
+    const standaloneLink = elems.find(
+      (e) => e.type === "text" && e.text === "Contact team"
+    );
+    assert.ok(standaloneLink && standaloneLink.type === "text");
+    assert.equal(standaloneLink.href, "mailto:team@example.com");
+
+    // 3. Table col_span, row_span, row-2 shifted col index, header fill_alpha, and cell align
+    const table = elems.find((e) => e.type === "table");
+    assert.ok(table && table.type === "table");
+    assert.equal(table.rows, 3);
+    assert.equal(table.cols, 3);
+    const headerSpanCell = table.cells.find((c) => c.row === 0 && c.col === 0);
+    assert.equal(headerSpanCell?.col_span, 2);
+    assert.equal(headerSpanCell?.align, "CENTER");
+    assert.equal(headerSpanCell?.fill_alpha, 0.6);
+    const rowSpanCell = table.cells.find((c) => c.row === 1 && c.col === 0);
+    assert.equal(rowSpanCell?.row_span, 2);
+    const shiftedRow2Cell = table.cells.find((c) => c.row === 2 && c.text === "99.98%");
+    assert.equal(shiftedRow2Cell?.col, 1, "Cell after rowspan=2 must shift to col 1, not col 0");
+    assert.equal(shiftedRow2Cell?.align, "RIGHT");
+
+    // 4. Verify PPTX OOXML output
+    await compilePptx({ irPath, outPath: pptxPath });
+    const zipEntries = readZipEntries(fs.readFileSync(pptxPath));
+    const slide1Xml = zipEntries.get("ppt/slides/slide1.xml")!.toString("utf-8");
+    const slide1Rels = zipEntries.get("ppt/slides/_rels/slide1.xml.rels")!.toString("utf-8");
+    assert.ok(slide1Xml.includes('<a:spcPts val="2700"/>'), "36px line-height should compile to 27pt (<a:spcPts val=\"2700\"/>)");
+    assert.ok(slide1Xml.includes('<a:alpha val="25000"/>'), "0.25 fill_alpha should compile to 25% alpha in OOXML");
+    assert.ok(slide1Xml.includes('gridSpan="2"'), "col_span=2 should compile to gridSpan=\"2\"");
+    assert.ok(slide1Xml.includes('rowSpan="2"'), "row_span=2 should compile to rowSpan=\"2\"");
+    assert.ok(slide1Xml.includes('hMerge="1"') && slide1Xml.includes('vMerge="1"'), "Merged table must emit hMerge and vMerge placeholders");
+    assert.ok(slide1Xml.includes('algn="r"'), "RIGHT-aligned table cell must emit algn=\"r\"");
+    assert.ok(slide1Xml.includes("<a:hlinkClick"), "Hyperlinks must emit <a:hlinkClick> in PPTX");
+    assert.ok(slide1Rels.includes("https://example.com/docs"));
+    assert.ok(slide1Rels.includes("mailto:team@example.com"));
+
+    // 5. Verify Google Slides API request output
+    const gReqs = buildPresentationRequests(ir);
+    assert.ok(
+      gReqs.some(
+        (r) =>
+          r.updateShapeProperties?.shapeProperties?.shapeBackgroundFill?.solidFill?.alpha === 0.25 &&
+          String(r.updateShapeProperties.fields).split(",").includes("shapeBackgroundFill.solidFill.alpha")
+      ),
+      "Google Slides shape must preserve fill_alpha"
+    );
+    assert.ok(
+      gReqs.some(
+        (r) =>
+          r.updateParagraphStyle?.style?.lineSpacing === 150 &&
+          String(r.updateParagraphStyle.fields).split(",").includes("lineSpacing")
+      ),
+      "36px line-height on 20px font should emit lineSpacing 150% in Google Slides"
+    );
+    assert.ok(
+      gReqs.some(
+        (r) =>
+          r.updateTextStyle?.style?.link?.url === "https://example.com/docs" &&
+          String(r.updateTextStyle.fields).split(",").includes("link")
+      ),
+      "Inline link must emit TextStyle.link in Google Slides"
+    );
+    assert.ok(
+      gReqs.some(
+        (r) =>
+          r.updateTextStyle?.style?.link?.url === "mailto:team@example.com" &&
+          String(r.updateTextStyle.fields).split(",").includes("link")
+      ),
+      "Standalone link must emit TextStyle.link in Google Slides"
+    );
+    assert.ok(
+      gReqs.some(
+        (r) =>
+          r.mergeTableCells?.tableRange?.location?.rowIndex === 0 &&
+          r.mergeTableCells.tableRange.columnSpan === 2
+      ),
+      "col_span=2 must emit mergeTableCells in Google Slides"
+    );
+    assert.ok(
+      gReqs.some(
+        (r) =>
+          r.mergeTableCells?.tableRange?.location?.rowIndex === 1 &&
+          r.mergeTableCells.tableRange.rowSpan === 2
+      ),
+      "row_span=2 must emit mergeTableCells in Google Slides"
+    );
+    assert.ok(
+      gReqs.some(
+        (r) =>
+          r.updateParagraphStyle?.cellLocation?.rowIndex === 2 &&
+          r.updateParagraphStyle.cellLocation.columnIndex === 1 &&
+          r.updateParagraphStyle.style?.alignment === "END"
+      ),
+      "RIGHT-aligned table cell must emit cellLocation alignment END in Google Slides"
+    );
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("Group 1.4: assets/fonts bundles Montserrat and JetBrains Mono and installSkill registers Windows TrueType entries cleanly", () => {
+  const requiredNewFonts = [
+    "assets/fonts/montserrat/Montserrat[wght].ttf",
+    "assets/fonts/montserrat/Montserrat-Italic[wght].ttf",
+    "assets/fonts/jetbrainsmono/JetBrainsMono[wght].ttf",
+    "assets/fonts/jetbrainsmono/JetBrainsMono-Italic[wght].ttf",
+  ];
+  for (const rel of requiredNewFonts) {
+    const abs = path.resolve(rel);
+    assert.ok(fs.existsSync(abs), `Missing bundled font: ${rel}`);
+    assert.ok(fs.statSync(abs).size > 100_000, `Bundled font unexpectedly small: ${rel}`);
+  }
+
+  // Zero-dependency OpenType name-table parsing reads real TrueType full font names
+  const montEntry = buildWindowsFontRegistryEntry(
+    path.resolve("assets/fonts/montserrat/Montserrat[wght].ttf")
+  );
+  assert.match(montEntry.valueName, /Montserrat.*\(TrueType\)$/);
+  const jbEntry = buildWindowsFontRegistryEntry(
+    path.resolve("assets/fonts/jetbrainsmono/JetBrainsMono[wght].ttf")
+  );
+  assert.match(jbEntry.valueName, /JetBrains Mono.*\(TrueType\)$/);
+  assert.equal(readFontFullName(Buffer.from("not-a-font"), "MyCustom-Bold.ttf"), "My Custom Bold");
+
+  // installSkill copies all bundled fonts and invokes Windows registry hook with unique TrueType entries
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-fonts-"));
+  try {
+    const targetDir = path.join(tmpRoot, "skill");
+    const fontsDir = path.join(tmpRoot, "fonts");
+    const registered: WindowsFontRegistryEntry[] = [];
+    const res = installSkill({
+      targetDir,
+      installFonts: true,
+      fontsTargetDir: fontsDir,
+      registerWindowsFont: (entry) => registered.push(entry),
+    });
+    assert.equal(res.status, "ok");
+    assert.ok(res.fonts_installed >= 43, `Expected >= 43 bundled fonts, got ${res.fonts_installed}`);
+    assert.equal(res.fonts_registered, res.fonts_installed);
+    assert.equal(registered.length, res.fonts_installed);
+    assert.equal(
+      new Set(registered.map((r) => r.valueName.toLowerCase())).size,
+      registered.length,
+      "All registered Windows font value names must be unique"
+    );
+    assert.ok(registered.some((r) => /Montserrat/i.test(r.valueName)));
+    assert.ok(registered.some((r) => /JetBrains Mono/i.test(r.valueName)));
+    assert.ok(
+      registered.every((r) => r.filePath.startsWith(fontsDir) && /\((TrueType|OpenType)\)$/.test(r.valueName))
+    );
+  } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });

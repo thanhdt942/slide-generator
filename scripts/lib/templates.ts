@@ -912,6 +912,13 @@ export function renderCssForPlan(
   });
 }
 
+const NON_VIETNAMESE_CURATED_FONTS = new Set(["poppins"]);
+
+function countWords(text: string | undefined): number {
+  if (!text) return 0;
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
 export function validatePlanAgainstTemplate(
   planInput: DeckPlan,
   options?: string | TemplateResolveOptions
@@ -997,6 +1004,22 @@ export function validatePlanAgainstTemplate(
     ? new Set(plan.design_system.chrome.sections)
     : null;
 
+  if (/^vi(?:-|$)/i.test(plan.meta.language.trim())) {
+    const fontSlots: Array<{ slot: "heading" | "body"; family: string }> = [
+      { slot: "heading", family: plan.design_system.fonts.heading },
+      { slot: "body", family: plan.design_system.fonts.body },
+    ];
+    for (const { slot, family } of fontSlots) {
+      if (NON_VIETNAMESE_CURATED_FONTS.has(family.trim().toLowerCase())) {
+        warnings.push({
+          severity: "warning",
+          code: "UNSUPPORTED_VIETNAMESE_FONT",
+          message: `design_system.fonts.${slot} ("${family}") lacks full Vietnamese diacritic support for meta.language "${plan.meta.language}"; prefer Be Vietnam Pro, Inter, Montserrat, Manrope, or Plus Jakarta Sans.`,
+        });
+      }
+    }
+  }
+
   for (let i = 0; i < plan.slides.length; i++) {
     const slide = plan.slides[i];
     const layout = layoutMap.get(slide.layout_type);
@@ -1014,6 +1037,31 @@ export function validatePlanAgainstTemplate(
         code: "ROLE_LAYOUT_MISMATCH",
         message: `Slide ${slide.index} has role "${slide.role}", while layout "${slide.layout_type}" declares roles [${layout.roles.join(", ")}]`,
       });
+    }
+
+    const titleWords = countWords(slide.title);
+    if (slide.role !== "interstitial" && titleWords > manifest.density.title_max_words) {
+      warnings.push({
+        severity: "warning",
+        slide_index: slide.index,
+        code: "TITLE_TOO_LONG",
+        message: `Slide ${slide.index} title has ${titleWords} words (template "${templateId}" target <= ${manifest.density.title_max_words}).`,
+      });
+    }
+
+    if (slide.role === "content") {
+      const contentWords =
+        countWords(slide.subtitle) +
+        slide.key_points.reduce((sum, pt) => sum + countWords(pt), 0) +
+        countWords(slide.takeaway);
+      if (contentWords > manifest.density.content_max_words) {
+        warnings.push({
+          severity: "warning",
+          slide_index: slide.index,
+          code: "CONTENT_TOO_DENSE",
+          message: `Slide ${slide.index} has ${contentWords} planned body words (template "${templateId}" target <= ${manifest.density.content_max_words}); move prose detail into speaker_notes.`,
+        });
+      }
     }
 
     if (sections && slide.section && !sections.has(slide.section)) {
