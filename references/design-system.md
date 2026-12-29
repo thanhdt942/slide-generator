@@ -120,6 +120,7 @@ Layouts are owned by each template rather than shared globally. Run `npx tsx scr
 - `mission-brief` keeps content slides to 35–45 words, 6–9 word operational action titles, 40%+ whitespace, zero bullet dots or status pills, and strictly forbids consecutive identical `layout_type`.
 - `neo-tactile` favors crisp titles (5–10 words), 2–4 word diagram node labels, selective takeaway banners (only when adding a distinct punchline), 40%–55% open dot-grid whitespace, and allows consecutive identical `layout_type` **only** for progressive-reveal diagrams sharing `reveal_group`.
 - `pastel-pop` pairs concise editorial headlines (<= 8 words), 30–45 content words, 40%+ whitespace, rotating full-bleed pastel washes (never repeating the same wash back-to-back), and strictly forbids consecutive identical `layout_type`.
+- **Default slide numbers across all templates:** Every built-in template renders a crisp, palette-aware slide counter (e.g. `2 / N`) on all non-cover slides by default (`design_system.chrome.show_slide_number`, default `true`), omitted on the opening `cover` slide. Disable only when the user explicitly requests unnumbered slides (`show_slide_number: false`).
 
 ### Stage-Ready Visual Restraint (Anti-Slideument Rules)
 
