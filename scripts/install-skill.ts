@@ -18,7 +18,9 @@ const RUNTIME_SCRIPTS = [
   "extract-dom.ts",
   "compile-pptx.ts",
   "compile-html.ts",
+  "compile-pdf.ts",
   "compile-gslides.ts",
+  "build.ts",
 ] as const;
 const FONT_EXTENSIONS = new Set([".ttf", ".otf"]);
 

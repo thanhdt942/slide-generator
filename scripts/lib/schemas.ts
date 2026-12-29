@@ -48,12 +48,23 @@ export const DeckChromeOverrideSchema = z.object({
   canvas_pattern: CanvasPatternSchema.optional(),
 });
 
-export const ImageNeedSchema = z.object({
-  slot_id: z.string(),
-  query: z.string(),
-  aspect_ratio: z.enum(["16:9", "4:3", "1:1", "3:4"]).default("16:9"),
-  style: z.enum(["photo", "illustration", "diagram"]).default("photo"),
-});
+export const ImageNeedSchema = z
+  .object({
+    slot_id: z.string(),
+    query: z.string().default(""),
+    local_path: z.string().min(1).optional(),
+    aspect_ratio: z.enum(["16:9", "4:3", "1:1", "3:4"]).default("16:9"),
+    style: z.enum(["photo", "illustration", "diagram"]).default("photo"),
+  })
+  .superRefine((need, ctx) => {
+    if (!need.query.trim() && !need.local_path?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["query"],
+        message: "image_need must specify either a non-empty query or local_path",
+      });
+    }
+  });
 
 export const DeckPlanSchema = z.object({
   meta: z.object({
@@ -258,6 +269,8 @@ export const AssetOkSchema = z.object({
   query: z.string(),
   status: z.literal("ok"),
   url: z.string().url(),
+  local_path: z.string().min(1).optional(),
+  provider: z.string().min(1).optional(),
   alt: z.string().optional(),
   credit: z.string().optional(),
 });
@@ -306,6 +319,7 @@ export const QaSlideDetailSchema = z.object({
 
 export const QaReportSchema = z.object({
   total_slides: z.number().int().nonnegative(),
+  checked_slides: z.array(z.number().int().positive()).optional(),
   overflow_slides: z.array(z.number().int().positive()),
   screenshots: z.array(z.string()),
   details: z.array(QaSlideDetailSchema).optional(),

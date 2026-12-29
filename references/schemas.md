@@ -68,6 +68,7 @@ Authoritative runtime Zod validators live in `scripts/lib/schemas.ts`, paired wi
       "image_need": {
         "slot_id": "slide_2_hero",
         "query": "modern analytics team office minimal",
+        "local_path": "./screenshots/dashboard.png",
         "aspect_ratio": "16:9",
         "style": "photo"
       },
@@ -82,13 +83,13 @@ Authoritative runtime Zod validators live in `scripts/lib/schemas.ts`, paired wi
 ## 2. `assets.json` (`AssetsManifestSchema`)
 
 Each item in `assets` is a discriminated union keyed on `status`:
-- `"status": "ok"` requires an HTTP 200-verified `url`.
+- `"status": "ok"` requires a verified `url` (or `file://` URI for local files), plus optional `local_path` (populated when `--download` / `--assets-dir` caches the image locally or when resolved from `image_need.local_path`) and `provider` (`"local"`, `"unsplash"`, `"pexels"`, or `"wikimedia"`).
 - `"status": "failed"` requires a `reason` so the agent falls back to a non-image layout in Stage 3.
 
 ```json
 {
   "generated_at": "2026-12-14T09:00:00.000Z",
-  "provider": "unsplash",
+  "provider": "mixed",
   "assets": [
     {
       "slot_id": "slide_2_hero",
@@ -96,6 +97,8 @@ Each item in `assets` is a discriminated union keyed on `status`:
       "query": "modern analytics team office minimal",
       "status": "ok",
       "url": "https://images.unsplash.com/photo-example",
+      "local_path": "workspace/demo/assets/slide_2_hero.jpg",
+      "provider": "unsplash",
       "alt": "Analytics team working",
       "credit": "Photo by Jane Doe on Unsplash"
     },
@@ -140,7 +143,7 @@ Each item in `assets` is a discriminated union keyed on `status`:
 }
 ```
 
-Optional per-slide diagnostic fields (`overflow_details`, `broken_images`, `svg_text_count`, `chrome_overlaps`, `css_warnings`) and top-level `failed_fonts` appear whenever issues or warnings are detected.
+Optional per-slide diagnostic fields (`overflow_details`, `broken_images`, `svg_text_count`, `chrome_overlaps`, `css_warnings`) and top-level `checked_slides` (when `--slides` partial QA is used) and `failed_fonts` appear whenever applicable.
 
 ---
 

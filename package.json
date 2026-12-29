@@ -10,7 +10,9 @@
     "extract": "tsx scripts/extract-dom.ts",
     "compile:pptx": "tsx scripts/compile-pptx.ts",
     "compile:html": "tsx scripts/compile-html.ts",
+    "compile:pdf": "tsx scripts/compile-pdf.ts",
     "compile:gslides": "tsx scripts/compile-gslides.ts",
+    "build": "tsx scripts/build.ts",
     "install:skill": "tsx scripts/install-skill.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test scripts/__tests__/*.test.ts"

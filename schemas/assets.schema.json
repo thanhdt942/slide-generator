@@ -21,6 +21,8 @@
               "query": { "type": "string" },
               "status": { "const": "ok" },
               "url": { "type": "string", "format": "uri" },
+              "local_path": { "type": "string", "minLength": 1 },
+              "provider": { "type": "string", "minLength": 1 },
               "alt": { "type": "string" },
               "credit": { "type": "string" }
             }

@@ -79,10 +79,12 @@
           },
           "image_need": {
             "type": "object",
-            "required": ["slot_id", "query"],
+            "required": ["slot_id"],
+            "anyOf": [{ "required": ["query"] }, { "required": ["local_path"] }],
             "properties": {
               "slot_id": { "type": "string" },
-              "query": { "type": "string" },
+              "query": { "type": "string", "default": "" },
+              "local_path": { "type": "string", "minLength": 1 },
               "aspect_ratio": {
                 "type": "string",
                 "enum": ["16:9", "4:3", "1:1", "3:4"],

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import type { Page } from "playwright";
 import { withSlidesPage } from "./lib/browser.js";
 import {
   DeckPlanSchema,
@@ -19,7 +20,7 @@ import {
 } from "./lib/cli.js";
 
 const USAGE =
-  "npx tsx scripts/qa-screenshot.ts --html <deck.html> --out <qa_dir> [--plan <plan.json>]";
+  "npx tsx scripts/qa-screenshot.ts --html <deck.html> --out <qa_dir> [--plan <plan.json>] [--slides 1,3-5]";
 const OVERFLOW_TOLERANCE_PX = 2;
 const DEFAULT_LOW_WHITESPACE_THRESHOLD_PCT = 15;
 
@@ -28,6 +29,42 @@ export interface QaScreenshotOptions {
   outDir: string;
   planPath?: string;
   plan?: DeckPlan;
+  slides?: number[];
+}
+
+export function parseSlideFilter(raw: string): number[] {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    throw new CliUsageError(`--slides cannot be empty.\nUsage: ${USAGE}`);
+  }
+  const indices = new Set<number>();
+  for (const part of trimmed.split(",")) {
+    const token = part.trim();
+    if (!token) {
+      throw new CliUsageError(`Invalid empty slide entry in --slides "${raw}".\nUsage: ${USAGE}`);
+    }
+    const rangeMatch = token.match(/^(\d+)-(\d+)$/);
+    if (rangeMatch) {
+      const start = Number.parseInt(rangeMatch[1], 10);
+      const end = Number.parseInt(rangeMatch[2], 10);
+      if (start < 1 || end < start) {
+        throw new CliUsageError(`Invalid slide range "${token}" in --slides.\nUsage: ${USAGE}`);
+      }
+      for (let n = start; n <= end; n++) {
+        indices.add(n);
+      }
+      continue;
+    }
+    if (!/^\d+$/.test(token)) {
+      throw new CliUsageError(`Invalid slide number "${token}" in --slides.\nUsage: ${USAGE}`);
+    }
+    const num = Number.parseInt(token, 10);
+    if (num < 1) {
+      throw new CliUsageError(`Slide numbers in --slides must be >= 1, got "${token}".\nUsage: ${USAGE}`);
+    }
+    indices.add(num);
+  }
+  return Array.from(indices).sort((a, b) => a - b);
 }
 
 interface RawSlideQaResult {
@@ -475,7 +512,10 @@ const BROWSER_QA_SLIDE_SCRIPT = `(function(el, tolerance) {
   };
 })`;
 
-export async function runQaScreenshot(options: QaScreenshotOptions): Promise<QaReport> {
+export async function runQaScreenshotOnPage(
+  page: Page,
+  options: Omit<QaScreenshotOptions, "htmlPath">
+): Promise<QaReport> {
   const absOutDir = path.resolve(options.outDir);
   ensureDir(absOutDir);
 
@@ -495,170 +535,182 @@ export async function runQaScreenshot(options: QaScreenshotOptions): Promise<QaR
     }
   }
 
-  return withSlidesPage(options.htmlPath, async (page) => {
-    const slides = page.locator(".slide-container");
-    const totalSlides = await slides.count();
+  const filterSet =
+    options.slides && options.slides.length > 0 ? new Set(options.slides) : null;
 
-    const failedFonts = await page.evaluate(() => {
-      if (!document.fonts) return [];
-      const failed = new Set<string>();
-      document.fonts.forEach((face) => {
-        if (face.status === "error") {
-          failed.add(face.family.replace(/^["']|["']$/g, ""));
-        }
-      });
-      return Array.from(failed).sort();
+  const slides = page.locator(".slide-container");
+  const totalSlides = await slides.count();
+
+  const failedFonts = await page.evaluate(() => {
+    if (!document.fonts) return [];
+    const failed = new Set<string>();
+    document.fonts.forEach((face) => {
+      if (face.status === "error") {
+        failed.add(face.family.replace(/^["']|["']$/g, ""));
+      }
     });
+    return Array.from(failed).sort();
+  });
 
-    const seenIndices = new Set<number>();
-    const overflowSlides: number[] = [];
-    const screenshots: string[] = [];
-    const details: QaSlideDetail[] = [];
-    const issues: QaIssue[] = [];
-    const warnings: QaIssue[] = [];
+  const seenIndices = new Set<number>();
+  const checkedSlides: number[] = [];
+  const overflowSlides: number[] = [];
+  const screenshots: string[] = [];
+  const details: QaSlideDetail[] = [];
+  const issues: QaIssue[] = [];
+  const warnings: QaIssue[] = [];
 
-    for (const fontFamily of failedFonts) {
+  for (const fontFamily of failedFonts) {
+    warnings.push({
+      severity: "warning",
+      code: "FONT_LOAD_FAILED",
+      message: `Font face "${fontFamily}" failed to load in Chromium and fell back to a system font.`,
+    });
+  }
+
+  for (let i = 0; i < totalSlides; i++) {
+    const slideLoc = slides.nth(i);
+    const rawSlideIndex = await slideLoc.getAttribute("data-slide-index");
+    const slideIndex = parseUniqueSlideIndex(rawSlideIndex, i + 1, seenIndices);
+
+    if (filterSet && !filterSet.has(slideIndex)) {
+      continue;
+    }
+    checkedSlides.push(slideIndex);
+
+    const rawMeasurement = (await slideLoc.evaluate(
+      (el, args: { script: string; tolerance: number }) => {
+        const fn = (0, eval)(args.script) as (
+          node: Element,
+          tol: number
+        ) => RawSlideQaResult;
+        return fn(el, args.tolerance);
+      },
+      { script: BROWSER_QA_SLIDE_SCRIPT, tolerance: OVERFLOW_TOLERANCE_PX }
+    )) as RawSlideQaResult;
+
+    const measurement: QaSlideDetail = {
+      slide_index: slideIndex,
+      overflow: rawMeasurement.overflow,
+      scroll_width: rawMeasurement.scroll_width,
+      client_width: rawMeasurement.client_width,
+      scroll_height: rawMeasurement.scroll_height,
+      client_height: rawMeasurement.client_height,
+      overflowing_children: rawMeasurement.overflowing_children,
+      ...(rawMeasurement.overflow_details.length > 0
+        ? { overflow_details: rawMeasurement.overflow_details }
+        : {}),
+      ...(rawMeasurement.broken_images.length > 0
+        ? { broken_images: rawMeasurement.broken_images }
+        : {}),
+      ...(rawMeasurement.svg_text_count > 0
+        ? { svg_text_count: rawMeasurement.svg_text_count }
+        : {}),
+      ...(rawMeasurement.chrome_overlaps.length > 0
+        ? { chrome_overlaps: rawMeasurement.chrome_overlaps }
+        : {}),
+      estimated_whitespace_pct: rawMeasurement.estimated_whitespace_pct,
+      ...(rawMeasurement.css_warnings.length > 0
+        ? { css_warnings: rawMeasurement.css_warnings.map((w) => w.message) }
+        : {}),
+    };
+
+    const fileName = `slide_${String(slideIndex).padStart(2, "0")}.png`;
+    const absPngPath = path.join(absOutDir, fileName);
+    await slideLoc.screenshot({ path: absPngPath });
+
+    screenshots.push(formatReportPath(absPngPath));
+    details.push(measurement);
+
+    if (measurement.overflow) {
+      overflowSlides.push(slideIndex);
+      issues.push({
+        severity: "error",
+        slide_index: slideIndex,
+        code: "OVERFLOW",
+        message:
+          rawMeasurement.overflow_details.length > 0
+            ? `Slide ${slideIndex} overflow: ${rawMeasurement.overflow_details.join("; ")}`
+            : `Slide ${slideIndex} overflows its 1280x720 frame.`,
+      });
+    }
+
+    for (const src of rawMeasurement.broken_images) {
+      issues.push({
+        severity: "error",
+        slide_index: slideIndex,
+        code: "BROKEN_IMAGE",
+        message: `Slide ${slideIndex} has a broken or unloaded image: ${src}`,
+      });
+    }
+
+    if (rawMeasurement.svg_text_count > 0) {
+      issues.push({
+        severity: "error",
+        slide_index: slideIndex,
+        code: "FORBIDDEN_SVG_TEXT",
+        message: `Slide ${slideIndex} contains ${rawMeasurement.svg_text_count} <text> element(s) inside <svg>; move labels to HTML so text remains editable.`,
+      });
+    }
+
+    for (const overlap of rawMeasurement.chrome_overlaps) {
+      issues.push({
+        severity: "error",
+        slide_index: slideIndex,
+        code: "CHROME_OVERLAP",
+        message: `Slide ${slideIndex} chrome overlap: ${overlap}`,
+      });
+    }
+
+    for (const warn of rawMeasurement.css_warnings) {
       warnings.push({
         severity: "warning",
-        code: "FONT_LOAD_FAILED",
-        message: `Font face "${fontFamily}" failed to load in Chromium and fell back to a system font.`,
+        slide_index: slideIndex,
+        code: warn.code,
+        message: `Slide ${slideIndex}: ${warn.message}`,
       });
     }
 
-    for (let i = 0; i < totalSlides; i++) {
-      const slideLoc = slides.nth(i);
-
-      const rawMeasurement = (await slideLoc.evaluate(
-        (el, args: { script: string; tolerance: number }) => {
-          const fn = (0, eval)(args.script) as (
-            node: Element,
-            tol: number
-          ) => RawSlideQaResult;
-          return fn(el, args.tolerance);
-        },
-        { script: BROWSER_QA_SLIDE_SCRIPT, tolerance: OVERFLOW_TOLERANCE_PX }
-      )) as RawSlideQaResult;
-
-      const slideIndex = parseUniqueSlideIndex(rawMeasurement.rawSlideIndex, i + 1, seenIndices);
-
-      const measurement: QaSlideDetail = {
+    const planSlide = plan
+      ? (plan.slides.find((s) => s.index === slideIndex) ?? plan.slides[i])
+      : undefined;
+    const wsThreshold =
+      planSlide?.role === "content" && templateMinWhitespacePct !== undefined
+        ? templateMinWhitespacePct
+        : !plan
+          ? DEFAULT_LOW_WHITESPACE_THRESHOLD_PCT
+          : undefined;
+    if (
+      wsThreshold !== undefined &&
+      rawMeasurement.estimated_whitespace_pct < wsThreshold
+    ) {
+      warnings.push({
+        severity: "warning",
         slide_index: slideIndex,
-        overflow: rawMeasurement.overflow,
-        scroll_width: rawMeasurement.scroll_width,
-        client_width: rawMeasurement.client_width,
-        scroll_height: rawMeasurement.scroll_height,
-        client_height: rawMeasurement.client_height,
-        overflowing_children: rawMeasurement.overflowing_children,
-        ...(rawMeasurement.overflow_details.length > 0
-          ? { overflow_details: rawMeasurement.overflow_details }
-          : {}),
-        ...(rawMeasurement.broken_images.length > 0
-          ? { broken_images: rawMeasurement.broken_images }
-          : {}),
-        ...(rawMeasurement.svg_text_count > 0
-          ? { svg_text_count: rawMeasurement.svg_text_count }
-          : {}),
-        ...(rawMeasurement.chrome_overlaps.length > 0
-          ? { chrome_overlaps: rawMeasurement.chrome_overlaps }
-          : {}),
-        estimated_whitespace_pct: rawMeasurement.estimated_whitespace_pct,
-        ...(rawMeasurement.css_warnings.length > 0
-          ? { css_warnings: rawMeasurement.css_warnings.map((w) => w.message) }
-          : {}),
-      };
-
-      const fileName = `slide_${String(slideIndex).padStart(2, "0")}.png`;
-      const absPngPath = path.join(absOutDir, fileName);
-      await slideLoc.screenshot({ path: absPngPath });
-
-      screenshots.push(formatReportPath(absPngPath));
-      details.push(measurement);
-
-      if (measurement.overflow) {
-        overflowSlides.push(slideIndex);
-        issues.push({
-          severity: "error",
-          slide_index: slideIndex,
-          code: "OVERFLOW",
-          message:
-            rawMeasurement.overflow_details.length > 0
-              ? `Slide ${slideIndex} overflow: ${rawMeasurement.overflow_details.join("; ")}`
-              : `Slide ${slideIndex} overflows its 1280x720 frame.`,
-        });
-      }
-
-      for (const src of rawMeasurement.broken_images) {
-        issues.push({
-          severity: "error",
-          slide_index: slideIndex,
-          code: "BROKEN_IMAGE",
-          message: `Slide ${slideIndex} has a broken or unloaded image: ${src}`,
-        });
-      }
-
-      if (rawMeasurement.svg_text_count > 0) {
-        issues.push({
-          severity: "error",
-          slide_index: slideIndex,
-          code: "FORBIDDEN_SVG_TEXT",
-          message: `Slide ${slideIndex} contains ${rawMeasurement.svg_text_count} <text> element(s) inside <svg>; move labels to HTML so text remains editable.`,
-        });
-      }
-
-      for (const overlap of rawMeasurement.chrome_overlaps) {
-        issues.push({
-          severity: "error",
-          slide_index: slideIndex,
-          code: "CHROME_OVERLAP",
-          message: `Slide ${slideIndex} chrome overlap: ${overlap}`,
-        });
-      }
-
-      for (const warn of rawMeasurement.css_warnings) {
-        warnings.push({
-          severity: "warning",
-          slide_index: slideIndex,
-          code: warn.code,
-          message: `Slide ${slideIndex}: ${warn.message}`,
-        });
-      }
-
-      const planSlide = plan
-        ? (plan.slides.find((s) => s.index === slideIndex) ?? plan.slides[i])
-        : undefined;
-      const wsThreshold =
-        planSlide?.role === "content" && templateMinWhitespacePct !== undefined
-          ? templateMinWhitespacePct
-          : !plan
-            ? DEFAULT_LOW_WHITESPACE_THRESHOLD_PCT
-            : undefined;
-      if (
-        wsThreshold !== undefined &&
-        rawMeasurement.estimated_whitespace_pct < wsThreshold
-      ) {
-        warnings.push({
-          severity: "warning",
-          slide_index: slideIndex,
-          code: "LOW_WHITESPACE",
-          message: `Slide ${slideIndex} estimated whitespace is ${rawMeasurement.estimated_whitespace_pct}% (< ${wsThreshold}% target); consider trimming dense boxes or copy.`,
-        });
-      }
+        code: "LOW_WHITESPACE",
+        message: `Slide ${slideIndex} estimated whitespace is ${rawMeasurement.estimated_whitespace_pct}% (< ${wsThreshold}% target); consider trimming dense boxes or copy.`,
+      });
     }
+  }
 
-    const report = QaReportSchema.parse({
-      total_slides: totalSlides,
-      overflow_slides: overflowSlides,
-      screenshots,
-      details,
-      issues,
-      warnings,
-      ...(failedFonts.length > 0 ? { failed_fonts: failedFonts } : {}),
-    });
-
-    const reportPath = path.join(absOutDir, "qa_report.json");
-    fs.writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, "utf-8");
-    return report;
+  const report = QaReportSchema.parse({
+    total_slides: totalSlides,
+    ...(filterSet ? { checked_slides: checkedSlides } : {}),
+    overflow_slides: overflowSlides,
+    screenshots,
+    details,
+    issues,
+    warnings,
+    ...(failedFonts.length > 0 ? { failed_fonts: failedFonts } : {}),
   });
+
+  const reportPath = path.join(absOutDir, "qa_report.json");
+  fs.writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, "utf-8");
+  return report;
+}
+
+export async function runQaScreenshot(options: QaScreenshotOptions): Promise<QaReport> {
+  return withSlidesPage(options.htmlPath, async (page) => runQaScreenshotOnPage(page, options));
 }
 
 async function runCli(): Promise<void> {
@@ -666,8 +718,10 @@ async function runCli(): Promise<void> {
   const htmlPath = requireFlag(args, "--html", USAGE);
   const outDir = requireFlag(args, "--out", USAGE);
   const planPath = getFlag(args, "--plan");
+  const slidesRaw = getFlag(args, "--slides");
+  const slides = slidesRaw ? parseSlideFilter(slidesRaw) : undefined;
 
-  const report = await runQaScreenshot({ htmlPath, outDir, planPath });
+  const report = await runQaScreenshot({ htmlPath, outDir, planPath, slides });
   console.log(JSON.stringify(report, null, 2));
 }
 
