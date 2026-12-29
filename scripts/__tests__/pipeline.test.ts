@@ -19,6 +19,7 @@ import { CliUsageError, getFlag, requireFlag } from "../lib/cli.js";
 import {
   DeckPlanSchema,
   LayoutIRSchema,
+  LineNodeSchema,
   TableNodeSchema,
   TemplateManifestSchema,
   type LayoutIR,
@@ -3400,6 +3401,297 @@ ${cssBuilt.css}
     fs.writeFileSync(path.join(cliRoot, "sub-cli", "style.css"), ".slide-container { backdrop-filter: blur(4px); }\n");
     const checkFailRun = runTemplatesCli(["check", "--dir", path.join(cliRoot, "sub-cli")]);
     assert.equal(checkFailRun.status, 1);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("LineNode contract and compilers emit native editable PPTX lines/arrows/custGeom and Google Slides createLine", async () => {
+  // 1. Zod schema validates straight lines, multi-point polylines, dash styles, and arrowheads; rejects <= 0 stroke
+  const validStraight = LineNodeSchema.parse({
+    id: "s1_l1",
+    type: "line",
+    z_index: 1,
+    x: 100,
+    y: 50,
+    w: 200,
+    h: 0,
+    x1: 100,
+    y1: 50,
+    x2: 300,
+    y2: 50,
+    stroke_color: "#EE7621",
+    stroke_width_px: 2.5,
+    dash_style: "dashed",
+    end_arrow: "triangle",
+  });
+  assert.equal(validStraight.type, "line");
+  assert.throws(() =>
+    LineNodeSchema.parse({
+      ...validStraight,
+      stroke_width_px: 0,
+    })
+  );
+
+  // 2. Compile straight arrows (all directions), collinear polyline, and non-collinear elbow polyline to PPTX + Google Slides
+  const ir: LayoutIR = LayoutIRSchema.parse({
+    canvas: { width_px: 1280, height_px: 720 },
+    slides: [
+      {
+        index: 1,
+        background_color: "#FAF9FC",
+        elements: [
+          // Right-pointing horizontal arrow (no flip)
+          {
+            id: "s1_right",
+            type: "line",
+            z_index: 1,
+            x: 100,
+            y: 100,
+            w: 160,
+            h: 0,
+            x1: 100,
+            y1: 100,
+            x2: 260,
+            y2: 100,
+            stroke_color: "#EE7621",
+            stroke_width_px: 2.5,
+            end_arrow: "triangle",
+          },
+          // Left-and-up diagonal arrow (flipH + flipV, dashed, begin & end arrows)
+          {
+            id: "s1_upleft",
+            type: "line",
+            z_index: 2,
+            x: 320,
+            y: 80,
+            w: 120,
+            h: 60,
+            x1: 440,
+            y1: 140,
+            x2: 320,
+            y2: 80,
+            stroke_color: "#D63324",
+            stroke_width_px: 3,
+            dash_style: "dashed",
+            begin_arrow: "oval",
+            end_arrow: "triangle",
+          },
+          // Multi-point non-collinear elbow connector -> custGeom in PPTX, segmented createLine in Google Slides
+          {
+            id: "s1_elbow",
+            type: "line",
+            z_index: 3,
+            x: 100,
+            y: 200,
+            w: 220,
+            h: 90,
+            x1: 320,
+            y1: 290,
+            x2: 100,
+            y2: 240,
+            points: [
+              { x: 320, y: 290 },
+              { x: 320, y: 200 },
+              { x: 100, y: 200 },
+              { x: 100, y: 240 },
+            ],
+            stroke_color: "#2E9E44",
+            stroke_width_px: 2.5,
+            dash_style: "dotted",
+            end_arrow: "triangle",
+          },
+          // Collinear horizontal polyline -> collapses cleanly to ShapeType.line in PPTX
+          {
+            id: "s1_flat",
+            type: "line",
+            z_index: 4,
+            x: 100,
+            y: 400,
+            w: 300,
+            h: 0,
+            x1: 100,
+            y1: 400,
+            x2: 400,
+            y2: 400,
+            points: [
+              { x: 100, y: 400 },
+              { x: 250, y: 400 },
+              { x: 400, y: 400 },
+            ],
+            stroke_color: "#1B144B",
+            stroke_width_px: 4,
+          },
+        ],
+      },
+    ],
+  });
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-lines-"));
+  try {
+    const pptxPath = path.join(tmpRoot, "lines.pptx");
+    await compilePptxFromIR(ir, pptxPath);
+    const zipEntries = readZipEntries(fs.readFileSync(pptxPath));
+    const slide1Xml = zipEntries.get("ppt/slides/slide1.xml")!.toString("utf-8");
+
+    // 3 prst="line" shapes (right, upleft, collapsed flat polyline) + 1 custGeom open elbow path
+    const prstLines = slide1Xml.match(/<a:prstGeom prst="line">/g) ?? [];
+    assert.equal(prstLines.length, 3);
+    assert.match(slide1Xml, /flipH="1"\s+flipV="1"/);
+    assert.match(slide1Xml, /<a:prstDash val="dash"\/>/);
+    assert.match(slide1Xml, /<a:prstDash val="sysDot"\/>/);
+    assert.match(slide1Xml, /<a:headEnd type="oval"\/>/);
+    assert.match(slide1Xml, /<a:tailEnd type="triangle"\/>/);
+    assert.match(slide1Xml, /<a:custGeom>[\s\S]*?<a:moveTo>[\s\S]*?<a:lnTo>[\s\S]*?<\/a:custGeom>/);
+    assert.equal(slide1Xml.includes("<a:close"), false, "Open polyline must not emit <a:close/>");
+
+    // Google Slides requests: straight lines + 3 segments for 4-point elbow = 6 createLine calls
+    const gRequests = buildPresentationRequests(ir);
+    const createLines = gRequests.filter((r) => Boolean(r.createLine));
+    assert.equal(createLines.length, 6);
+    const updateLines = gRequests.filter((r) => Boolean(r.updateLineProperties));
+    assert.equal(updateLines.length, 6);
+
+    // Up-left diagonal line flips scaleX and scaleY negatively and sets arrows + DASH
+    const upleftCreate = createLines[1].createLine!;
+    assert.equal(upleftCreate.category, "STRAIGHT");
+    assert.equal(upleftCreate.elementProperties?.transform?.scaleX, -1);
+    assert.equal(upleftCreate.elementProperties?.transform?.scaleY, -1);
+    const upleftUpdate = updateLines[1].updateLineProperties!;
+    assert.equal(upleftUpdate.lineProperties?.startArrow, "FILL_CIRCLE");
+    assert.equal(upleftUpdate.lineProperties?.endArrow, "FILL_ARROW");
+    assert.equal(upleftUpdate.lineProperties?.dashStyle, "DASH");
+
+    // Multi-point elbow puts endArrow only on its final segment (segment index 2 -> overall index 4)
+    assert.equal(updateLines[2].updateLineProperties?.lineProperties?.endArrow, undefined);
+    assert.equal(updateLines[3].updateLineProperties?.lineProperties?.endArrow, undefined);
+    assert.equal(updateLines[4].updateLineProperties?.lineProperties?.endArrow, "FILL_ARROW");
+    assert.equal(updateLines[4].updateLineProperties?.lineProperties?.dashStyle, "DOT");
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("extractDom decomposes pure connector/chart SVGs to native line nodes while keeping complex/forced SVGs rasterized", async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-svg-vec-"));
+  try {
+    const htmlPath = path.join(tmpRoot, "svg-vectors.html");
+    const irPath = path.join(tmpRoot, "ir.json");
+    const rasterDir = path.join(tmpRoot, "raster");
+    const pptxPath = path.join(tmpRoot, "svg-vectors.pptx");
+
+    fs.writeFileSync(
+      htmlPath,
+      `<!DOCTYPE html><html><head><style>
+        body { margin: 0; font-family: Arial, sans-serif; }
+        .slide-container { width: 1280px; height: 720px; position: relative; overflow: hidden; background: #FAF9FC; }
+        .stage { position: absolute; left: 60px; top: 80px; width: 900px; height: 400px; }
+      </style></head><body>
+        <section class="slide-container" data-slide-index="1">
+          <!-- Pure connector SVG (even with data-rasterize="true"): lines + polygons + dashed elbow path + marker arrow -->
+          <div class="stage">
+            <svg data-rasterize="true" width="900" height="400" viewBox="0 0 900 400">
+              <defs>
+                <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#1B144B" />
+                </marker>
+              </defs>
+              <!-- Right arrow with triangle polygon -->
+              <line x1="20" y1="60" x2="180" y2="60" stroke="#EE7621" stroke-width="2.5" />
+              <polygon points="176,53 190,60 176,67" fill="#EE7621" />
+              <!-- Left arrow with triangle polygon -->
+              <line x1="420" y1="60" x2="260" y2="60" stroke="#D63324" stroke-width="2.5" />
+              <polygon points="264,53 250,60 264,67" fill="#D63324" />
+              <!-- Dashed U-loop elbow path with downward triangle polygon -->
+              <path d="M 520 80 L 520 20 L 20 20 L 20 42" fill="none" stroke="#EE7621" stroke-width="2.5" stroke-dasharray="6 4" />
+              <polygon points="13,38 20,50 27,38" fill="#EE7621" />
+              <!-- Marker-end arrow -->
+              <line x1="20" y1="140" x2="200" y2="180" stroke="#1B144B" stroke-width="2" marker-end="url(#arr)" />
+            </svg>
+          </div>
+          <!-- Line-chart SVG: axes + polyline + circle data markers -> native lines + circle shapes -->
+          <svg data-rasterize="true" width="300" height="160" viewBox="0 0 300 160" style="position:absolute;left:60px;top:500px;">
+            <line x1="0" y1="140" x2="280" y2="140" stroke="#1B144B" stroke-width="2" />
+            <polyline fill="none" stroke="#D63324" stroke-width="3" points="20,130 120,30 220,120" />
+            <circle cx="120" cy="30" r="6" fill="#D63324" stroke="#1B144B" stroke-width="2" />
+          </svg>
+        </section>
+        <section class="slide-container" data-slide-index="2">
+          <!-- Complex curved path SVG -> must fall back to raster PNG -->
+          <svg data-rasterize="true" width="200" height="100" viewBox="0 0 200 100" style="position:absolute;left:60px;top:60px;">
+            <path d="M 10 80 Q 100 10 190 80" fill="none" stroke="#EE7621" stroke-width="3" />
+          </svg>
+          <!-- Forced raster pure-line SVG -> must stay raster PNG -->
+          <svg data-rasterize="force" width="200" height="60" viewBox="0 0 200 60" style="position:absolute;left:320px;top:60px;">
+            <line x1="10" y1="30" x2="180" y2="30" stroke="#1B144B" stroke-width="3" />
+          </svg>
+          <!-- Translucent stroke SVG -> must stay raster PNG -->
+          <svg data-rasterize="true" width="200" height="60" viewBox="0 0 200 60" style="position:absolute;left:580px;top:60px;">
+            <line x1="10" y1="30" x2="180" y2="30" stroke="#1B144B" stroke-opacity="0.45" stroke-width="3" />
+          </svg>
+        </section>
+      </body></html>`,
+      "utf-8"
+    );
+
+    const ir = await extractDom({ htmlPath, outPath: irPath, rasterDir });
+    assert.equal(ir.slides.length, 2);
+
+    // Slide 1: ZERO raster images; 6 native lines (4 arrows + 1 axis + 1 polyline) + 1 native circle shape
+    const s1Images = ir.slides[0].elements.filter((e) => e.type === "image");
+    assert.equal(s1Images.length, 0, "Pure connector and line-chart SVGs should not rasterize");
+
+    const s1Lines = ir.slides[0].elements.filter((e): e is Extract<typeof e, { type: "line" }> => e.type === "line");
+    assert.equal(s1Lines.length, 6);
+
+    // Right arrow snapped tip to x=60+190=250
+    const rightArrow = s1Lines[0];
+    assert.equal(rightArrow.x1, 80);
+    assert.equal(rightArrow.y1, 140);
+    assert.equal(rightArrow.x2, 250);
+    assert.equal(rightArrow.end_arrow, "triangle");
+    assert.equal(rightArrow.stroke_color, "#EE7621");
+
+    // Left arrow snapped tip to x=60+250=310
+    const leftArrow = s1Lines[1];
+    assert.equal(leftArrow.x1, 480);
+    assert.equal(leftArrow.x2, 310);
+    assert.equal(leftArrow.end_arrow, "triangle");
+
+    // Dashed U-loop elbow path snapped tip to y=80+50=130
+    const uLoop = s1Lines[2];
+    assert.equal(uLoop.dash_style, "dashed");
+    assert.equal(uLoop.end_arrow, "triangle");
+    assert.ok(uLoop.points && uLoop.points.length === 4);
+    assert.equal(uLoop.y2, 130);
+
+    // Marker-end diagonal arrow
+    const markerArrow = s1Lines[3];
+    assert.equal(markerArrow.end_arrow, "triangle");
+    assert.equal(markerArrow.stroke_color, "#1B144B");
+
+    // Line-chart polyline + circle dot shape
+    const chartDot = ir.slides[0].elements.find(
+      (e): e is Extract<typeof e, { type: "shape" }> => e.type === "shape" && e.fill_color === "#D63324"
+    );
+    assert.ok(chartDot, "Chart <circle> marker must emit native circular shape");
+    assert.equal(chartDot.w, 12);
+    assert.equal(chartDot.h, 12);
+    assert.equal(chartDot.border_radius_px, 6);
+
+    // Slide 2: All 3 non-eligible / forced SVGs remain raster PNG image nodes
+    const s2Images = ir.slides[1].elements.filter((e) => e.type === "image");
+    assert.equal(s2Images.length, 3);
+    assert.equal(ir.slides[1].elements.filter((e) => e.type === "line").length, 0);
+
+    // End-to-end compile to valid PPTX with native <a:prstGeom prst="line"> and <a:custGeom>
+    await compilePptx({ irPath, outPath: pptxPath });
+    const zip = readZipEntries(fs.readFileSync(pptxPath));
+    const slide1Xml = zip.get("ppt/slides/slide1.xml")!.toString("utf-8");
+    assert.match(slide1Xml, /<a:prstGeom prst="line">/);
+    assert.match(slide1Xml, /<a:custGeom>/);
+    assert.match(slide1Xml, /<a:tailEnd type="triangle"\/>/);
+    assert.match(slide1Xml, /<a:prstGeom prst="ellipse">/);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

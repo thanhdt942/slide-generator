@@ -43,6 +43,7 @@ The DOM extractor (`scripts/extract-dom.ts`) and both compilers natively preserv
 | **Pure `transform: rotate(...)` on shapes & text** (block / `inline-block`) | Extracts unrotated `(x, y, w, h)` anchored at the visual center plus normalized `rotation_deg` (`(-180, 180]`), compiling to native `rotate` in PPTX and a centered 2D affine matrix in Google Slides. |
 | **CSS `filter` on `<img>`** (e.g. `grayscale(100%) contrast(1.06)`) | Automatically rasterizes visible, loaded, non-empty filtered `<img>` elements in isolation so toning and `object-fit: cover` framing export cleanly while overlapping HTML text remains editable. |
 | **Borderless & custom-width `<table>`** (`table-layout: fixed`, `<colgroup>`, `border: none`, `padding`) | Extracts rendered `col_widths_px`, `row_heights_px`, border visibility (`border_color: null` / `border_width_px: 0`), averaged cell padding, and `font_family`, compiling to proportional borderless or bordered native tables (PowerPoint preserves exact cell padding and row heights; Google Slides enforces a 32 pt minimum column width, treats row heights as `minRowHeight` floors, and has no cell-padding API). |
+| **Pure connector & line-chart `<svg>`** (`<line>`, `<polyline>`, straight `<path>`, endpoint triangle `<polygon>` / `<marker>`, small `<circle>` dots) | Automatically decomposed into individually editable native `line` (and circular `shape`) nodes — straight lines/arrows compile to native PowerPoint `ShapeType.line` and Google Slides `createLine`, and multi-point elbow/chart polylines compile to open `custGeom` freeform paths in PPTX (chained segments in Google Slides) with native arrowheads and dash styles. Use `data-rasterize="force"` to opt out and keep a PNG snapshot. |
 
 ## 3. Forbidden CSS Properties & Valid Alternatives
 
@@ -63,10 +64,11 @@ The properties below **cannot map** to natively editable PowerPoint or Google Sl
 
 1. **Column and bar charts (`data_bar_chart`):**
    - Build bars using Flexbox `<div>` elements with explicit `background-color` so each bar compiles into an editable native **Shape**.
-2. **Icons, curves, Venn diagrams, chevrons, and arrows using `<svg>`:**
-   - Add `data-rasterize="true"` to the `<svg>` element (or wrapper to rasterize).
+2. **Connectors, arrows, charts, and complex graphics using `<svg>`:**
+   - **Arrows, straight/elbow connectors, and line charts:** Author with `<line>`, `<polyline>`, or straight-segment `<path>` (`M`/`L`/`H`/`V`) plus matching endpoint triangle `<polygon>`s or `<marker>` arrowheads (and small `<circle>` dots for chart points). `extract-dom.ts` automatically decomposes these pure connector SVGs into individually editable native PowerPoint/Google Slides `line` arrows and circular shapes instead of rasterizing them as one flat PNG.
+   - **Complex graphics (curves, arcs, Venn diagrams, radial gauges, custom icons):** Add `data-rasterize="true"` (or `data-rasterize="force"` for pure-line artwork that should remain a single image) to rasterize in isolation.
    - **NEVER place `<text>` inside `<svg>`** because text baked into a rasterized PNG is uneditable. Always render text labels with HTML elements (`<span>`, `<p>`, `<div>`) outside the `<svg>`.
-   - `extract-dom.ts` isolates each `<svg>` before taking its transparent screenshot, so HTML labels positioned over an SVG stay editable without being baked into the PNG.
+   - `extract-dom.ts` isolates each rasterized `<svg>` before taking its transparent screenshot, so HTML labels positioned over an SVG stay editable without being baked into the PNG.
    - Declare explicit `width` and `height` attributes on `<svg>` to lock bounding-box dimensions.
 
 ## 5. Typography, Whitespace & DOM Hygiene

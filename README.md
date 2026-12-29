@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://thanhdt942.github.io/slide-generator/"><img src="https://img.shields.io/badge/Landing%20Page-Live%20Demo-4F46E5.svg" alt="Landing Page"></a>
   <a href="SKILL.md"><img src="https://img.shields.io/badge/Agent%20Skill-Progressive%20Disclosure-blue.svg" alt="Agent Skill"></a>
-  <a href="scripts/__tests__/pipeline.test.ts"><img src="https://img.shields.io/badge/Tests-25%2F25%20PASS-brightgreen.svg" alt="Tests"></a>
+  <a href="scripts/__tests__/pipeline.test.ts"><img src="https://img.shields.io/badge/Tests-27%2F27%20PASS-brightgreen.svg" alt="Tests"></a>
   <a href="tsconfig.json"><img src="https://img.shields.io/badge/TypeScript-Strict%20ESM-3178C6.svg" alt="TypeScript"></a>
   <a href="scripts/qa-screenshot.ts"><img src="https://img.shields.io/badge/Playwright-Visual%20QA-2EAD33.svg" alt="Playwright Visual QA"></a>
   <a href="scripts/compile-pptx.ts"><img src="https://img.shields.io/badge/Export-PPTX%20%26%20Google%20Slides-F59E0B.svg" alt="PPTX and Google Slides"></a>
@@ -24,7 +24,7 @@
 
 Most AI slide generators either emit brittle raw XML or flatten slides into uneditable images. **Slide Generator** uses the browser as a deterministic layout engine and compiles verified DOM geometry into native presentation primitives:
 
-- **HTML/CSS First, Editable Native Output:** Authors each slide on a strict `1280×720px` (16:9) web canvas with role-based palettes and curated Google Fonts (English and multilingual support), then extracts exact paint-order DOM geometry into a Zod-validated `LayoutIR` compiled into editable shapes, text boxes, tables, and images.
+- **HTML/CSS First, Editable Native Output:** Authors each slide on a strict `1280×720px` (16:9) web canvas with role-based palettes and curated Google Fonts (English and multilingual support), then extracts exact paint-order DOM geometry into a Zod-validated `LayoutIR` compiled into editable shapes, text boxes, tables, native vector lines/arrows, and images.
 - **Automated Visual QA Loop:** Renders every slide at 2× Retina resolution in headless Chromium via Playwright, detects vertical and horizontal DOM overflow (`qa_report.json`), and lets the agent repair clipping before export.
 - **Progressive Disclosure & MCP-Ready Core:** Keeps `SKILL.md` concise while loading `references/` and Draft 2020-12 `schemas/` on demand. Every CLI script under `scripts/` exports pure, side-effect-free async functions ready to wrap as MCP tools.
 
@@ -92,7 +92,7 @@ Follow the workflow in [SKILL.md](SKILL.md), or invoke individual pipeline scrip
 | **2. Assets** | `npm run fetch-assets` (`scripts/fetch-assets.ts`) | `plan.json` | `assets.json` | Parallel Unsplash lookup with HTTP 200 verification |
 | **3. Author** | Agent + [html-css-rules.md](references/html-css-rules.md) | `plan.json`, `assets.json` | `deck.html` | Single-file `1280×720px` HTML/CSS presentation |
 | **4. Visual QA** | `npm run qa` (`scripts/qa-screenshot.ts`) | `deck.html` | `qa/*.png`, `qa_report.json` | 2× Retina screenshots + DOM overflow detection |
-| **5. Extract IR** | `npm run extract` (`scripts/extract-dom.ts`) | `deck.html` | `layout_ir.json`, `raster/*.png` | Paint-order DOM extraction & `<svg data-rasterize>` capture |
+| **5. Extract IR** | `npm run extract` (`scripts/extract-dom.ts`) | `deck.html` | `layout_ir.json`, `raster/*.png` | Paint-order DOM extraction, native SVG line/arrow decomposition & complex `<svg>` raster capture |
 | **6A. PPTX** | `npm run compile:pptx` (`scripts/compile-pptx.ts`) | `layout_ir.json` | `*.pptx` | Offline editable `LAYOUT_WIDE` PowerPoint compilation |
 | **6B. Slides** | `npm run compile:gslides` (`scripts/compile-gslides.ts`) | `layout_ir.json` | Google Slides URL | EMU-scaled batch API (<=300 req/batch) + temp Drive cleanup |
 

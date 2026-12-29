@@ -7,6 +7,7 @@ import { hexToRgbFloat } from "./lib/colors.js";
 import { ROTATION_EPSILON_DEG, computeBufferedTextRect } from "./lib/geometry.js";
 import {
   LayoutIRSchema,
+  type ArrowHeadType,
   type ImageNode,
   type LayoutIR,
   type LayoutNode,
@@ -145,6 +146,23 @@ function mapParagraphAlignment(align: TextNode["align"]): string {
       const _exhaustive: never = align;
       return _exhaustive;
     }
+  }
+}
+
+function mapGoogleArrowType(arrow: ArrowHeadType | undefined): string | undefined {
+  switch (arrow) {
+    case "triangle":
+      return "FILL_ARROW";
+    case "arrow":
+      return "OPEN_ARROW";
+    case "stealth":
+      return "STEALTH_ARROW";
+    case "diamond":
+      return "FILL_DIAMOND";
+    case "oval":
+      return "FILL_CIRCLE";
+    default:
+      return undefined;
   }
 }
 
@@ -649,6 +667,131 @@ function buildElementRequests(
           });
         }
       }
+      return requests;
+    }
+
+    case "line": {
+      const simplifiedPts: Array<{ x: number; y: number }> = [];
+      if (el.points && el.points.length >= 2) {
+        for (const pt of el.points) {
+          if (
+            simplifiedPts.length > 0 &&
+            Math.hypot(
+              pt.x - simplifiedPts[simplifiedPts.length - 1].x,
+              pt.y - simplifiedPts[simplifiedPts.length - 1].y
+            ) <= 0.1
+          ) {
+            continue;
+          }
+          while (simplifiedPts.length >= 2) {
+            const a = simplifiedPts[simplifiedPts.length - 2];
+            const b = simplifiedPts[simplifiedPts.length - 1];
+            const chordLen = Math.hypot(pt.x - a.x, pt.y - a.y);
+            const dev =
+              chordLen > 0.001
+                ? Math.abs((pt.y - a.y) * b.x - (pt.x - a.x) * b.y + pt.x * a.y - pt.y * a.x) /
+                  chordLen
+                : 0;
+            const forwardDot = (b.x - a.x) * (pt.x - b.x) + (b.y - a.y) * (pt.y - b.y);
+            if (dev <= 0.5 && forwardDot >= 0) {
+              simplifiedPts.pop();
+            } else {
+              break;
+            }
+          }
+          simplifiedPts.push({ x: pt.x, y: pt.y });
+        }
+      }
+
+      const segments: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+      if (simplifiedPts.length >= 2) {
+        for (let i = 0; i < simplifiedPts.length - 1; i++) {
+          const p1 = simplifiedPts[i];
+          const p2 = simplifiedPts[i + 1];
+          if (Math.hypot(p2.x - p1.x, p2.y - p1.y) > 0.1) {
+            segments.push({ x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y });
+          }
+        }
+      }
+      if (segments.length === 0) {
+        segments.push({ x1: el.x1, y1: el.y1, x2: el.x2, y2: el.y2 });
+      }
+
+      const dashStyle =
+        el.dash_style === "dashed"
+          ? "DASH"
+          : el.dash_style === "dotted"
+            ? "DOT"
+            : undefined;
+      const startArrow = mapGoogleArrowType(el.begin_arrow);
+      const endArrow = mapGoogleArrowType(el.end_arrow);
+
+      segments.forEach((seg, segIdx) => {
+        const segObjectId = segments.length === 1 ? objectId : `${objectId}_seg${segIdx}`;
+        const dx = seg.x2 - seg.x1;
+        const dy = seg.y2 - seg.y1;
+        const wEmu = Math.abs(pxToEmu(dx));
+        const hEmu = Math.abs(pxToEmu(dy));
+        const scaleX = dx < 0 ? -1 : 1;
+        const scaleY = dy < 0 ? -1 : 1;
+
+        requests.push({
+          createLine: {
+            objectId: segObjectId,
+            category: "STRAIGHT",
+            elementProperties: {
+              pageObjectId: slideObjectId,
+              size: {
+                width: { magnitude: wEmu, unit: "EMU" },
+                height: { magnitude: hEmu, unit: "EMU" },
+              },
+              transform: {
+                scaleX,
+                scaleY,
+                shearX: 0,
+                shearY: 0,
+                translateX: pxToEmu(seg.x1),
+                translateY: pxToEmu(seg.y1),
+                unit: "EMU",
+              },
+            },
+          },
+        });
+
+        const lineProperties: slides_v1.Schema$LineProperties = {
+          lineFill: {
+            solidFill: {
+              color: { rgbColor: hexToRgbFloat(el.stroke_color) },
+            },
+          },
+          weight: {
+            magnitude: Math.max(0.5, pxToPt(el.stroke_width_px)),
+            unit: "PT",
+          },
+        };
+        const fields = ["lineFill.solidFill.color", "weight"];
+
+        if (dashStyle) {
+          lineProperties.dashStyle = dashStyle;
+          fields.push("dashStyle");
+        }
+        if (segIdx === 0 && startArrow) {
+          lineProperties.startArrow = startArrow;
+          fields.push("startArrow");
+        }
+        if (segIdx === segments.length - 1 && endArrow) {
+          lineProperties.endArrow = endArrow;
+          fields.push("endArrow");
+        }
+
+        requests.push({
+          updateLineProperties: {
+            objectId: segObjectId,
+            lineProperties,
+            fields: fields.join(","),
+          },
+        });
+      });
       return requests;
     }
 

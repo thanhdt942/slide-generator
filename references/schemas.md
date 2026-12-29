@@ -140,12 +140,13 @@ Each item in `assets` is a discriminated union keyed on `status`:
 
 ## 4. `layout_ir.json` (`LayoutIRSchema`)
 
-Uses a fixed `canvas: { width_px: 1280, height_px: 720 }`. Each slide carries `background_color` (`#RRGGBB`), optional `background_image` (cached raster PNG path for patterned canvases), and paint-order `elements` (ascending `z_index`) across 4 node types:
+Uses a fixed `canvas: { width_px: 1280, height_px: 720 }`. Each slide carries `background_color` (`#RRGGBB`), optional `background_image` (cached raster PNG path for patterned canvases), and paint-order `elements` (ascending `z_index`) across 5 node types:
 
 1. **`shape`**: `{ id, type: "shape", z_index, x, y, w, h, fill_color, border_color, border_width_px, border_radius_px, border_style?, rotation_deg? }`
 2. **`text`**: `{ id, type: "text", z_index, x, y, w, h, text, font_family, font_size_px, font_weight, color, align, line_height_px, italic?, rotation_deg?, runs? }` (each run supports `{ text, color?, background_color?, font_weight?, italic?, font_family? }`)
 3. **`image`**: `{ id, type: "image", z_index, x, y, w, h, src, object_fit }`
 4. **`table`**: `{ id, type: "table", z_index, x, y, w, h, rows, cols, cells: [{ row, col, text, fill_color, text_color, font_size_px, bold, font_family? }], col_widths_px?, row_heights_px?, border_color?, border_width_px?, cell_padding_x_px?, cell_padding_y_px? }` (when present, `col_widths_px` and `row_heights_px` must match `cols` and `rows` lengths; `border_color: null` or `border_width_px: 0` emits a borderless native table; providing only `border_color` or only `border_width_px` defaults the omitted half to `0.5pt` / `#CBD5E1` in PPTX or updates only that field in Google Slides; `cell_padding_*_px` applies to PPTX only)
+5. **`line`**: `{ id, type: "line", z_index, x, y, w, h, x1, y1, x2, y2, points?: [{ x, y }], stroke_color, stroke_width_px, dash_style?, begin_arrow?, end_arrow? }` (straight 2-point lines compile to native PowerPoint `ShapeType.line` with `flipH`/`flipV` and Google Slides `createLine`; 3+ non-collinear `points` compile to open `custGeom` freeform polylines in PPTX and chained `createLine` segments in Google Slides)
 
 ## 5. `template.json` (`TemplateManifestSchema`)
 
