@@ -61,6 +61,13 @@ import { withSlidesPage } from "../lib/browser.js";
 import { extractDom } from "../extract-dom.js";
 import { PX_TO_IN, PX_TO_PT, compilePptx, compilePptxFromIR } from "../compile-pptx.js";
 import {
+  buildPresentationHtml,
+  compileHtml,
+  extractSlidesFromDeckHtml,
+} from "../compile-html.js";
+import { pathToFileURL } from "node:url";
+import { chromium } from "playwright";
+import {
   MAX_BATCH_REQUESTS,
   buildPresentationRequests,
   chunkRequests,
@@ -444,12 +451,15 @@ test("compileGslides cleans up partial Drive uploads on mid-loop failure and sup
   }
 });
 
-test("all 6 CLI scripts export pure/reusable functions for MCP integration", () => {
+test("all 7 CLI scripts export pure/reusable functions for MCP integration", () => {
   assert.equal(typeof fetchAssets, "function");
   assert.equal(typeof runQaScreenshot, "function");
   assert.equal(typeof extractDom, "function");
   assert.equal(typeof compilePptx, "function");
   assert.equal(typeof compilePptxFromIR, "function");
+  assert.equal(typeof compileHtml, "function");
+  assert.equal(typeof buildPresentationHtml, "function");
+  assert.equal(typeof extractSlidesFromDeckHtml, "function");
   assert.equal(typeof compileGslides, "function");
   assert.equal(typeof getTemplatesList, "function");
   assert.equal(typeof inspectTemplate, "function");
@@ -1335,6 +1345,7 @@ test("templates registry decouples layout style from palette, derives extended r
       "Standalone gallery preview HTML files must not be copied into installed skill bundle"
     );
     assert.ok(fs.existsSync(path.join(installTarget, "scripts", "templates.ts")));
+    assert.ok(fs.existsSync(path.join(installTarget, "scripts", "compile-html.ts")));
   } finally {
     fs.rmSync(tmpTpl, { recursive: true, force: true });
   }
@@ -3748,4 +3759,321 @@ test("all built-in templates and local scaffolds expose default slide numbering 
     properties: { design_system: { properties: { chrome: { properties: { show_slide_number?: { default?: boolean } } } } } };
   };
   assert.equal(planSchema.properties.design_system.properties.chrome.properties.show_slide_number?.default, true);
+});
+
+test("compile-html parses nested/div slides, inlines local assets safely, escapes metadata, and runs cleanly via CLI", async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-html-unit-"));
+  try {
+    // 1. Parser handles nested <section>, <div class="slide-container">, quoted '>' in attrs, comments, duplicate indices
+    const trickyDeck = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280, initial-scale=1.0" />
+  <title>Original Deck Title</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" />
+  <style>
+    body { margin: 0; background: #1e293b; }
+    .slide-container { width: 1280px; height: 720px; position: relative; overflow: hidden; background: #ffffff; }
+    .bg-local { background-image: url("./assets/tile.png"); }
+  </style>
+</head>
+<body style="margin:0;background:#111;">
+  <!-- <section class="slide-container">commented out slide</section> -->
+  <section class="slide-container bg-local" data-slide-index="1" title="1 > 0">
+    <h1>Cover &amp; Intro</h1>
+    <section class="nested-callout"><p>Nested section content</p></section>
+    <img src="./assets/logo.png" alt="Relative Logo" />
+    <img src="__FILE_URI__" alt="File URI Logo" />
+    <img src="https://example.com/remote.jpg" alt="Remote Photo" />
+    <svg width="80" height="40" viewBox="0 0 80 40">
+      <defs><marker id="arr"><path d="M0,0 L6,3 L0,6 Z" fill="#111" /></marker></defs>
+      <line x1="0" y1="20" x2="70" y2="20" stroke="#111" marker-end="url(#arr)" />
+    </svg>
+  </section>
+  <div class="slide-container" data-slide-index="1">
+    <h2>Second Slide as Div</h2>
+  </div>
+</body>
+</html>`;
+
+    const assetsDir = path.join(tmpRoot, "assets");
+    fs.mkdirSync(assetsDir, { recursive: true });
+    const pngBytes = Buffer.from(TINY_PNG_DATA_URI.split(",")[1], "base64");
+    const relLogoPath = path.join(assetsDir, "logo.png");
+    const tilePath = path.join(assetsDir, "tile.png");
+    const fileUriLogoPath = path.join(tmpRoot, "brand-mark.png");
+    fs.writeFileSync(relLogoPath, pngBytes);
+    fs.writeFileSync(tilePath, pngBytes);
+    fs.writeFileSync(fileUriLogoPath, pngBytes);
+
+    const hydratedDeck = trickyDeck.replace("__FILE_URI__", pathToFileURL(fileUriLogoPath).href);
+    const extracted = extractSlidesFromDeckHtml(hydratedDeck);
+    assert.equal(extracted.lang, "fr");
+    assert.equal(extracted.title, "Original Deck Title");
+    assert.equal(extracted.slides.length, 2);
+    assert.equal(extracted.slides[0].slideIndex, 1);
+    assert.equal(extracted.slides[1].slideIndex, 2, "Duplicate data-slide-index must normalize uniquely");
+    assert.equal(extracted.slides[0].fallbackTitle, "Cover & Intro");
+    assert.equal(extracted.slides[1].fallbackTitle, "Second Slide as Div");
+    assert.ok(extracted.slides[0].outerHtml.includes("Nested section content"));
+    assert.ok(extracted.slides[0].outerHtml.includes('viewBox="0 0 80 40"'));
+
+    // Rejects HTML with zero .slide-container elements
+    assert.throws(
+      () => extractSlidesFromDeckHtml("<!DOCTYPE html><html><body><div>No slides</div></body></html>"),
+      /No \.slide-container/
+    );
+
+    // 2. Build presentation HTML with plan metadata, XSS-safe speaker notes, and inlined local assets
+    const plan = DeckPlanSchema.parse({
+      meta: { title: "Plan Title </script><script>alert(1)</script>", language: "en", total_slides: 2 },
+      design_system: {
+        template: "clean-minimal",
+        palette_preset: "modern-tech-blue",
+        fonts: { heading: "Inter", body: "Inter" },
+      },
+      slides: [
+        {
+          index: 1,
+          role: "cover",
+          layout_type: "hero_cover",
+          title: "Slide 1 From Plan",
+          speaker_notes: "Watch out for </script> & <b>tags</b> in notes.",
+        },
+        {
+          index: 2,
+          role: "content",
+          layout_type: "two_col_cards",
+          title: "Slide 2 From Plan",
+          section: "PART I",
+          speaker_notes: "Second slide talking points.",
+        },
+      ],
+    });
+
+    const built = buildPresentationHtml({
+      deckHtml: hydratedDeck,
+      plan,
+      baseDir: tmpRoot,
+    });
+    assert.equal(built.slides, 2);
+    assert.equal(built.title, plan.meta.title);
+    assert.equal(built.inlinedAssets, 3, "Relative img, file:// img, and CSS url() should all inline");
+    assert.ok(built.html.includes('href="https://fonts.googleapis.com/css2?family=Inter'));
+    assert.ok(built.html.includes('src="https://example.com/remote.jpg"'), "Remote https:// URL stays intact");
+    assert.ok(built.html.includes("marker-end=\"url(#arr)\""), "SVG fragment url(#arr) stays intact");
+    assert.equal(built.html.includes("./assets/logo.png"), false, "Relative local img should be inlined");
+    assert.equal(built.html.includes("./assets/tile.png"), false, "Relative local CSS url() should be inlined");
+    assert.equal(built.html.includes(pathToFileURL(fileUriLogoPath).href), false, "file:// img should be inlined");
+    assert.ok(built.html.includes("data:image/png;base64,"), "Inlined data URI must be present");
+    assert.equal(
+      built.html.includes("</script><script>alert(1)</script>"),
+      false,
+      "Embedded JSON & title must escape script-closing sequences"
+    );
+
+    // Explicit --title overrides plan.meta.title; inlineLocalAssets: false keeps disk URLs untouched
+    const customTitleBuilt = buildPresentationHtml({
+      deckHtml: hydratedDeck,
+      plan,
+      title: "Explicit CLI Title",
+      baseDir: tmpRoot,
+      inlineLocalAssets: false,
+    });
+    assert.equal(customTitleBuilt.title, "Explicit CLI Title");
+    assert.equal(customTitleBuilt.inlinedAssets, 0);
+    assert.ok(customTitleBuilt.html.includes("<title>Explicit CLI Title</title>"));
+    assert.ok(customTitleBuilt.html.includes("./assets/logo.png"));
+
+    // 3. compileHtml file I/O + CLI subprocess check
+    const deckPath = path.join(tmpRoot, "deck.html");
+    const planPath = path.join(tmpRoot, "plan.json");
+    const outPath = path.join(tmpRoot, "out", "presentation.html");
+    fs.writeFileSync(deckPath, hydratedDeck, "utf-8");
+    fs.writeFileSync(planPath, JSON.stringify(plan, null, 2), "utf-8");
+
+    const res = await compileHtml({ htmlPath: deckPath, planPath, outPath });
+    assert.equal(res.status, "ok");
+    assert.equal(res.slides, 2);
+    assert.equal(res.output, outPath);
+    assert.ok(fs.existsSync(outPath));
+
+    const tsxImportUrl = import.meta.resolve("tsx");
+    const cliOutPath = path.join(tmpRoot, "cli-out", "presentation.html");
+    const cliRun = spawnSync(
+      process.execPath,
+      [
+        "--import",
+        tsxImportUrl,
+        path.resolve("scripts/compile-html.ts"),
+        "--html",
+        deckPath,
+        "--plan",
+        planPath,
+        "--out",
+        cliOutPath,
+      ],
+      { encoding: "utf-8" }
+    );
+    assert.equal(cliRun.status, 0, cliRun.stderr);
+    const cliJson = JSON.parse(cliRun.stdout) as { status: string; output: string; slides: number };
+    assert.equal(cliJson.status, "ok");
+    assert.equal(cliJson.slides, 2);
+    assert.ok(fs.existsSync(cliOutPath));
+
+    const badCliRun = spawnSync(
+      process.execPath,
+      ["--import", tsxImportUrl, path.resolve("scripts/compile-html.ts"), "--html", deckPath],
+      { encoding: "utf-8" }
+    );
+    assert.equal(badCliRun.status, 1);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("compile-html E2E in Playwright: responsive 16:9 scaling, navigation, hash, overview grid, speaker notes, blackout, and print", async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-html-e2e-"));
+  const browser = await chromium.launch();
+  try {
+    // 1. Sample 3-slide deck with plan.json speaker notes
+    const sampleOut = path.join(tmpRoot, "sample-presentation.html");
+    const sampleRes = await compileHtml({
+      htmlPath: path.resolve("fixtures/sample_deck.html"),
+      planPath: path.resolve("fixtures/sample_plan.json"),
+      outPath: sampleOut,
+    });
+    assert.equal(sampleRes.slides, 3);
+
+    const context = await browser.newContext({ viewport: { width: 1024, height: 640 } });
+    const page = await context.newPage();
+    const runtimeErrors: string[] = [];
+    page.on("pageerror", (err) => runtimeErrors.push(`pageerror: ${err.message}`));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") runtimeErrors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.goto(pathToFileURL(sampleOut).href, { waitUntil: "load" });
+
+    // Slide 1 active, scaled proportionally into 1024x640 viewport while internal slide stays 1280x720
+    const initialState = await page.evaluate(() => {
+      const slots = Array.from(document.querySelectorAll<HTMLElement>(".sg-pres-slot"));
+      const visibleSlots = slots.filter((el) => window.getComputedStyle(el).display !== "none");
+      const activeSlide = visibleSlots[0]?.querySelector<HTMLElement>(".slide-container");
+      const activeRect = activeSlide?.getBoundingClientRect();
+      return {
+        totalSlots: slots.length,
+        visibleCount: visibleSlots.length,
+        activeIndex: visibleSlots[0]?.dataset.sgSlotIndex,
+        counter: document.querySelector("[data-sg-counter]")?.textContent?.trim(),
+        offsetW: activeSlide?.offsetWidth,
+        offsetH: activeSlide?.offsetHeight,
+        scaledW: activeRect?.width ?? 0,
+        scaledH: activeRect?.height ?? 0,
+        ratio: activeRect ? activeRect.width / activeRect.height : 0,
+      };
+    });
+    assert.equal(initialState.totalSlots, 3);
+    assert.equal(initialState.visibleCount, 1);
+    assert.equal(initialState.activeIndex, "1");
+    assert.equal(initialState.counter, "1 / 3");
+    assert.equal(initialState.offsetW, 1280);
+    assert.equal(initialState.offsetH, 720);
+    assert.ok(initialState.scaledW > 400 && initialState.scaledW <= 1024);
+    assert.ok(initialState.scaledH > 200 && initialState.scaledH <= 640);
+    assert.ok(Math.abs(initialState.ratio - 16 / 9) < 0.02, `Expected 16:9 ratio, got ${initialState.ratio}`);
+
+    // Keyboard navigation: ArrowRight -> slide 2, End -> slide 3, Home -> slide 1, digit "2" + Enter -> slide 2
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await page.locator("[data-sg-counter]").textContent(), "2 / 3");
+    assert.equal(await page.evaluate(() => window.location.hash), "#slide-2");
+
+    await page.keyboard.press("End");
+    assert.equal(await page.locator("[data-sg-counter]").textContent(), "3 / 3");
+
+    await page.keyboard.press("Home");
+    assert.equal(await page.locator("[data-sg-counter]").textContent(), "1 / 3");
+
+    await page.keyboard.press("2");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.locator("[data-sg-counter]").textContent(), "2 / 3");
+
+    // Speaker notes drawer (N) shows plan.json speaker_notes and tracks active slide changes
+    await page.keyboard.press("n");
+    const notesSlide2 = await page.locator("[data-sg-notes-body]").textContent();
+    assert.ok(notesSlide2?.includes("SVGs rasterize cleanly"), `Unexpected slide 2 notes: ${notesSlide2}`);
+    await page.keyboard.press("ArrowRight");
+    const notesSlide3 = await page.locator("[data-sg-notes-body]").textContent();
+    assert.ok(notesSlide3?.includes("offline default"), `Unexpected slide 3 notes: ${notesSlide3}`);
+    await page.keyboard.press("n"); // close notes
+
+    // Overview grid (G) shows all 3 slides without duplicating DOM/SVG IDs; clicking slide 1 returns to stage mode
+    await page.keyboard.press("g");
+    const gridInfo = await page.evaluate(() => {
+      const slots = Array.from(document.querySelectorAll<HTMLElement>(".sg-pres-slot"));
+      const visibleCount = slots.filter((el) => window.getComputedStyle(el).display !== "none").length;
+      const inGridMode = document.body.classList.contains("sg-pres-mode-grid");
+      return { visibleCount, inGridMode };
+    });
+    assert.equal(gridInfo.inGridMode, true);
+    assert.equal(gridInfo.visibleCount, 3);
+    await page.locator('.sg-pres-slot[data-sg-slot-index="1"]').click();
+    assert.equal(await page.evaluate(() => document.body.classList.contains("sg-pres-mode-stage")), true);
+    assert.equal(await page.locator("[data-sg-counter]").textContent(), "1 / 3");
+
+    // Blackout (B) and Help (?) modals toggle and close cleanly with Escape
+    await page.keyboard.press("b");
+    assert.equal(await page.locator("[data-sg-blackout]").isVisible(), true);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("[data-sg-blackout]").isVisible(), false);
+
+    await page.keyboard.press("?");
+    assert.equal(await page.locator("[data-sg-help]").isVisible(), true);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("[data-sg-help]").isVisible(), false);
+
+    // URL hash deep link (#slide-3) opens directly on slide 3
+    await page.goto(`${pathToFileURL(sampleOut).href}#slide-3`, { waitUntil: "load" });
+    assert.equal(await page.locator("[data-sg-counter]").textContent(), "3 / 3");
+
+    // Print media emulation shows all 3 slides at exact 1280x720 and hides HUD chrome
+    await page.emulateMedia({ media: "print" });
+    const printState = await page.evaluate(() => {
+      const slots = Array.from(document.querySelectorAll<HTMLElement>(".sg-pres-slot"));
+      const visibleSlides = slots.filter((el) => window.getComputedStyle(el).display !== "none");
+      const hudDisplay = window.getComputedStyle(document.querySelector<HTMLElement>(".sg-pres-hud")!).display;
+      const dims = visibleSlides.map((s) => {
+        const sc = s.querySelector<HTMLElement>(".slide-container")!;
+        return { w: sc.offsetWidth, h: sc.offsetHeight };
+      });
+      return { visibleCount: visibleSlides.length, hudDisplay, dims };
+    });
+    assert.equal(printState.visibleCount, 3);
+    assert.equal(printState.hudDisplay, "none");
+    for (const d of printState.dims) {
+      assert.deepEqual(d, { w: 1280, h: 720 });
+    }
+    await page.emulateMedia({ media: "screen" });
+
+    // 2. Verify split-row template layout fidelity (field-notes flex-direction: row preserved untouched)
+    const fnOut = path.join(tmpRoot, "field-notes-presentation.html");
+    await compileHtml({
+      htmlPath: path.resolve("fixtures/field_notes_showcase.html"),
+      planPath: path.resolve("fixtures/field_notes_plan.json"),
+      outPath: fnOut,
+    });
+    await page.goto(`${pathToFileURL(fnOut).href}#slide-3`, { waitUntil: "load" });
+    const splitDirection = await page.evaluate(() => {
+      const activeSlide = document.querySelector<HTMLElement>(".sg-pres-slot.sg-pres-active .slide-container");
+      return activeSlide ? window.getComputedStyle(activeSlide).flexDirection : null;
+    });
+    assert.equal(splitDirection, "row", "Template flex-direction: row on split slides must stay preserved");
+
+    assert.deepEqual(runtimeErrors, [], `Unexpected browser runtime errors: ${runtimeErrors.join("; ")}`);
+    await context.close();
+  } finally {
+    await browser.close();
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
 });

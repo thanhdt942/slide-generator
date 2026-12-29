@@ -58,7 +58,7 @@ The properties below **cannot map** to natively editable PowerPoint or Google Sl
 | `linear-gradient` on text (`background-clip: text`) | Native text runs only support solid fill colors | Use solid `primary` or `accent` text color |
 | `position: fixed`, `position: sticky` | Breaks slide-relative coordinates | Use Flexbox, CSS Grid, or `position: absolute` scoped inside `.slide-container` |
 | `animation`, `transition`, `@keyframes` | Produces non-deterministic DOM snapshots | Keep layouts static (use `reveal_group` across consecutive slides for step builds) |
-| `<script>` / JavaScript | Dynamic layout scripts do not belong in slide HTML | Author pure static HTML/CSS |
+| `<script>` / JavaScript | Dynamic layout scripts do not belong in `deck.html` (Stage 6 `compile-html.ts` injects the interactive player into `presentation.html` automatically) | Author pure static HTML/CSS in `deck.html` |
 
 ## 4. SVG & Chart Rules
 

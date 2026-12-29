@@ -83,8 +83,9 @@ Generate a minimal 3-slide smoke deck (cover, content, closing) in a temporary w
 3. `npx tsx scripts/qa-screenshot.ts --html ./workspace/<smoke>/deck.html --out ./workspace/<smoke>/qa` (confirm `overflow_slides: []` and visually inspect the 2x PNGs)
 4. `npx tsx scripts/extract-dom.ts --html ./workspace/<smoke>/deck.html --out ./workspace/<smoke>/layout_ir.json --raster-dir ./workspace/<smoke>/raster`
 5. `npx tsx scripts/compile-pptx.ts --ir ./workspace/<smoke>/layout_ir.json --out ./workspace/<smoke>/smoke.pptx`
+6. `npx tsx scripts/compile-html.ts --html ./workspace/<smoke>/deck.html --plan ./workspace/<smoke>/plan.json --out ./workspace/<smoke>/smoke.html`
 
-Once the smoke `.pptx` compiles cleanly, delete the temporary smoke workspace and report the installed local template `id`, directory path (`dir`), and layout count to the user.
+Once the smoke `.pptx` and `.html` files compile cleanly, delete the temporary smoke workspace and report the installed local template `id`, directory path (`dir`), and layout count to the user.
 
 ## 4. Managing & Removing Local Templates
 
