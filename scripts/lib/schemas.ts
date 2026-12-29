@@ -44,6 +44,7 @@ export const DeckChromeOverrideSchema = z.object({
   brand_label: z.string().optional(),
   sections: z.array(z.string().min(1)).optional(),
   show_progress: z.boolean().optional(),
+  show_slide_number: z.boolean().default(true),
   canvas_pattern: CanvasPatternSchema.optional(),
 });
 

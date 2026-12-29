@@ -13,7 +13,8 @@ Read this guide in **Stage 1** (when selecting `design_system.template: "pastel-
   - For **agenda clouds and contact details**, oversized cream capsule pills (`.pp-pill`) wear thick `4px` rotating pastel borders.
 - **Underlined-kicker header (`header_style: "underlined_kicker"`):** Section slides lead with an uppercase bold kicker underlined directly below its text (`.pp-kicker`), followed by a large regular-weight geometric display title (`.pp-title`, `56px`, `font-weight: 400`). Data and table slides replace the kicker with a split header (`.pp-header--split`) pairing a left title and right-aligned bold 2-line subtitle.
 - **Zero hardcoded hex colors:** Every background, border, pill ring, bar fill, and inline SVG uses `--sg-*` / `--pp-wash-*` CSS custom properties. On `.pp-wash--sky` (`--sg-accent`), header text uses `--sg-on-accent` so dark-accent cross-template presets (`broadside`, `swiss-modern`) automatically invert to high-contrast light text.
-- **Default typography:** `Be Vietnam Pro` (`400` for large display titles, `600`/`700` for bold cover titles, body copy, and kickers) paired with `JetBrains Mono` for tabular values. Full English and Vietnamese diacritic support.
+- **Default typography:** `Be Vietnam Pro` (`400` for large display titles, `600`/`700` for bold cover titles, body copy, and kickers) paired with `JetBrains Mono` for tabular values and slide numbers. Full English and Vietnamese diacritic support.
+- **Default slide numbers (`.pp-slide-num`):** Include `<div class="pp-slide-num"><span>2 / N</span></div>` at the bottom-right of every non-cover slide by default (auto-adapting contrast on cream, pastel washes, `.pp-wash--sky`, and `.pp-slide--dark`; omit on `cover` or when `design_system.chrome.show_slide_number` is `false`).
 
 ## 2. Storytelling & Color-Blocking Cadence
 
@@ -84,6 +85,7 @@ Read this guide in **Stage 1** (when selecting `design_system.template: "pastel-
     </div>
     <div class="pp-pill-row"><div class="pp-pill pp-pill--sky">Risks and mitigation</div></div>
   </div>
+  <div class="pp-slide-num"><span>2 / 13</span></div>
 </section>
 ```
 
@@ -111,6 +113,7 @@ Read this guide in **Stage 1** (when selecting `design_system.template: "pastel-
     </div>
   </div>
   <p class="pp-footer-cue">Section 03 · Growth Strategy</p>
+  <div class="pp-slide-num"><span>6 / 13</span></div>
 </section>
 ```
 
@@ -139,6 +142,7 @@ Read this guide in **Stage 1** (when selecting `design_system.template: "pastel-
     </table>
   </div>
   <p class="pp-footer-cue">Section 05 · Risk Register</p>
+  <div class="pp-slide-num"><span>9 / 13</span></div>
 </section>
 ```
 
@@ -149,6 +153,7 @@ Read this guide in **Stage 1** (when selecting `design_system.template: "pastel-
   <h2 class="pp-title">Growth Strategies</h2>
   <div class="pp-divider-rule"></div>
   <p class="pp-lead pp-lead--regular">Two focused plays to expand recurring neighborhood demand.</p>
+  <div class="pp-slide-num"><span>5 / 13</span></div>
 </section>
 ```
 > Add `.pp-slide--dark` instead of `.pp-wash.pp-wash--*` (with `.pp-pill--dark-tag`) for a dark espresso chapter divider.
@@ -159,6 +164,7 @@ Read this guide in **Stage 1** (when selecting `design_system.template: "pastel-
   <div class="pp-pill--dark-tag">Strategic Shift</div>
   <h2 class="pp-title pp-title--statement">Retention compounds twice as fast as paid acquisition.</h2>
   <p class="pp-lead pp-lead--dark">Every loyalty touchpoint feeds directly into next quarter's recurring base.</p>
+  <div class="pp-slide-num"><span>7 / 13</span></div>
 </section>
 ```
 

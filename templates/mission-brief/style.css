@@ -89,6 +89,22 @@ body {
   line-height: 1.25;
   color: var(--sg-text-muted);
   text-align: right;
+  white-space: nowrap;
+}
+
+.mb-slide-num--dark {
+  position: absolute;
+  right: 60px;
+  bottom: 24px;
+  margin: 0;
+  font-family: var(--sg-font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--sg-dark-muted);
+  text-align: right;
+  white-space: nowrap;
+  z-index: 4;
 }
 
 /* Dark shells: cover, closing, and optional dark divider */

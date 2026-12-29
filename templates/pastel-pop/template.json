@@ -52,7 +52,7 @@
   "chrome": {
     "header_style": "underlined_kicker",
     "title_style": "editorial_headline",
-    "footer_style": "none",
+    "footer_style": "minimal_counter",
     "brand_slot": "none",
     "dark_roles": ["interstitial"],
     "decorative_motif": "pastel_pills",
@@ -80,7 +80,8 @@
     { "id": "timeline_track", "name": "Timeline Track & Node", "role": "Full-width 1.5px ink connector line punctuated by solid 28px circular milestone nodes", "css_class": "pp-timeline-track" },
     { "id": "framed_table", "name": "Framed Data Table", "role": "Bordered 1.5px-ink semantic table with dark ink header, cream rows, and custom column widths", "css_class": "pp-table" },
     { "id": "quote_block", "name": "Editorial Quote Block", "role": "Centered large regular-weight quotation with bold attribution on a full-bleed pastel wash", "css_class": "pp-quote" },
-    { "id": "footer_cue", "name": "Quiet Footer Cue", "role": "Optional small uppercase muted bottom-left section marker", "css_class": "pp-footer-cue" }
+    { "id": "footer_cue", "name": "Quiet Footer Cue", "role": "Optional small uppercase muted bottom-left section marker", "css_class": "pp-footer-cue" },
+    { "id": "slide_number", "name": "Slide Number", "role": "Compact bottom-right monospace slide counter (e.g. 2 / 13) rendered by default on all non-cover slides and auto-adapting across cream, pastel wash, sky wash, and dark slides", "css_class": "pp-slide-num" }
   ],
   "layouts": [
     {
@@ -101,7 +102,7 @@
       "category": "navigation",
       "composition": "Warm cream canvas; top-left underlined AGENDA kicker; 4 staggered centered rows of 1-2 oversized cream capsule pills ringed with thick 4px rotating pastel outlines (lime, lavender, ice, peach, blush, sky)",
       "summary": "Playful, scannable deck roadmap replacing bulleted agenda lists with color-coded capsule pills.",
-      "components": ["underlined_kicker", "pastel_ring_pill"],
+      "components": ["underlined_kicker", "pastel_ring_pill", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -112,7 +113,7 @@
       "category": "media",
       "composition": "Full-bleed 52/48 vertical split: left warm cream panel with underlined kicker, large regular-weight headline, and two bold lead paragraphs; right full-bleed solid pastel wash framing a 1.5px-ink-bordered photo or illustration",
       "summary": "Pairs a strong narrative introduction with a high-impact full-bleed pastel media panel.",
-      "components": ["underlined_kicker", "display_title", "pastel_wash", "framed_media_tile", "footer_cue"],
+      "components": ["underlined_kicker", "display_title", "pastel_wash", "framed_media_tile", "footer_cue", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -123,7 +124,7 @@
       "category": "data",
       "composition": "Warm cream canvas; top split header (left large title + right bold 2-line subtitle); middle full-width 1.5px-ink-bordered rectangular frame holding 3 rounded capsule progress meters + 1 five-star rating gauge; bottom 35/65 narrative blurb beside a native Flexbox horizontal bar chart",
       "summary": "Combines four quick health meters with a clean ranked bar chart on one balanced snapshot slide.",
-      "components": ["display_title", "framed_cream_box", "capsule_meter", "star_gauge", "horizontal_bar_chart"],
+      "components": ["display_title", "framed_cream_box", "capsule_meter", "star_gauge", "horizontal_bar_chart", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -134,7 +135,7 @@
       "category": "grid",
       "composition": "Warm cream canvas; large top-left title; 3 equal borderless 16px-rounded solid pastel cards (blush, lime, peach) featuring bold 2-digit index numerals (01-03), bold headings, and concise body copy",
       "summary": "Highlights three strategic objectives or pillars using tactile rounded solid pastel blocks.",
-      "components": ["display_title", "rounded_pastel_card", "footer_cue"],
+      "components": ["display_title", "rounded_pastel_card", "footer_cue", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -145,7 +146,7 @@
       "category": "comparison",
       "composition": "Full-bleed pastel wash (blush, lime, lavender, ice, or peach); top-left underlined kicker + large headline; single full-width 0px-corner cream box with 1.5px ink border and 1.5px center vertical divider splitting two equal bulleted columns",
       "summary": "Anchors a two-part strategy, focus-vs-execution breakdown, or offering-vs-pricing plan on a saturated pastel wash.",
-      "components": ["pastel_wash", "underlined_kicker", "display_title", "divided_split_box", "footer_cue"],
+      "components": ["pastel_wash", "underlined_kicker", "display_title", "divided_split_box", "footer_cue", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -156,7 +157,7 @@
       "category": "process",
       "composition": "Full-bleed ice-cyan (or alternate pastel) wash; large top-left title; horizontal 1.5px ink connector line with 3 solid circular ink nodes centered above 3 sharp 0px-corner 1.5px-bordered cream phase cards",
       "summary": "Maps a 3-stage rollout or quarterly plan cleanly on an airy pastel backdrop.",
-      "components": ["pastel_wash", "display_title", "timeline_track", "framed_cream_box", "footer_cue"],
+      "components": ["pastel_wash", "display_title", "timeline_track", "framed_cream_box", "footer_cue", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -167,7 +168,7 @@
       "category": "reference",
       "composition": "Full-bleed sky-blue accent wash (using on_accent contrast header text); split header (left large title + right bold 2-line intro); full-width 1.5px-ink-bordered semantic HTML table with solid dark ink header, cream rows, and custom colgroup column widths",
       "summary": "Presents risk registers, ownership matrices, or structured comparisons as crisp native tables.",
-      "components": ["pastel_wash", "display_title", "framed_table", "footer_cue"],
+      "components": ["pastel_wash", "display_title", "framed_table", "footer_cue", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -178,7 +179,7 @@
       "category": "grid",
       "composition": "Full-bleed lavender (or alternate pastel) wash; large top-left title; 3 equal sharp 0px-corner cream boxes with 1.5px ink borders holding bold takeaway headings and 3-line summary paragraphs",
       "summary": "Synthesizes three key takeaways or decisions in crisp framed boxes over a vivid pastel backdrop.",
-      "components": ["pastel_wash", "display_title", "framed_cream_box", "footer_cue"],
+      "components": ["pastel_wash", "display_title", "framed_cream_box", "footer_cue", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -189,7 +190,7 @@
       "category": "statement",
       "composition": "Full-bleed warm-peach wash; centered giant regular-weight editorial quotation and bold attribution positioned in a clear central band framed by 4 corner 1.5px-ink-bordered visual tiles",
       "summary": "Provides an editorial breathing pause spotlighting one guiding quote or customer story.",
-      "components": ["pastel_wash", "quote_block", "framed_media_tile"],
+      "components": ["pastel_wash", "quote_block", "framed_media_tile", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -200,7 +201,7 @@
       "category": "opener",
       "composition": "Full-bleed 48/52 vertical split: left solid olive-lime panel framing a 1.5px-ink-bordered editorial photo or illustration; right warm cream panel with large closing headline and 3 stacked bold labels above thick 4px lavender-ringed capsule contact pills",
       "summary": "Closes warmly with scannable contact or next-step pills echoing the opening agenda pill grammar.",
-      "components": ["pastel_wash", "framed_media_tile", "display_title", "pastel_ring_pill"],
+      "components": ["pastel_wash", "framed_media_tile", "display_title", "pastel_ring_pill", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -211,7 +212,7 @@
       "category": "navigation",
       "composition": "Full-bleed pastel wash (or optional dark_ground with .pp-slide--dark); thick pastel-ringed section index pill, large display title, short ink accent rule, and single-line focus prompt",
       "summary": "Clean chapter break transitioning between major phases in longer strategy decks.",
-      "components": ["pastel_wash", "pastel_ring_pill", "display_title"],
+      "components": ["pastel_wash", "pastel_ring_pill", "display_title", "slide_number"],
       "supports_dark": true,
       "progressive_reveal": false
     },
@@ -222,7 +223,7 @@
       "category": "statement",
       "composition": "Solid dark_ground espresso canvas; top-left thick accent-on-dark ringed capsule tag, giant cream display statement, and quiet bottom-left follow-up line",
       "summary": "High-contrast dark espresso pause slide balancing bright pastel sequences with a decisive thesis.",
-      "components": ["pastel_ring_pill", "display_title", "footer_cue"],
+      "components": ["pastel_ring_pill", "display_title", "footer_cue", "slide_number"],
       "supports_dark": true,
       "progressive_reveal": false
     }

@@ -19,6 +19,7 @@ Execute the 6 stages below in order. Create a dedicated workspace directory for 
 3. If the topic requires current data or facts, research them before drafting slide copy.
 4. Read `references/schemas.md` (and `schemas/plan.schema.json`), then write `./workspace/<slug>/plan.json`.
    - **Required rule:** Never repeat the same `layout_type` on two consecutive slides (except consecutive progressive-reveal slides sharing a `reveal_group` when the template enables `allow_consecutive_layout_for_reveal`).
+   - **Default slide numbers:** Slide numbering (`design_system.chrome.show_slide_number`, default `true`) is enabled by default on all non-cover slides across every template; set `show_slide_number: false` only when the user asks for unnumbered slides.
    - **Stage-ready restraint (anti-slideument):** Treat each slide as a 3–5 second visual anchor for a live speaker, not a read-ahead document. Keep titles to 5–10 words, keep body copy to short scannable phrases, move full prose explanations into `speaker_notes`, and never repeat the title's conclusion in both body cards and a bottom banner.
 5. Validate `plan.json` against the selected template:
    ```bash
@@ -42,7 +43,7 @@ If an image slot returns `"status": "failed"`, switch that slide to a non-image 
    npx tsx scripts/templates.ts css --plan ./workspace/<slug>/plan.json --out ./workspace/<slug>/template.css
    ```
 2. Write a **single file** `./workspace/<slug>/deck.html` embedding the generated `template.css` inside `<style>` (plus any slide-specific layout rules), combining `plan.json` copy, markup patterns from the resolved `guide_path` (and any local `assets[]` `file_uri`s returned by Stage 1's `inspect`), and verified image URLs from `assets.json`.
-3. Enforce the fixed `1280x720px` frame (`overflow: hidden`), set `data-slide-index="<1..N>"` on every `.slide-container`, and never place `<text>` inside `<svg>`.
+3. Enforce the fixed `1280x720px` frame (`overflow: hidden`), set `data-slide-index="<1..N>"` on every `.slide-container`, render the template's slide-number element (e.g. `2 / N` via `.cm-slide-num`, `.fn-slide-num`, `.mb-footer-num`/`.mb-slide-num--dark`, `.nt-slide-num`, or `.pp-slide-num`) by default on every non-cover slide unless `design_system.chrome.show_slide_number` is `false` (always omit on `cover`), and never place `<text>` inside `<svg>`.
 4. **Preserve breathing room (40%–55% whitespace):** Design around **one focal visual per slide** (one diagram, one chart + single summary block, or one metaphor image + short contrast). Keep diagram nodes to 2–4 word labels (no mini-paragraphs inside boxes), place borders/shadows selectively on hero elements rather than wrapping every label in a card, and omit bottom takeaway banners whenever the title already states the point.
 
 ## Stage 4: Visual QA Loop

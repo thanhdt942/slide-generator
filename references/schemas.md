@@ -42,7 +42,8 @@ Authoritative runtime Zod validators live in `scripts/lib/schemas.ts`, paired wi
     "chrome": {
       "brand_label": "ACME",
       "sections": ["OPEN", "I", "II"],
-      "show_progress": true
+      "show_progress": true,
+      "show_slide_number": true
     }
   },
   "slides": [

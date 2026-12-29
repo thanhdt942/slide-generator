@@ -37,6 +37,7 @@
             "brand_label": { "type": "string" },
             "sections": { "type": "array", "items": { "type": "string", "minLength": 1 } },
             "show_progress": { "type": "boolean" },
+            "show_slide_number": { "type": "boolean", "default": true },
             "canvas_pattern": { "type": "string", "enum": ["solid", "dot_grid", "ruled_grid"] }
           }
         }

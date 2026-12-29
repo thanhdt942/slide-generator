@@ -962,7 +962,7 @@ test("templates registry decouples layout style from palette, derives extended r
     ["modern-tech-blue", "strategic-indigo", "cartesian", "broadside", "swiss-modern"]
   );
   assert.equal(fieldNotes.manifest.layouts.length, 13);
-  assert.equal(fieldNotes.manifest.components.length, 15);
+  assert.equal(fieldNotes.manifest.components.length, 16);
   assert.deepEqual(
     fieldNotes.manifest.palettes.map((p) => p.id),
     ["acid-lime"]
@@ -979,7 +979,7 @@ test("templates registry decouples layout style from palette, derives extended r
     ["indigo-orange"]
   );
   assert.equal(pastelPop.manifest.layouts.length, 13);
-  assert.equal(pastelPop.manifest.components.length, 15);
+  assert.equal(pastelPop.manifest.components.length, 16);
   assert.deepEqual(
     pastelPop.manifest.palettes.map((p) => p.id),
     ["pastel-confetti"]
@@ -3695,4 +3695,57 @@ test("extractDom decomposes pure connector/chart SVGs to native line nodes while
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
+});
+
+test("all built-in templates and local scaffolds expose default slide numbering and chrome.show_slide_number defaults to true", () => {
+  const expectedCssByTemplate: Record<string, string[]> = {
+    "clean-minimal": [".cm-slide-num", ".cm-slide-num--dark"],
+    "field-notes": [".fn-slide-num", ".fn-slide-num--dark", ".fn-slide-num--left"],
+    "mission-brief": [".mb-footer-num", ".mb-slide-num--dark"],
+    "neo-tactile": [".nt-slide-num", ".nt-slide-num--dark", ".nt-slide-num--standalone"],
+    "pastel-pop": [".pp-slide-num", ".pp-wash--sky .pp-slide-num", ".pp-slide--dark .pp-slide-num"],
+  };
+
+  for (const [id, selectors] of Object.entries(expectedCssByTemplate)) {
+    const check = checkTemplate({ templateId: id, strict: true, resolveOptions: BUILTIN_ONLY });
+    assert.equal(check.valid, true, `${id} failed strict check: ${JSON.stringify(check)}`);
+    const loaded = loadTemplate(id, BUILTIN_ONLY);
+    assert.notEqual(loaded.manifest.chrome.footer_style, "none", `${id} must declare a footer/counter style`);
+    for (const selector of selectors) {
+      assert.ok(loaded.css.includes(selector), `${id} style.css missing ${selector}`);
+    }
+    // Verify no hardcoded hex colors were added inside .slide-container rules
+    const cssAfterSlide = loaded.css.slice(loaded.css.indexOf(".slide-container"));
+    assert.doesNotMatch(cssAfterSlide, /#[0-9a-fA-F]{3,8}\b/, `${id} slide rules must stay token-driven`);
+  }
+
+  // DeckPlanSchema defaults chrome.show_slide_number to true and accepts explicit false opt-out
+  const defaultChromePlan = DeckPlanSchema.parse({
+    meta: { title: "Numbered Deck", language: "en", total_slides: 1 },
+    design_system: {
+      template: "clean-minimal",
+      palette_preset: "modern-tech-blue",
+      fonts: { heading: "Inter", body: "Inter" },
+      chrome: {},
+    },
+    slides: [{ index: 1, role: "cover", layout_type: "hero_cover", title: "Cover" }],
+  });
+  assert.equal(defaultChromePlan.design_system.chrome?.show_slide_number, true);
+
+  const optOutPlan = DeckPlanSchema.parse({
+    meta: { title: "Unnumbered Deck", language: "en", total_slides: 1 },
+    design_system: {
+      template: "clean-minimal",
+      palette_preset: "modern-tech-blue",
+      fonts: { heading: "Inter", body: "Inter" },
+      chrome: { show_slide_number: false },
+    },
+    slides: [{ index: 1, role: "cover", layout_type: "hero_cover", title: "Cover" }],
+  });
+  assert.equal(optOutPlan.design_system.chrome?.show_slide_number, false);
+
+  const planSchema = JSON.parse(fs.readFileSync(path.resolve("schemas/plan.schema.json"), "utf-8")) as {
+    properties: { design_system: { properties: { chrome: { properties: { show_slide_number?: { default?: boolean } } } } } };
+  };
+  assert.equal(planSchema.properties.design_system.properties.chrome.properties.show_slide_number?.default, true);
 });

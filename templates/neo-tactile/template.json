@@ -70,6 +70,7 @@
     { "id": "pill_eyebrow", "name": "Pill Eyebrow", "role": "Bordered capsule header tag (tinted light, dark outlined, or solid accent)", "css_class": "nt-eyebrow" },
     { "id": "brand_slot", "name": "Brand Mark Slot", "role": "Optional top-right wordmark or logo adapting to light and dark slides", "css_class": "nt-brand" },
     { "id": "progress_strip", "name": "Segmented Progress Strip", "role": "Bottom-right pill trail highlighting the active deck section", "css_class": "nt-progress" },
+    { "id": "slide_number", "name": "Slide Number", "role": "Compact bottom-right monospace slide counter (e.g. 2 / 25) paired beside the progress strip or standalone; omitted on cover slides", "css_class": "nt-slide-num" },
     { "id": "citation", "name": "Source Citation", "role": "Bottom-left italic muted source note aligned with the progress strip", "css_class": "nt-citation" },
     { "id": "offset_card", "name": "Offset-Shadow Card", "role": "Thick-bordered rounded card with crisp zero-blur ink, accent, or cream shadow", "css_class": "nt-card" },
     { "id": "headered_card", "name": "Headered Card", "role": "Offset card capped with a tinted rounded title strip separated by an ink border", "css_class": "nt-card-head" },
@@ -112,7 +113,7 @@
       "category": "statement",
       "composition": "Headerless dot-grid canvas, single giant centered card with accent offset shadow, setup line and bold 2-line question with inline accent",
       "summary": "Cold-open core question or dramatic single-sentence statement.",
-      "components": ["brand_slot", "offset_card", "progress_strip"],
+      "components": ["brand_slot", "offset_card", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -123,7 +124,7 @@
       "category": "navigation",
       "composition": "Dark ground, giant accent number tile with cream shadow left, dark bordered eyebrow pill and bold white headline right, ascending 4-dot motif bottom-left",
       "summary": "Resets visual energy at the start of each major deck section.",
-      "components": ["brand_slot", "divider_tile", "pill_eyebrow", "dot_motif", "progress_strip"],
+      "components": ["brand_slot", "divider_tile", "pill_eyebrow", "dot_motif", "progress_strip", "slide_number"],
       "supports_dark": true,
       "progressive_reveal": false
     },
@@ -134,7 +135,7 @@
       "category": "navigation",
       "composition": "Dot-grid canvas, top eyebrow pill, full-width horizontal pill stepper tabs, giant accent tile with ink shadow left, accent kicker and bold question right",
       "summary": "Shows macro and micro position inside long multi-topic sections.",
-      "components": ["pill_eyebrow", "brand_slot", "stepper_tabs", "divider_tile", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "stepper_tabs", "divider_tile", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -145,7 +146,7 @@
       "category": "statement",
       "composition": "Dark ground, centered bordered or solid accent pill, large bold white question or demo title, optional muted subtitle lines",
       "summary": "Pauses the deck for a rhetorical transition question or live demo cue.",
-      "components": ["brand_slot", "pill_eyebrow", "dot_motif", "progress_strip"],
+      "components": ["brand_slot", "pill_eyebrow", "dot_motif", "progress_strip", "slide_number"],
       "supports_dark": true,
       "progressive_reveal": false
     },
@@ -156,7 +157,7 @@
       "category": "grid",
       "composition": "3-5 equal vertical cards with alternating offset shadows and optional alternating fills, top badge or header strip, optional pill strip and bottom banner",
       "summary": "Versatile grid for agendas (with bottom italic prompts), numbered principles, 3-col frameworks, or 4-col question cards.",
-      "components": ["pill_eyebrow", "brand_slot", "offset_card", "headered_card", "square_badge", "circle_badge", "prompt_inset", "pill_chip", "takeaway_banner", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "offset_card", "headered_card", "square_badge", "circle_badge", "prompt_inset", "pill_chip", "takeaway_banner", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -167,7 +168,7 @@
       "category": "comparison",
       "composition": "Two equal headered or badged offset cards (ink shadow left, accent shadow right) over optional pill strip and bottom takeaway banner",
       "summary": "Compares two concepts using circular dots, muted-vs-bold weight, chip rows + terminal code block, incident cards, or mini diagrams.",
-      "components": ["pill_eyebrow", "brand_slot", "offset_card", "headered_card", "circle_badge", "pill_chip", "terminal_block", "takeaway_banner", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "offset_card", "headered_card", "circle_badge", "pill_chip", "terminal_block", "takeaway_banner", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -178,7 +179,7 @@
       "category": "comparison",
       "composition": "Single wide headered offset card with hairline-separated rows, optional centered circular plus connector badges, and bottom takeaway banner",
       "summary": "Maps existing capabilities to new requirements or displays crisp structured comparisons.",
-      "components": ["pill_eyebrow", "brand_slot", "offset_card", "headered_card", "circle_badge", "status_pill", "takeaway_banner", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "offset_card", "headered_card", "circle_badge", "status_pill", "takeaway_banner", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -189,7 +190,7 @@
       "category": "process",
       "composition": "Two compact headered cards top, 4-step color-escalating flow nodes connected by arrows middle, full-width takeaway banner bottom",
       "summary": "Pairs two variant definitions with the step-by-step sequence they trigger.",
-      "components": ["pill_eyebrow", "brand_slot", "offset_card", "headered_card", "diagram_node", "takeaway_banner", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "offset_card", "headered_card", "diagram_node", "takeaway_banner", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -200,7 +201,7 @@
       "category": "data",
       "composition": "Rasterized SVG 2-axis arrow chart and rising curve with 3 colored circular nodes, positioned HTML callouts, and 3 semantic pill tags under the X-axis",
       "summary": "Visualizes maturity, capability-vs-risk evolution, or staged growth.",
-      "components": ["pill_eyebrow", "brand_slot", "circle_badge", "pill_chip", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "circle_badge", "pill_chip", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -211,7 +212,7 @@
       "category": "data",
       "composition": "Left 62% offset card with grouped vertical Flexbox bar chart, right 35% two stacked alternating KPI cards, bottom-left citation",
       "summary": "Combines benchmark bar distributions with two crisp numeric takeaways.",
-      "components": ["pill_eyebrow", "brand_slot", "offset_card", "bar_chart", "citation", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "offset_card", "bar_chart", "citation", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -222,7 +223,7 @@
       "category": "data",
       "composition": "Short subtitle, 2-4 horizontal pill-track progress bars with large right percentages, wide tinted hero stat card below, bottom-left citation",
       "summary": "Contrasts dramatic rate drops alongside one headline boundary metric.",
-      "components": ["pill_eyebrow", "brand_slot", "pill_progress", "offset_card", "citation", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "pill_progress", "offset_card", "citation", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -233,7 +234,7 @@
       "category": "data",
       "composition": "Two wide offset cards (white + ink shadow vs. warm tint + accent shadow) with 64-76px metrics, dark takeaway banner below, bottom-left citation",
       "summary": "Spotlights two complementary headline percentages or empirical metrics.",
-      "components": ["pill_eyebrow", "brand_slot", "offset_card", "takeaway_banner", "citation", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "offset_card", "takeaway_banner", "citation", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -244,7 +245,7 @@
       "category": "data",
       "composition": "Left 58% headered card holding semantic score-pill rows, right 38% dark sidebar card with pill-track progress bars, bottom takeaway banner and citation",
       "summary": "Reports repeated-run experimental outcomes next to probe or coverage bars.",
-      "components": ["pill_eyebrow", "brand_slot", "offset_card", "headered_card", "status_pill", "dark_sidebar", "pill_progress", "takeaway_banner", "citation", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "offset_card", "headered_card", "status_pill", "dark_sidebar", "pill_progress", "takeaway_banner", "citation", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -255,7 +256,7 @@
       "category": "diagram",
       "composition": "Hub-and-spoke or left-to-right diagram nodes with optional dashed boundary zones, SVG arrow connectors, optional tier cards or full-width dark bottom bar",
       "summary": "Explains system anatomy, attack scenarios, or reference architectures with editable HTML labels.",
-      "components": ["pill_eyebrow", "brand_slot", "diagram_node", "dashed_zone", "circle_badge", "pill_chip", "takeaway_banner", "citation", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "diagram_node", "dashed_zone", "circle_badge", "pill_chip", "takeaway_banner", "citation", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -266,7 +267,7 @@
       "category": "diagram",
       "composition": "Left 62% diagram wrapped in dashed highlight boxes and numbered circular pins, right 35% dark sidebar accumulating stacked pill summary rows",
       "summary": "Maps numbered regions on a diagram to named domains; supports consecutive reveal_group slides.",
-      "components": ["pill_eyebrow", "brand_slot", "diagram_node", "dashed_zone", "circle_badge", "dark_sidebar", "pill_chip", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "diagram_node", "dashed_zone", "circle_badge", "dark_sidebar", "pill_chip", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": true
     },
@@ -277,7 +278,7 @@
       "category": "diagram",
       "composition": "Left 56% stacked input pills converging via SVG lines into one dark target card, right 40% checklist card with circular question badges, bottom banner",
       "summary": "Connects multiple upstream inputs to one shared impact alongside verification questions.",
-      "components": ["pill_eyebrow", "brand_slot", "pill_chip", "offset_card", "circle_badge", "takeaway_banner", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "pill_chip", "offset_card", "circle_badge", "takeaway_banner", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -288,7 +289,7 @@
       "category": "diagram",
       "composition": "Left proposer card, center tall dark policy-check card with stacked inner pill rows, right 3 stacked traffic-light outcome cards, bottom banner",
       "summary": "Separates proposal, trusted authorization criteria, and allow/review/deny outcomes.",
-      "components": ["pill_eyebrow", "brand_slot", "offset_card", "dark_sidebar", "pill_chip", "circle_badge", "takeaway_banner", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "offset_card", "dark_sidebar", "pill_chip", "circle_badge", "takeaway_banner", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -299,7 +300,7 @@
       "category": "diagram",
       "composition": "Left 52% stacked lettered cards (A/B) with nested pill tag grids, right 44% 3-circle SVG Venn diagram with HTML labels and central alert badge, bottom banner",
       "summary": "Connects layered mitigation tracks to the risky overlap they break.",
-      "components": ["pill_eyebrow", "brand_slot", "offset_card", "circle_badge", "pill_chip", "takeaway_banner", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "offset_card", "circle_badge", "pill_chip", "takeaway_banner", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -310,7 +311,7 @@
       "category": "grid",
       "composition": "Left 64% 2x3 grid of compact horizontal numbered cards (alternating shadows), right 32% tall dark sidebar with stacked bordered sub-cards, bottom banner",
       "summary": "Pairs six concrete controls with three underlying enforcement mechanisms.",
-      "components": ["pill_eyebrow", "brand_slot", "offset_card", "circle_badge", "dark_sidebar", "takeaway_banner", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "offset_card", "circle_badge", "dark_sidebar", "takeaway_banner", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -321,7 +322,7 @@
       "category": "process",
       "composition": "Left 65% 4 stacked or staircase-indented bars escalating in tint warmth, right 30% tall dark sidebar (formula statement or stacked monospace key pills)",
       "summary": "Shows defense-in-depth layers or multi-layer telemetry alongside a key rule or join keys.",
-      "components": ["pill_eyebrow", "brand_slot", "escalating_bar", "dark_sidebar", "pill_chip", "takeaway_banner", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "escalating_bar", "dark_sidebar", "pill_chip", "takeaway_banner", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -332,7 +333,7 @@
       "category": "grid",
       "composition": "Left 78% borderless 3-column matrix (alternating pill badges, monospace arrows, bold dot-separated controls), right 18% tall dark vertical strip, dark banner",
       "summary": "Summarizes where every control lives plus one cross-cutting capability.",
-      "components": ["pill_eyebrow", "brand_slot", "pill_chip", "dark_sidebar", "takeaway_banner", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "pill_chip", "dark_sidebar", "takeaway_banner", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -343,7 +344,7 @@
       "category": "process",
       "composition": "Top interlocking 5-7 step SVG chevron chain with HTML labels, bottom-left indented escalating response pills, bottom-right dark rule card, bottom banner",
       "summary": "Maps an end-to-end operational lifecycle with a tiered response ladder.",
-      "components": ["pill_eyebrow", "brand_slot", "escalating_bar", "dark_sidebar", "takeaway_banner", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "escalating_bar", "dark_sidebar", "takeaway_banner", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -354,7 +355,7 @@
       "category": "media",
       "composition": "Left 68% framed screenshot with overlaid accent highlight boxes and numbered pins, right 28% 4 stacked compact numbered callout cards, bottom-left citation",
       "summary": "Walks an audience through a real UI, dashboard, or console capture.",
-      "components": ["pill_eyebrow", "brand_slot", "screenshot_frame", "offset_card", "circle_badge", "citation", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "screenshot_frame", "offset_card", "circle_badge", "citation", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -365,7 +366,7 @@
       "category": "grid",
       "composition": "Dark ground, dark pill eyebrow, white title, 2x2 grid of dark_surface cards with crisp light border, solid accent offset shadows, and circular numbered badges",
       "summary": "High-impact dark summary of four memorable lessons before closing.",
-      "components": ["pill_eyebrow", "brand_slot", "offset_card", "circle_badge", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "offset_card", "circle_badge", "progress_strip", "slide_number"],
       "supports_dark": true,
       "progressive_reveal": false
     },
@@ -376,7 +377,7 @@
       "category": "statement",
       "composition": "Dot-grid canvas, soft callback strip recalling opening question, split-color centered headline, 4 compact alternating pillar cards, dark quote banner",
       "summary": "Closes the narrative loop by answering the opening question in four crisp pillars.",
-      "components": ["pill_eyebrow", "brand_slot", "callback_strip", "offset_card", "takeaway_banner", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "callback_strip", "offset_card", "takeaway_banner", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     },
@@ -387,7 +388,7 @@
       "category": "reference",
       "composition": "Dot-grid canvas, pill eyebrow, title, single wide offset card holding a 2-column list of bold accent source tags and regular titles",
       "summary": "Clean bibliography card collecting cited papers, docs, and articles.",
-      "components": ["pill_eyebrow", "brand_slot", "offset_card", "progress_strip"],
+      "components": ["pill_eyebrow", "brand_slot", "offset_card", "progress_strip", "slide_number"],
       "supports_dark": false,
       "progressive_reveal": false
     }
