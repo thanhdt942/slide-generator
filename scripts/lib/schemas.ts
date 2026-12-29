@@ -281,6 +281,13 @@ export const AssetsManifestSchema = z.object({
   assets: z.array(AssetEntrySchema),
 });
 
+export const QaIssueSchema = z.object({
+  severity: z.enum(["error", "warning"]),
+  slide_index: z.number().int().positive().optional(),
+  code: z.string().min(1),
+  message: z.string().min(1),
+});
+
 export const QaSlideDetailSchema = z.object({
   slide_index: z.number().int().positive(),
   overflow: z.boolean(),
@@ -289,6 +296,12 @@ export const QaSlideDetailSchema = z.object({
   scroll_height: z.number(),
   client_height: z.number(),
   overflowing_children: z.number().int().nonnegative(),
+  overflow_details: z.array(z.string()).optional(),
+  broken_images: z.array(z.string()).optional(),
+  svg_text_count: z.number().int().nonnegative().optional(),
+  chrome_overlaps: z.array(z.string()).optional(),
+  estimated_whitespace_pct: z.number().min(0).max(100).optional(),
+  css_warnings: z.array(z.string()).optional(),
 });
 
 export const QaReportSchema = z.object({
@@ -296,6 +309,9 @@ export const QaReportSchema = z.object({
   overflow_slides: z.array(z.number().int().positive()),
   screenshots: z.array(z.string()),
   details: z.array(QaSlideDetailSchema).optional(),
+  issues: z.array(QaIssueSchema).optional(),
+  warnings: z.array(QaIssueSchema).optional(),
+  failed_fonts: z.array(z.string()).optional(),
 });
 
 export const BaseNodeSchema = z.object({
@@ -323,6 +339,10 @@ export const LinePointSchema = z.object({
   y: z.number().finite(),
 });
 
+export const AlphaRatioSchema = z.number().finite().gt(0).lt(1);
+
+export const HorizontalAlignSchema = z.enum(["LEFT", "CENTER", "RIGHT", "JUSTIFY"]);
+
 export const LineNodeSchema = BaseNodeSchema.extend({
   type: z.literal("line"),
   x1: z.number().finite(),
@@ -331,6 +351,7 @@ export const LineNodeSchema = BaseNodeSchema.extend({
   y2: z.number().finite(),
   points: z.array(LinePointSchema).min(2).optional(),
   stroke_color: z.string(),
+  stroke_alpha: AlphaRatioSchema.optional(),
   stroke_width_px: z.number().finite().positive(),
   dash_style: BorderStyleSchema.optional(),
   begin_arrow: ArrowHeadTypeSchema.optional(),
@@ -340,7 +361,9 @@ export const LineNodeSchema = BaseNodeSchema.extend({
 export const ShapeNodeSchema = BaseNodeSchema.extend({
   type: z.literal("shape"),
   fill_color: z.string().nullable(),
+  fill_alpha: AlphaRatioSchema.optional(),
   border_color: z.string().nullable(),
+  border_alpha: AlphaRatioSchema.optional(),
   border_width_px: z.number(),
   border_radius_px: z.number(),
   border_style: BorderStyleSchema.optional(),
@@ -350,10 +373,12 @@ export const ShapeNodeSchema = BaseNodeSchema.extend({
 export const TextRunSchema = z.object({
   text: z.string(),
   color: z.string().optional(),
+  alpha: AlphaRatioSchema.optional(),
   background_color: z.string().optional(),
   font_weight: z.number().optional(),
   italic: z.boolean().optional(),
   font_family: z.string().optional(),
+  href: z.string().min(1).optional(),
 });
 
 export const TextNodeSchema = BaseNodeSchema.extend({
@@ -363,10 +388,12 @@ export const TextNodeSchema = BaseNodeSchema.extend({
   font_size_px: z.number(),
   font_weight: z.number(),
   color: z.string(),
-  align: z.enum(["LEFT", "CENTER", "RIGHT", "JUSTIFY"]),
+  alpha: AlphaRatioSchema.optional(),
+  align: HorizontalAlignSchema,
   line_height_px: z.number(),
   italic: z.boolean().optional(),
   rotation_deg: z.number().finite().min(-180).max(180).optional(),
+  href: z.string().min(1).optional(),
   runs: z.array(TextRunSchema).min(1).optional(),
 });
 
@@ -381,10 +408,14 @@ export const TableCellSchema = z.object({
   col: z.number().int().nonnegative(),
   text: z.string(),
   fill_color: z.string().nullable(),
+  fill_alpha: AlphaRatioSchema.optional(),
   text_color: z.string(),
   font_size_px: z.number(),
   bold: z.boolean(),
   font_family: z.string().min(1).optional(),
+  col_span: z.number().int().min(2).optional(),
+  row_span: z.number().int().min(2).optional(),
+  align: HorizontalAlignSchema.optional(),
 });
 
 const TableNodeObjectSchema = BaseNodeSchema.extend({
@@ -436,15 +467,23 @@ export const LayoutNodeSchema = z
     }
   });
 
+export const LayoutIRMetaSchema = z.object({
+  title: z.string().min(1).optional(),
+  author: z.string().min(1).optional(),
+  language: z.string().min(1).optional(),
+});
+
 export const SlideIRSchema = z.object({
   index: z.number().int().positive(),
   background_color: z.string(),
   background_image: z.string().optional(),
+  speaker_notes: z.string().optional(),
   elements: z.array(LayoutNodeSchema),
 });
 
 export const LayoutIRSchema = z.object({
   canvas: z.object({ width_px: z.literal(1280), height_px: z.literal(720) }),
+  meta: LayoutIRMetaSchema.optional(),
   slides: z.array(SlideIRSchema),
 });
 
@@ -462,8 +501,10 @@ export type TemplateMeta = z.infer<typeof TemplateMetaSchema>;
 export type TemplateManifest = z.infer<typeof TemplateManifestSchema>;
 export type AssetEntry = z.infer<typeof AssetEntrySchema>;
 export type AssetsManifest = z.infer<typeof AssetsManifestSchema>;
+export type QaIssue = z.infer<typeof QaIssueSchema>;
 export type QaSlideDetail = z.infer<typeof QaSlideDetailSchema>;
 export type QaReport = z.infer<typeof QaReportSchema>;
+export type LayoutIRMeta = z.infer<typeof LayoutIRMetaSchema>;
 export type BorderStyle = z.infer<typeof BorderStyleSchema>;
 export type ArrowHeadType = z.infer<typeof ArrowHeadTypeSchema>;
 export type LinePoint = z.infer<typeof LinePointSchema>;

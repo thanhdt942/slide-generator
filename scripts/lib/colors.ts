@@ -11,7 +11,13 @@ export interface RgbFloat {
   blue: number;
 }
 
+export interface HexWithAlpha {
+  hex: string;
+  alpha: number;
+}
+
 const ALPHA_VISIBLE_THRESHOLD = 0.001;
+const ALPHA_OPAQUE_THRESHOLD = 0.995;
 
 function clampChannel(value: number): number {
   return Math.max(0, Math.min(255, Math.round(value)));
@@ -101,6 +107,33 @@ export function parseCssColor(input: string): RgbaColor | null {
 export function rgbToHex(r: number, g: number, b: number): string {
   const toHex = (n: number) => clampChannel(n).toString(16).padStart(2, "0").toUpperCase();
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+export function cssColorToHexWithAlpha(
+  input: string,
+  opacityMultiplier: number = 1
+): HexWithAlpha | null {
+  const parsed = parseCssColor(input);
+  if (!parsed) return null;
+  const effectiveAlpha = clampAlpha(parsed.a * clampAlpha(opacityMultiplier));
+  if (effectiveAlpha <= ALPHA_VISIBLE_THRESHOLD) {
+    return null;
+  }
+  const roundedAlpha =
+    effectiveAlpha >= ALPHA_OPAQUE_THRESHOLD ? 1 : Math.round(effectiveAlpha * 1000) / 1000;
+  return {
+    hex: rgbToHex(parsed.r, parsed.g, parsed.b),
+    alpha: roundedAlpha,
+  };
+}
+
+export function normalizeOptionalAlpha(alpha: number | undefined): number | undefined {
+  if (alpha === undefined || !Number.isFinite(alpha)) return undefined;
+  const clamped = clampAlpha(alpha);
+  if (clamped <= ALPHA_VISIBLE_THRESHOLD || clamped >= ALPHA_OPAQUE_THRESHOLD) {
+    return undefined;
+  }
+  return Math.round(clamped * 1000) / 1000;
 }
 
 export function cssColorToHex(input: string): string | null {

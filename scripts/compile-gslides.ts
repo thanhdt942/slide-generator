@@ -6,17 +6,19 @@ import { google, type slides_v1 } from "googleapis";
 import { hexToRgbFloat } from "./lib/colors.js";
 import { ROTATION_EPSILON_DEG, computeBufferedTextRect } from "./lib/geometry.js";
 import {
+  DeckPlanSchema,
   LayoutIRSchema,
   type ArrowHeadType,
+  type DeckPlan,
   type ImageNode,
   type LayoutIR,
   type LayoutNode,
   type TextNode,
 } from "./lib/schemas.js";
-import { CliUsageError, isDirectExecution, requireFlag } from "./lib/cli.js";
+import { CliUsageError, getFlag, isDirectExecution, requireFlag } from "./lib/cli.js";
 
 const USAGE =
-  'npx tsx scripts/compile-gslides.ts --ir <layout_ir.json> --title "<Presentation Title>"';
+  'npx tsx scripts/compile-gslides.ts --ir <layout_ir.json> --title "<Presentation Title>" [--plan <plan.json>]';
 
 export const MAX_BATCH_REQUESTS = 300;
 const GOOGLE_SCOPES = [
@@ -51,6 +53,23 @@ export interface SlidesApiSubset {
         slides?: Array<{ objectId?: string | null }> | null;
       };
     }>;
+    get?(params: {
+      presentationId: string;
+      fields?: string;
+    }): Promise<{
+      data: {
+        slides?: Array<{
+          objectId?: string | null;
+          slideProperties?: {
+            notesPage?: {
+              notesProperties?: {
+                speakerNotesObjectId?: string | null;
+              } | null;
+            } | null;
+          } | null;
+        }> | null;
+      };
+    }>;
     batchUpdate(params: {
       presentationId: string;
       requestBody: { requests: slides_v1.Schema$Request[] };
@@ -61,6 +80,8 @@ export interface SlidesApiSubset {
 export interface CompileGslidesOptions {
   irPath: string;
   title: string;
+  planPath?: string;
+  plan?: DeckPlan;
   credentialsPath?: string;
   clients?: {
     slidesApi: SlidesApiSubset;
@@ -72,6 +93,7 @@ export interface CompileGslidesResult {
   status: "ok";
   presentation_id: string;
   url: string;
+  notes_count?: number;
 }
 
 export function pxToEmu(px: number): number {
@@ -264,6 +286,7 @@ function buildElementRequests(
           ? {
               solidFill: {
                 color: { rgbColor: hexToRgbFloat(el.fill_color) },
+                ...(el.fill_alpha !== undefined ? { alpha: el.fill_alpha } : {}),
               },
             }
           : { propertyState: "NOT_RENDERED" },
@@ -273,6 +296,7 @@ function buildElementRequests(
                 outlineFill: {
                   solidFill: {
                     color: { rgbColor: hexToRgbFloat(el.border_color) },
+                    ...(el.border_alpha !== undefined ? { alpha: el.border_alpha } : {}),
                   },
                 },
                 weight: {
@@ -284,20 +308,26 @@ function buildElementRequests(
             : { propertyState: "NOT_RENDERED" },
       };
 
-      const fields = [
-        el.fill_color ? "shapeBackgroundFill.solidFill.color" : "shapeBackgroundFill.propertyState",
-        hasBorder
-          ? dashStyle
-            ? "outline.outlineFill.solidFill.color,outline.weight,outline.dashStyle"
-            : "outline.outlineFill.solidFill.color,outline.weight"
-          : "outline.propertyState",
-      ].join(",");
+      const fieldList: string[] = [];
+      if (el.fill_color) {
+        fieldList.push("shapeBackgroundFill.solidFill.color");
+        if (el.fill_alpha !== undefined) fieldList.push("shapeBackgroundFill.solidFill.alpha");
+      } else {
+        fieldList.push("shapeBackgroundFill.propertyState");
+      }
+      if (hasBorder) {
+        fieldList.push("outline.outlineFill.solidFill.color", "outline.weight");
+        if (el.border_alpha !== undefined) fieldList.push("outline.outlineFill.solidFill.alpha");
+        if (dashStyle) fieldList.push("outline.dashStyle");
+      } else {
+        fieldList.push("outline.propertyState");
+      }
 
       requests.push({
         updateShapeProperties: {
           objectId,
           shapeProperties,
-          fields,
+          fields: fieldList.join(","),
         },
       });
       return requests;
@@ -352,6 +382,10 @@ function buildElementRequests(
           baseTextStyle.italic = true;
           baseTextFields.push("italic");
         }
+        if (el.href) {
+          baseTextStyle.link = { url: el.href };
+          baseTextFields.push("link");
+        }
 
         requests.push({
           updateTextStyle: {
@@ -402,6 +436,10 @@ function buildElementRequests(
               runStyle.fontFamily = run.font_family;
               runFields.push("fontFamily");
             }
+            if (run.href && run.href !== el.href) {
+              runStyle.link = { url: run.href };
+              runFields.push("link");
+            }
 
             if (runFields.length > 0) {
               requests.push({
@@ -416,14 +454,25 @@ function buildElementRequests(
           }
         }
 
+        const paragraphStyle: slides_v1.Schema$ParagraphStyle = {
+          alignment: mapParagraphAlignment(el.align),
+        };
+        const paragraphFields = ["alignment"];
+        if (el.line_height_px > 0 && el.font_size_px > 0) {
+          // Google Slides lineSpacing is % of normal single spacing (~1.2em CSS)
+          const pct = Number(
+            Math.max(70, Math.min(300, (el.line_height_px / (el.font_size_px * 1.2)) * 100)).toFixed(1)
+          );
+          paragraphStyle.lineSpacing = pct;
+          paragraphFields.push("lineSpacing");
+        }
+
         requests.push({
           updateParagraphStyle: {
             objectId,
             textRange: { type: "ALL" },
-            style: {
-              alignment: mapParagraphAlignment(el.align),
-            },
-            fields: "alignment",
+            style: paragraphStyle,
+            fields: paragraphFields.join(","),
           },
         });
       }
@@ -599,6 +648,26 @@ function buildElementRequests(
         if (cell.row < 0 || cell.row >= el.rows || cell.col < 0 || cell.col >= el.cols) {
           continue;
         }
+        const cSpan = Math.min(cell.col_span ?? 1, el.cols - cell.col);
+        const rSpan = Math.min(cell.row_span ?? 1, el.rows - cell.row);
+        if (cSpan > 1 || rSpan > 1) {
+          requests.push({
+            mergeTableCells: {
+              objectId,
+              tableRange: {
+                location: { rowIndex: cell.row, columnIndex: cell.col },
+                rowSpan: rSpan,
+                columnSpan: cSpan,
+              },
+            },
+          });
+        }
+      }
+
+      for (const cell of el.cells) {
+        if (cell.row < 0 || cell.row >= el.rows || cell.col < 0 || cell.col >= el.cols) {
+          continue;
+        }
         const cellLocation: slides_v1.Schema$TableCellLocation = {
           rowIndex: cell.row,
           columnIndex: cell.col,
@@ -636,6 +705,20 @@ function buildElementRequests(
               fields: textFields.join(","),
             },
           });
+
+          if (cell.align) {
+            requests.push({
+              updateParagraphStyle: {
+                objectId,
+                cellLocation,
+                textRange: { type: "ALL" },
+                style: {
+                  alignment: mapParagraphAlignment(cell.align),
+                },
+                fields: "alignment",
+              },
+            });
+          }
         }
 
         const cellProps: slides_v1.Schema$TableCellProperties = {};
@@ -644,9 +727,13 @@ function buildElementRequests(
           cellProps.tableCellBackgroundFill = {
             solidFill: {
               color: { rgbColor: hexToRgbFloat(cell.fill_color) },
+              ...(cell.fill_alpha !== undefined ? { alpha: cell.fill_alpha } : {}),
             },
           };
           cellFields.push("tableCellBackgroundFill.solidFill.color");
+          if (cell.fill_alpha !== undefined) {
+            cellFields.push("tableCellBackgroundFill.solidFill.alpha");
+          }
         }
         if (alignMiddle) {
           cellProps.contentAlignment = "MIDDLE";
@@ -762,6 +849,7 @@ function buildElementRequests(
           lineFill: {
             solidFill: {
               color: { rgbColor: hexToRgbFloat(el.stroke_color) },
+              ...(el.stroke_alpha !== undefined ? { alpha: el.stroke_alpha } : {}),
             },
           },
           weight: {
@@ -770,6 +858,9 @@ function buildElementRequests(
           },
         };
         const fields = ["lineFill.solidFill.color", "weight"];
+        if (el.stroke_alpha !== undefined) {
+          fields.push("lineFill.solidFill.alpha");
+        }
 
         if (dashStyle) {
           lineProperties.dashStyle = dashStyle;
@@ -977,9 +1068,73 @@ async function uploadTemporaryDriveImages(
   return urlMap;
 }
 
+export interface SlideNotesTarget {
+  objectId?: string | null;
+  slideProperties?: {
+    notesPage?: {
+      notesProperties?: {
+        speakerNotesObjectId?: string | null;
+      } | null;
+    } | null;
+  } | null;
+}
+
+function resolveSlideSpeakerNotes(
+  slideNotes: string | undefined,
+  plan: DeckPlan | undefined,
+  slideIndex: number,
+  ordinal: number
+): string | undefined {
+  const fromIr = slideNotes?.trim();
+  if (fromIr) return fromIr;
+  if (!plan) return undefined;
+  const planSlide =
+    plan.slides.find((s) => s.index === slideIndex) ?? plan.slides[ordinal - 1];
+  const fromPlan = planSlide?.speaker_notes?.trim();
+  return fromPlan ? fromPlan : undefined;
+}
+
+export function buildSpeakerNotesRequests(
+  irInput: LayoutIR,
+  presentationSlides: readonly SlideNotesTarget[],
+  plan?: DeckPlan
+): slides_v1.Schema$Request[] {
+  const ir = LayoutIRSchema.parse(irInput);
+  const notesShapeBySlideId = new Map<string, string>();
+  for (const slide of presentationSlides) {
+    const slideId = slide.objectId;
+    const notesObjId = slide.slideProperties?.notesPage?.notesProperties?.speakerNotesObjectId;
+    if (slideId && notesObjId) {
+      notesShapeBySlideId.set(slideId, notesObjId);
+    }
+  }
+
+  const requests: slides_v1.Schema$Request[] = [];
+  ir.slides.forEach((slide, slideIdx) => {
+    const notes = resolveSlideSpeakerNotes(slide.speaker_notes, plan, slide.index, slideIdx + 1);
+    if (!notes) return;
+    const slideObjectId = `slide_${String(slideIdx + 1).padStart(3, "0")}`;
+    const speakerNotesObjectId = notesShapeBySlideId.get(slideObjectId);
+    if (!speakerNotesObjectId) return;
+    requests.push({
+      insertText: {
+        objectId: speakerNotesObjectId,
+        insertionIndex: 0,
+        text: notes,
+      },
+    });
+  });
+  return requests;
+}
+
 export async function compileGslides(options: CompileGslidesOptions): Promise<CompileGslidesResult> {
   const rawIr = fs.readFileSync(options.irPath, "utf-8");
   const ir = LayoutIRSchema.parse(JSON.parse(rawIr));
+  let plan = options.plan;
+  if (!plan && options.planPath) {
+    const rawPlan = fs.readFileSync(path.resolve(options.planPath), "utf-8");
+    plan = DeckPlanSchema.parse(JSON.parse(rawPlan));
+  }
 
   let slidesApi: SlidesApiSubset;
   let driveApi: DriveApiSubset;
@@ -1030,10 +1185,30 @@ export async function compileGslides(options: CompileGslidesOptions): Promise<Co
       });
     }
 
+    let notesCount = 0;
+    const hasAnyNotes = ir.slides.some((s, idx) =>
+      Boolean(resolveSlideSpeakerNotes(s.speaker_notes, plan, s.index, idx + 1))
+    );
+    if (hasAnyNotes && typeof slidesApi.presentations.get === "function") {
+      const fetched = await slidesApi.presentations.get({
+        presentationId,
+        fields: "slides(objectId,slideProperties.notesPage.notesProperties.speakerNotesObjectId)",
+      });
+      const notesRequests = buildSpeakerNotesRequests(ir, fetched.data.slides ?? [], plan);
+      notesCount = notesRequests.length;
+      for (const noteBatch of chunkRequests(notesRequests, MAX_BATCH_REQUESTS)) {
+        await slidesApi.presentations.batchUpdate({
+          presentationId,
+          requestBody: { requests: noteBatch },
+        });
+      }
+    }
+
     return {
       status: "ok",
       presentation_id: presentationId,
       url: `https://docs.google.com/presentation/d/${presentationId}/edit`,
+      ...(notesCount > 0 ? { notes_count: notesCount } : {}),
     };
   } finally {
     if (uploadedFileIds.length > 0) {
@@ -1056,8 +1231,9 @@ async function runCli(): Promise<void> {
   const args = process.argv.slice(2);
   const irPath = requireFlag(args, "--ir", USAGE);
   const title = requireFlag(args, "--title", USAGE);
+  const planPath = getFlag(args, "--plan");
 
-  const result = await compileGslides({ irPath, title });
+  const result = await compileGslides({ irPath, title, planPath });
   console.log(JSON.stringify(result));
 }
 

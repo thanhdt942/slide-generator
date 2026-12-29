@@ -48,21 +48,23 @@ If an image slot returns `"status": "failed"`, switch that slide to a non-image 
 
 ## Stage 4: Visual QA Loop
 
-Run the overflow check and capture 2x Retina screenshots for every slide:
+Run the automated quality gate (deep overflow, chrome overlap, broken images, `<svg><text>`, export CSS, font load, and whitespace check) and capture 2x Retina screenshots for every slide:
 
 ```bash
-npx tsx scripts/qa-screenshot.ts --html ./workspace/<slug>/deck.html --out ./workspace/<slug>/qa
+npx tsx scripts/qa-screenshot.ts --html ./workspace/<slug>/deck.html --plan ./workspace/<slug>/plan.json --out ./workspace/<slug>/qa
 ```
 
 1. Read `./workspace/<slug>/qa/qa_report.json`.
-2. If any slide reports `overflow: true` (listed in `overflow_slides`) or inspecting `slide_XX.png` reveals clipped, overlapping, overcrowded ("wall-of-boxes"), or overly text-heavy layouts:
+2. If any slide reports `overflow: true` (listed in `overflow_slides`), any error in `issues[]` (`BROKEN_IMAGE`, `FORBIDDEN_SVG_TEXT`, `CHROME_OVERLAP`, `OVERFLOW`), or inspecting `slide_XX.png` reveals clipped, overlapping, overcrowded ("wall-of-boxes"), or overly text-heavy layouts:
    - Edit the affected `<section class="slide-container" data-slide-index="X">` directly in `deck.html` (trim redundant prose, remove unnecessary wrapper cards/banners, and restore whitespace).
    - Re-run `qa-screenshot.ts` (maximum 2 repair rounds).
 
 ## Stage 5: Extract DOM to Layout IR (`layout_ir.json`)
 
+Pass `--plan` so presentation metadata and per-slide `speaker_notes` carry cleanly into both `.pptx` and Google Slides:
+
 ```bash
-npx tsx scripts/extract-dom.ts --html ./workspace/<slug>/deck.html --out ./workspace/<slug>/layout_ir.json --raster-dir ./workspace/<slug>/raster
+npx tsx scripts/extract-dom.ts --html ./workspace/<slug>/deck.html --plan ./workspace/<slug>/plan.json --out ./workspace/<slug>/layout_ir.json --raster-dir ./workspace/<slug>/raster
 ```
 
 ## Stage 6: Compile Target Presentations
