@@ -1,6 +1,6 @@
 ---
 name: slide-generator
-description: Generate professional 16:9 presentations by choosing a structural template and color palette, authoring HTML/CSS slides, verifying visual layout with Playwright, and compiling every element into natively editable PowerPoint (.pptx) or Google Slides. Use when the user asks to create slides, build a presentation deck, or turn a document into a deck. Do not use for editing existing .pptx files or creating standalone charts outside a presentation.
+description: Generate professional 16:9 presentations by choosing a structural template and color palette, authoring HTML/CSS slides, verifying visual layout with Playwright, and compiling every deck into both natively editable PowerPoint (.pptx) and a standalone interactive HTML presentation (presentation.html), plus optional Google Slides. Use when the user asks to create slides, build a presentation deck, or turn a document into a deck. Do not use for editing existing .pptx files or creating standalone charts outside a presentation.
 ---
 
 # Slide Generator Workflow
@@ -65,18 +65,24 @@ npx tsx scripts/qa-screenshot.ts --html ./workspace/<slug>/deck.html --out ./wor
 npx tsx scripts/extract-dom.ts --html ./workspace/<slug>/deck.html --out ./workspace/<slug>/layout_ir.json --raster-dir ./workspace/<slug>/raster
 ```
 
-## Stage 6: Compile Target Presentation
+## Stage 6: Compile Target Presentations
 
-- **PowerPoint (`.pptx` — default, 100% offline):**
+By default (100% offline), generate **both** `presentation.pptx` and `presentation.html` so the user can choose either format to present or edit (skip one only if the user explicitly asks for a single format):
+
+- **PowerPoint (`.pptx` — natively editable, 100% offline):**
   ```bash
   npx tsx scripts/compile-pptx.ts --ir ./workspace/<slug>/layout_ir.json --out ./workspace/<slug>/presentation.pptx
   ```
-- **Google Slides (when requested and `GOOGLE_CREDENTIALS_PATH` is configured with OAuth2 or Service Account credentials):**
+- **Standalone Interactive HTML (`presentation.html` — browser presenter with 16:9 scaling, keyboard/touch nav, overview grid `G`, speaker notes `N`, fullscreen `F`, blackout `B`, and print-to-PDF `P`, 100% offline):**
+  ```bash
+  npx tsx scripts/compile-html.ts --html ./workspace/<slug>/deck.html --plan ./workspace/<slug>/plan.json --out ./workspace/<slug>/presentation.html
+  ```
+- **Google Slides (optional, when requested and `GOOGLE_CREDENTIALS_PATH` is configured with OAuth2 or Service Account credentials):**
   ```bash
   npx tsx scripts/compile-gslides.ts --ir ./workspace/<slug>/layout_ir.json --title "<Presentation Title>"
   ```
 
-Return the generated `.pptx` path or Google Slides URL with a concise summary of the slide count and selected template.
+Return both generated file paths (`presentation.pptx` and `presentation.html`, plus the Google Slides URL if requested) with a concise summary of the slide count and selected template.
 
 ## Creating or Managing Local Custom Templates
 
