@@ -62,15 +62,17 @@ import {
   scaffoldLocalTemplate,
   validatePlanFile,
 } from "../templates.js";
-import { runQaScreenshot } from "../qa-screenshot.js";
+import { parseSlideFilter, runQaScreenshot, runQaScreenshotOnPage } from "../qa-screenshot.js";
 import { withSlidesPage } from "../lib/browser.js";
-import { extractDom } from "../extract-dom.js";
+import { extractDom, extractDomOnPage } from "../extract-dom.js";
 import { PX_TO_IN, PX_TO_PT, compilePptx, compilePptxFromIR } from "../compile-pptx.js";
 import {
   buildPresentationHtml,
   compileHtml,
   extractSlidesFromDeckHtml,
 } from "../compile-html.js";
+import { compilePdf, compilePdfOnPage } from "../compile-pdf.js";
+import { buildDeck, parseFormatsFlag } from "../build.js";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import {
@@ -461,12 +463,19 @@ test("compileGslides cleans up partial Drive uploads on mid-loop failure and sup
 test("all 7 CLI scripts export pure/reusable functions for MCP integration", () => {
   assert.equal(typeof fetchAssets, "function");
   assert.equal(typeof runQaScreenshot, "function");
+  assert.equal(typeof runQaScreenshotOnPage, "function");
+  assert.equal(typeof parseSlideFilter, "function");
   assert.equal(typeof extractDom, "function");
+  assert.equal(typeof extractDomOnPage, "function");
   assert.equal(typeof compilePptx, "function");
   assert.equal(typeof compilePptxFromIR, "function");
   assert.equal(typeof compileHtml, "function");
   assert.equal(typeof buildPresentationHtml, "function");
   assert.equal(typeof extractSlidesFromDeckHtml, "function");
+  assert.equal(typeof compilePdf, "function");
+  assert.equal(typeof compilePdfOnPage, "function");
+  assert.equal(typeof buildDeck, "function");
+  assert.equal(typeof parseFormatsFlag, "function");
   assert.equal(typeof compileGslides, "function");
   assert.equal(typeof getTemplatesList, "function");
   assert.equal(typeof inspectTemplate, "function");
@@ -4594,6 +4603,394 @@ test("Group 1.4: assets/fonts bundles Montserrat and JetBrains Mono and installS
     assert.ok(
       registered.every((r) => r.filePath.startsWith(fontsDir) && /\((TrueType|OpenType)\)$/.test(r.valueName))
     );
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+function countPdfPages(pdfBuffer: Buffer): number {
+  const text = pdfBuffer.toString("latin1");
+  const matches = text.match(/\/Type\s*\/Page\b(?!s)/g);
+  return matches ? matches.length : 0;
+}
+
+test("Group 2.1: partial QA (--slides), unified single-browser buildDeck (pptx+html+pdf), and fail-fast QA gate", async () => {
+  // Pure flag parsers
+  assert.deepEqual(parseSlideFilter("3, 1-2, 5, 2"), [1, 2, 3, 5]);
+  assert.throws(() => parseSlideFilter(""), CliUsageError);
+  assert.throws(() => parseSlideFilter("0"), CliUsageError);
+  assert.throws(() => parseSlideFilter("5-2"), CliUsageError);
+  assert.throws(() => parseSlideFilter("abc"), CliUsageError);
+
+  assert.deepEqual(parseFormatsFlag("pdf, pptx, html, pdf"), ["pdf", "pptx", "html"]);
+  assert.throws(() => parseFormatsFlag(""), CliUsageError);
+  assert.throws(() => parseFormatsFlag("docx"), CliUsageError);
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-build-"));
+  try {
+    // 1. Partial QA checks only slide 2 out of 3
+    const partialQaDir = path.join(tmpRoot, "partial-qa");
+    const partialReport = await runQaScreenshot({
+      htmlPath: path.resolve("fixtures/sample_deck.html"),
+      planPath: path.resolve("fixtures/sample_plan.json"),
+      outDir: partialQaDir,
+      slides: [2],
+    });
+    assert.equal(partialReport.total_slides, 3);
+    assert.deepEqual(partialReport.checked_slides, [2]);
+    assert.equal(partialReport.screenshots.length, 1);
+    assert.equal(partialReport.details?.length, 1);
+    assert.equal(partialReport.details?.[0].slide_index, 2);
+    assert.ok(fs.existsSync(path.join(partialQaDir, "slide_02.png")));
+    assert.ok(!fs.existsSync(path.join(partialQaDir, "slide_01.png")));
+    assert.ok(!fs.existsSync(path.join(partialQaDir, "slide_03.png")));
+
+    // 2. Unified buildDeck runs QA + PDF + Extract + PPTX + HTML in one workspace
+    const wsDir = path.join(tmpRoot, "ws-ok");
+    fs.mkdirSync(wsDir, { recursive: true });
+    fs.copyFileSync(path.resolve("fixtures/sample_deck.html"), path.join(wsDir, "deck.html"));
+    fs.copyFileSync(path.resolve("fixtures/sample_plan.json"), path.join(wsDir, "plan.json"));
+
+    const buildRes = await buildDeck({
+      workspaceDir: wsDir,
+      formats: ["pptx", "html", "pdf"],
+    });
+    assert.equal(buildRes.status, "ok");
+    assert.equal(buildRes.slides, 3);
+    assert.deepEqual(buildRes.qa?.overflow_slides, []);
+    assert.equal(buildRes.qa?.issue_count, 0);
+    assert.ok(buildRes.outputs.ir && fs.existsSync(path.join(wsDir, "layout_ir.json")));
+    assert.ok(buildRes.outputs.pptx && fs.existsSync(path.join(wsDir, "presentation.pptx")));
+    assert.ok(buildRes.outputs.html && fs.existsSync(path.join(wsDir, "presentation.html")));
+    assert.ok(buildRes.outputs.pdf && fs.existsSync(path.join(wsDir, "presentation.pdf")));
+
+    const pptxZip = readZipEntries(fs.readFileSync(path.join(wsDir, "presentation.pptx")));
+    assert.ok(pptxZip.has("ppt/notesSlides/notesSlide1.xml"), "buildDeck must preserve speaker notes in PPTX");
+    const pdfBuf = fs.readFileSync(path.join(wsDir, "presentation.pdf"));
+    assert.ok(pdfBuf.subarray(0, 5).toString("ascii") === "%PDF-");
+    assert.equal(countPdfPages(pdfBuf), 3);
+
+    // 3. Fail-fast QA gate blocks compilation on overflow_deck.html unless allowQaIssues is true
+    const failDir = path.join(tmpRoot, "ws-fail");
+    const failRes = await buildDeck({
+      htmlPath: path.resolve("fixtures/overflow_deck.html"),
+      outDir: failDir,
+      formats: ["pptx", "html"],
+    });
+    assert.equal(failRes.status, "qa_failed");
+    assert.deepEqual(failRes.qa?.overflow_slides, [1]);
+    assert.equal(failRes.outputs.pptx, undefined);
+    assert.ok(!fs.existsSync(path.join(failDir, "presentation.pptx")));
+
+    const overrideRes = await buildDeck({
+      htmlPath: path.resolve("fixtures/overflow_deck.html"),
+      outDir: failDir,
+      formats: ["pptx"],
+      allowQaIssues: true,
+    });
+    assert.equal(overrideRes.status, "ok");
+    assert.ok(fs.existsSync(path.join(failDir, "presentation.pptx")));
+
+    // 4. Real CLI subprocess check for scripts/build.ts (exit 0 on clean, exit 1 on qa_failed)
+    const tsxImportUrl = import.meta.resolve("tsx");
+    const cliOkDir = path.join(tmpRoot, "ws-cli-ok");
+    const cliOk = spawnSync(
+      process.execPath,
+      [
+        "--import",
+        tsxImportUrl,
+        path.resolve("scripts/build.ts"),
+        "--html",
+        path.resolve("fixtures/sample_deck.html"),
+        "--plan",
+        path.resolve("fixtures/sample_plan.json"),
+        "--out-dir",
+        cliOkDir,
+        "--formats",
+        "html,pdf",
+      ],
+      { encoding: "utf-8" }
+    );
+    assert.equal(cliOk.status, 0, cliOk.stderr);
+    const cliOkJson = JSON.parse(cliOk.stdout) as { status: string; outputs: { html?: string; pdf?: string; ir?: string } };
+    assert.equal(cliOkJson.status, "ok");
+    assert.ok(cliOkJson.outputs.html && cliOkJson.outputs.pdf);
+    assert.equal(cliOkJson.outputs.ir, undefined, "html,pdf build should skip unnecessary DOM extraction");
+
+    const cliFail = spawnSync(
+      process.execPath,
+      [
+        "--import",
+        tsxImportUrl,
+        path.resolve("scripts/build.ts"),
+        "--html",
+        path.resolve("fixtures/overflow_deck.html"),
+        "--out-dir",
+        path.join(tmpRoot, "ws-cli-fail"),
+      ],
+      { encoding: "utf-8" }
+    );
+    assert.equal(cliFail.status, 1);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("Group 2.2: fetchAssets supports local_path, offline --download cache, Pexels, keyless Wikimedia Commons, and auto cascade", async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-assets-v2-"));
+  try {
+    const tinyPngBuf = Buffer.from(TINY_PNG_DATA_URI.split(",")[1], "base64");
+    const localImgPath = path.join(tmpRoot, "product_shot.png");
+    fs.writeFileSync(localImgPath, tinyPngBuf);
+
+    // Plan combining local_path (omitting query), missing local_path, and a remote query slot
+    const mixedPlan = DeckPlanSchema.parse({
+      meta: { title: "Offline Assets Test", language: "en", total_slides: 3 },
+      design_system: {
+        template: "clean-minimal",
+        palette_preset: "modern-tech-blue",
+        fonts: { heading: "Inter", body: "Inter" },
+      },
+      slides: [
+        {
+          index: 1,
+          role: "cover",
+          layout_type: "hero_cover",
+          title: "Cover",
+          image_need: {
+            slot_id: "local_ok",
+            local_path: "product_shot.png",
+          },
+          key_points: [],
+          speaker_notes: "",
+        },
+        {
+          index: 2,
+          role: "content",
+          layout_type: "split_image_text",
+          title: "Missing local",
+          image_need: {
+            slot_id: "local_missing",
+            local_path: "does_not_exist.png",
+          },
+          key_points: [],
+          speaker_notes: "",
+        },
+        {
+          index: 3,
+          role: "content",
+          layout_type: "three_card_grid",
+          title: "Remote slot",
+          image_need: {
+            slot_id: "remote_slot",
+            query: "minimal architecture studio",
+            aspect_ratio: "16:9",
+            style: "photo",
+          },
+          key_points: [],
+          speaker_notes: "",
+        },
+      ],
+    });
+
+    // 1. Auto cascade with zero API keys falls back to keyless Wikimedia Commons and downloads offline cache
+    const cacheDir = path.join(tmpRoot, "cache-assets");
+    const wikimediaMockFetch: typeof fetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.startsWith("https://commons.wikimedia.org/w/api.php")) {
+        return new Response(
+          JSON.stringify({
+            query: {
+              pages: {
+                "101": {
+                  title: "File:Studio.png",
+                  imageinfo: [
+                    {
+                      thumburl: "https://upload.wikimedia.org/thumb/studio.png",
+                      mime: "image/png",
+                      width: 1600,
+                      height: 900,
+                      extmetadata: {
+                        Artist: { value: "<a href='#'>Jane Photo</a>" },
+                        LicenseShortName: { value: "CC BY-SA 4.0" },
+                        ImageDescription: { value: "Minimalist studio interior" },
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        );
+      }
+      if (url === "https://upload.wikimedia.org/thumb/studio.png" && init?.method === "HEAD") {
+        return new Response(null, { status: 200 });
+      }
+      if (url === "https://upload.wikimedia.org/thumb/studio.png") {
+        return new Response(tinyPngBuf, { status: 200, headers: { "content-type": "image/png" } });
+      }
+      return new Response(null, { status: 404 });
+    };
+
+    const autoManifest = await fetchAssetsForPlan(mixedPlan, {
+      provider: "auto",
+      unsplashAccessKey: "",
+      pexelsApiKey: "",
+      baseDir: tmpRoot,
+      assetsDir: cacheDir,
+      fetchImpl: wikimediaMockFetch,
+    });
+    assert.equal(autoManifest.provider, "mixed");
+
+    const localOk = autoManifest.assets.find((a) => a.slot_id === "local_ok");
+    assert.ok(localOk && localOk.status === "ok");
+    assert.equal(localOk.provider, "local");
+    assert.ok(localOk.url.startsWith("file://"));
+    assert.ok(localOk.local_path && fs.existsSync(path.resolve(localOk.local_path)));
+
+    const localMissing = autoManifest.assets.find((a) => a.slot_id === "local_missing");
+    assert.ok(localMissing && localMissing.status === "failed");
+    assert.match(localMissing.reason, /Local image file not found/);
+
+    const remoteOk = autoManifest.assets.find((a) => a.slot_id === "remote_slot");
+    assert.ok(remoteOk && remoteOk.status === "ok");
+    assert.equal(remoteOk.provider, "wikimedia");
+    assert.equal(remoteOk.credit, "Image by Jane Photo (CC BY-SA 4.0)");
+    assert.ok(remoteOk.local_path && fs.existsSync(path.resolve(remoteOk.local_path)));
+
+    // 2. Auto cascade falls back from failing Unsplash (503) to Pexels when PEXELS_API_KEY is present
+    const pexelsCacheDir = path.join(tmpRoot, "pexels-cache");
+    const cascadeMockFetch: typeof fetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.startsWith("https://api.unsplash.com/")) {
+        return new Response(null, { status: 503 });
+      }
+      if (url.startsWith("https://api.pexels.com/v1/search")) {
+        assert.equal((init?.headers as Record<string, string>)?.Authorization, "px-secret");
+        return new Response(
+          JSON.stringify({
+            photos: [
+              {
+                alt: "Clean workspace",
+                photographer: "Alex Rivera",
+                src: { large2x: "https://images.pexels.com/photos/1/work.png" },
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        );
+      }
+      if (url === "https://images.pexels.com/photos/1/work.png" && init?.method === "HEAD") {
+        return new Response(null, { status: 200 });
+      }
+      if (url === "https://images.pexels.com/photos/1/work.png") {
+        return new Response(tinyPngBuf, { status: 200, headers: { "content-type": "image/png" } });
+      }
+      return new Response(null, { status: 404 });
+    };
+
+    const singleRemotePlan = DeckPlanSchema.parse({
+      ...mixedPlan,
+      meta: { ...mixedPlan.meta, total_slides: 1 },
+      slides: [{ ...mixedPlan.slides[2], index: 1 }],
+    });
+    const pexelsManifest = await fetchAssetsForPlan(singleRemotePlan, {
+      provider: "auto",
+      unsplashAccessKey: "bad-unsplash",
+      pexelsApiKey: "px-secret",
+      assetsDir: pexelsCacheDir,
+      fetchImpl: cascadeMockFetch,
+    });
+    assert.equal(pexelsManifest.provider, "pexels");
+    const pexelsEntry = pexelsManifest.assets[0];
+    assert.ok(pexelsEntry.status === "ok");
+    assert.equal(pexelsEntry.provider, "pexels");
+    assert.equal(pexelsEntry.credit, "Photo by Alex Rivera on Pexels");
+    assert.ok(pexelsEntry.local_path && fs.existsSync(path.resolve(pexelsEntry.local_path)));
+
+    // 3. Offline cached local_path compiles cleanly into inline presentation.html AND offline PPTX
+    const offlineHtmlPath = path.join(tmpRoot, "offline_deck.html");
+    const relCachedImg = path.relative(tmpRoot, path.resolve(pexelsEntry.local_path)).replace(/\\/g, "/");
+    fs.writeFileSync(
+      offlineHtmlPath,
+      `<!DOCTYPE html><html><head><style>
+        body { margin: 0; }
+        .slide-container { width: 1280px; height: 720px; position: relative; overflow: hidden; background: #F8FAFC; padding: 48px; box-sizing: border-box; }
+      </style></head><body>
+        <section class="slide-container" data-slide-index="1">
+          <h2 style="margin:0 0 16px 0;">Offline Cached Asset</h2>
+          <img src="${relCachedImg}" width="320" height="180" style="object-fit: cover;" />
+        </section>
+      </body></html>`,
+      "utf-8"
+    );
+
+    const presHtmlPath = path.join(tmpRoot, "presentation.html");
+    await compileHtml({ htmlPath: offlineHtmlPath, outPath: presHtmlPath });
+    const builtHtml = fs.readFileSync(presHtmlPath, "utf-8");
+    assert.ok(builtHtml.includes("data:image/png;base64,"), "Cached local image must inline as base64 data URI");
+    assert.ok(!builtHtml.includes("https://images.pexels.com"), "Offline presentation.html must not depend on remote hotlink");
+
+    const irPath = path.join(tmpRoot, "offline_ir.json");
+    const pptxPath = path.join(tmpRoot, "offline.pptx");
+    await extractDom({ htmlPath: offlineHtmlPath, outPath: irPath, rasterDir: path.join(tmpRoot, "raster") });
+    await compilePptx({ irPath, outPath: pptxPath });
+    const zipEntries = readZipEntries(fs.readFileSync(pptxPath));
+    assert.ok(Array.from(zipEntries.keys()).some((k) => k.startsWith("ppt/media/image")));
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("Group 2.3: compilePdf exports exact 16:9 (960x540pt) vector PDF with exact page count and restores DOM on wrapped decks", async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "slide-gen-pdf-"));
+  try {
+    // 1. Sample 3-slide deck -> exact 3-page 960x540pt PDF
+    const samplePdfPath = path.join(tmpRoot, "sample.pdf");
+    const sampleRes = await compilePdf({
+      htmlPath: path.resolve("fixtures/sample_deck.html"),
+      outPath: samplePdfPath,
+      title: "Sample Vector PDF",
+    });
+    assert.equal(sampleRes.status, "ok");
+    assert.equal(sampleRes.slides, 3);
+    assert.ok(sampleRes.bytes > 2000);
+    const samplePdfBuf = fs.readFileSync(samplePdfPath);
+    assert.equal(samplePdfBuf.subarray(0, 5).toString("ascii"), "%PDF-");
+    assert.equal(countPdfPages(samplePdfBuf), 3, "3-slide deck must produce exactly 3 PDF pages (no blank trailing page)");
+    assert.match(samplePdfBuf.toString("latin1"), /\/MediaBox\s*\[\s*0\s+0\s+960(?:\.0+)?\s+540(?:\.0+)?\s*\]/);
+
+    // 2. Deck with padded flex wrapper + unrelated header noise -> exact 2 pages and clean DOM restoration
+    const wrappedHtmlPath = path.join(tmpRoot, "wrapped.html");
+    const wrappedPdfPath = path.join(tmpRoot, "wrapped.pdf");
+    fs.writeFileSync(
+      wrappedHtmlPath,
+      `<!DOCTYPE html><html><head><style>
+        body { margin: 0; padding: 32px; background: #1e293b; }
+        .preview-banner { height: 48px; color: #fff; }
+        .deck-wrap { display: flex; flex-direction: column; gap: 36px; padding: 24px; }
+        .slide-container { width: 1280px; height: 720px; position: relative; overflow: hidden; box-sizing: border-box; padding: 48px; background: #FFFFFF; }
+      </style></head><body>
+        <div class="preview-banner">Preview Header Noise</div>
+        <main class="deck-wrap">
+          <section class="slide-container" data-slide-index="1"><h1>Slide One</h1></section>
+          <section class="slide-container" data-slide-index="2"><h1>Slide Two</h1></section>
+        </main>
+      </body></html>`,
+      "utf-8"
+    );
+
+    const domClean = await withSlidesPage(wrappedHtmlPath, async (page) => {
+      const pdfRes = await compilePdfOnPage(page, { outPath: wrappedPdfPath });
+      assert.equal(pdfRes.slides, 2);
+      return page.evaluate(() => ({
+        leftoverStyles: document.querySelectorAll("[data-sg-pdf-print]").length,
+        leftoverAttrs: document.querySelectorAll("[data-sg-pdf-slide], [data-sg-pdf-wrapper], [data-sg-pdf-hide]").length,
+      }));
+    });
+    assert.deepEqual(domClean, { leftoverStyles: 0, leftoverAttrs: 0 });
+    assert.equal(countPdfPages(fs.readFileSync(wrappedPdfPath)), 2);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

@@ -1,6 +1,6 @@
 ---
 name: slide-generator
-description: Generate professional 16:9 presentations by choosing a structural template and color palette, authoring HTML/CSS slides, verifying visual layout with Playwright, and compiling every deck into both natively editable PowerPoint (.pptx) and a standalone interactive HTML presentation (presentation.html), plus optional Google Slides. Use when the user asks to create slides, build a presentation deck, or turn a document into a deck. Do not use for editing existing .pptx files or creating standalone charts outside a presentation.
+description: Generate professional 16:9 presentations by choosing a structural template and color palette, authoring HTML/CSS slides, verifying visual layout with Playwright, and compiling every deck into natively editable PowerPoint (.pptx), a standalone interactive HTML presentation (presentation.html), optional vector PDF (presentation.pdf), or Google Slides. Use when the user asks to create slides, build a presentation deck, turn a document into a deck, or iterate on/re-theme a deck generated in ./workspace/<slug>/. Do not use for editing arbitrary third-party .pptx files or creating standalone charts outside a presentation.
 ---
 
 # Slide Generator Workflow
@@ -28,13 +28,13 @@ Execute the 6 stages below in order. Create a dedicated workspace directory for 
 
 ## Stage 2: Fetch & Verify Visual Assets (`assets.json`)
 
-Run the CLI script to search and HTTP-verify images in parallel for every slide with `image_need`:
+Run the CLI script to resolve user-supplied local images (`image_need.local_path`) or search and HTTP-verify stock images in parallel for every slide with `image_need`. Pass `--download` to cache verified images locally under `./workspace/<slug>/assets/` (keeping `.pptx`, `presentation.html`, and `.pdf` 100% offline), and pass `--provider auto` to cascade `Unsplash -> Pexels -> Wikimedia Commons` (keyless fallback when `UNSPLASH_ACCESS_KEY` / `PEXELS_API_KEY` are unset):
 
 ```bash
-npx tsx scripts/fetch-assets.ts --plan ./workspace/<slug>/plan.json --out ./workspace/<slug>/assets.json
+npx tsx scripts/fetch-assets.ts --plan ./workspace/<slug>/plan.json --out ./workspace/<slug>/assets.json --provider auto --download
 ```
 
-If an image slot returns `"status": "failed"`, switch that slide to a non-image layout in Stage 3.
+Prefer each ok entry's `local_path` (when present) over remote URLs in Stage 3. If an image slot returns `"status": "failed"`, switch that slide to a non-image layout in Stage 3.
 
 ## Stage 3: Author HTML/CSS Deck (`deck.html`)
 
@@ -57,7 +57,17 @@ npx tsx scripts/qa-screenshot.ts --html ./workspace/<slug>/deck.html --plan ./wo
 1. Read `./workspace/<slug>/qa/qa_report.json`.
 2. If any slide reports `overflow: true` (listed in `overflow_slides`), any error in `issues[]` (`BROKEN_IMAGE`, `FORBIDDEN_SVG_TEXT`, `CHROME_OVERLAP`, `OVERFLOW`), or inspecting `slide_XX.png` reveals clipped, overlapping, overcrowded ("wall-of-boxes"), or overly text-heavy layouts:
    - Edit the affected `<section class="slide-container" data-slide-index="X">` directly in `deck.html` (trim redundant prose, remove unnecessary wrapper cards/banners, and restore whitespace).
-   - Re-run `qa-screenshot.ts` (maximum 2 repair rounds).
+   - Re-run `qa-screenshot.ts` targeting only the edited slides via `--slides X,Y` (maximum 2 repair rounds).
+
+## Stages 4–6 Fast Path: Unified Single-Browser Build (`scripts/build.ts`)
+
+After authoring or editing `deck.html`, you can run QA, DOM extraction, and compilation in **one shared Chromium session** with fail-fast QA gating:
+
+```bash
+npx tsx scripts/build.ts --workspace ./workspace/<slug> --formats pptx,html
+```
+
+Add `pdf` (e.g. `--formats pptx,html,pdf`) to also export a vector `presentation.pdf`, or run Stages 5 and 6 individually below when fine-grained control is needed.
 
 ## Stage 5: Extract DOM to Layout IR (`layout_ir.json`)
 
@@ -79,12 +89,24 @@ By default (100% offline), generate **both** `presentation.pptx` and `presentati
   ```bash
   npx tsx scripts/compile-html.ts --html ./workspace/<slug>/deck.html --plan ./workspace/<slug>/plan.json --out ./workspace/<slug>/presentation.html
   ```
+- **Vector PDF (`presentation.pdf` — optional, exact 16:9 960×540pt selectable vector pages via Playwright Chromium, 100% offline):**
+  ```bash
+  npx tsx scripts/compile-pdf.ts --html ./workspace/<slug>/deck.html --out ./workspace/<slug>/presentation.pdf
+  ```
 - **Google Slides (optional, when requested and `GOOGLE_CREDENTIALS_PATH` is configured with OAuth2 or Service Account credentials):**
   ```bash
   npx tsx scripts/compile-gslides.ts --ir ./workspace/<slug>/layout_ir.json --title "<Presentation Title>"
   ```
 
-Return both generated file paths (`presentation.pptx` and `presentation.html`, plus the Google Slides URL if requested) with a concise summary of the slide count and selected template.
+Return all generated file paths (`presentation.pptx` and `presentation.html`, plus `presentation.pdf` or the Google Slides URL if requested) with a concise summary of the slide count and selected template.
+
+## Iterative Editing & Re-theming an Existing Deck
+
+When the user asks to revise specific slides or restyle a deck already generated in `./workspace/<slug>/`:
+
+1. **Targeted slide edits:** Update `plan.json` (keep `speaker_notes` and `total_slides` in sync) and edit only the affected `<section class="slide-container" data-slide-index="X">` blocks in `deck.html`. Run partial QA with `npx tsx scripts/qa-screenshot.ts --html ./workspace/<slug>/deck.html --plan ./workspace/<slug>/plan.json --out ./workspace/<slug>/qa --slides X,Y`, inspect the updated screenshots, then rebuild cleanly with `npx tsx scripts/build.ts --workspace ./workspace/<slug> --formats pptx,html`.
+2. **Palette swap (same template):** Update `design_system.palette_preset` / `palette` in `plan.json`, re-run `scripts/templates.ts css --plan ./workspace/<slug>/plan.json --out ./workspace/<slug>/template.css`, replace the template CSS inside `<style>` in `deck.html`, and run `scripts/build.ts --workspace ./workspace/<slug>`.
+3. **Template switch:** Update `design_system.template` (and slide `layout_type`s) in `plan.json`, validate with `scripts/templates.ts validate`, regenerate `template.css`, adapt slide markup to the new template's `GUIDE.md`, and run `scripts/build.ts`.
 
 ## Creating or Managing Local Custom Templates
 
